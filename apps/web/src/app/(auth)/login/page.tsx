@@ -3,7 +3,7 @@
 import { Box, Paper, Typography } from "@mui/material";
 import { useState } from "react";
 
-import { LoginButton } from "@/components";
+import { GoogleLogin } from "@/components";
 import { ILoginFormSchema } from "@/services/user/schemas";
 
 import { LoginForm } from "../components";
@@ -12,6 +12,7 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (data: ILoginFormSchema) => {
+    console.log(' data:', data);
     setIsLoading(true);
     // TODO: Implement email/password login logic
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -51,7 +52,7 @@ const LoginPage = () => {
           >
             or
           </Typography>
-          <LoginButton />
+          <GoogleLogin />
         </Box>
       </Paper>
     </Box>

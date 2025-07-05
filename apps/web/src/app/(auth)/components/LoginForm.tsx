@@ -32,23 +32,20 @@ const LoginForm = ({ onSubmit, isLoading }: Props) => {
             className="flex flex-col gap-3"
         >
             <form.Field name="email">
-                {field => {
-                    console.log(" field:", field.state);
-
-                    return (
-                        <Input
-                            label="Email"
-                            type="email"
-                            value={field.state.value}
-                            onChange={e => {
-                                field.handleChange(e.target.value);
-                            }}
-                            required
-                            error={field.state?.meta?.errors?.length > 0}
-                            helperText={field.state?.meta?.errors[0]?.message}
-                        />
-                    );
-                }}
+                {field => (
+                    <Input
+                        label="Email"
+                        type="email"
+                        value={field.state.value}
+                        onChange={e => {
+                            field.handleChange(e.target.value);
+                        }}
+                        required
+                        error={field.state?.meta?.errors?.length > 0}
+                        helperText={field.state?.meta?.errors[0]?.message}
+                    />
+                )
+                }
             </form.Field>
 
             <form.Field name="password">
