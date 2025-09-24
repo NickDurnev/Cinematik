@@ -3,12 +3,12 @@ import { toast } from "react-toastify";
 
 import { CustomLink, Show, SwiperSkeleton } from "@/components/common";
 import { useCategoryMovies } from "@/services/movies/query-hooks";
-import { IMovie } from "@/types/movie";
+import { IMovie, MovieCategoryType } from "@/types/movie";
 
 import { Swiper } from "../Swiper";
 
 interface IProps {
-  category: string;
+  category: MovieCategoryType;
   title: string;
 }
 
@@ -41,13 +41,13 @@ export const TopCategoryMovies = ({ category, title }: IProps) => {
   }
 
   return (
-    <div className="home-movies-container swiper-container">
-      <CustomLink href={`/movies/${category}`} className="home-movies-title">
+    <div className="home-content-container swiper-container">
+      <CustomLink href={`/movies/${category}`} className="home-content-title">
         {title}
       </CustomLink>
       <Show when={hasLoaded && movies.length !== 0}>
         <Swiper
-          movies={movies}
+          data={movies}
           onReachEnd={fetchNextPage}
           hasNextPage={hasNextPage}
           isFetchingNextPage={isFetchingNextPage}
