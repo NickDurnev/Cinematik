@@ -163,6 +163,12 @@ export const TVShowInfo = ({ tvShowData }: Props) => {
             <Show when={status}>
               <p>{t("status")}</p>
             </Show>
+            <Show when={created_by?.length}>
+              <p>{t("creators")}:</p>
+            </Show>
+            <Show when={networks?.length}>
+              <p>{t("networks")}:</p>
+            </Show>
           </li>
           <li className="text-right [&>p+p]:mt-[30px]">
             <p>{first_air_date}</p>
@@ -180,24 +186,18 @@ export const TVShowInfo = ({ tvShowData }: Props) => {
             <Show when={status}>
               <p>{status}</p>
             </Show>
+            <Show when={created_by?.length}>
+              <p className="max-w-[200px] tablet:max-w-none truncate">
+                {created_by?.map(creator => creator.name).join(", ")}
+              </p>
+            </Show>
+            <Show when={networks?.length}>
+              <p className="max-w-[200px] tablet:max-w-none truncate">
+                {networks?.map(network => network.name).join(", ")}
+              </p>
+            </Show>
           </li>
         </ul>
-        <Show when={created_by?.length}>
-          <div className="mb-[30px]">
-            <p className="mb-2 text-lg">{t("creators")}:</p>
-            <p className="text-xl">
-              {created_by?.map(creator => creator.name).join(", ")}
-            </p>
-          </div>
-        </Show>
-        <Show when={networks?.length}>
-          <div className="mb-[30px]">
-            <p className="mb-2 text-lg">{t("networks")}:</p>
-            <p className="text-xl">
-              {networks?.map(network => network.name).join(", ")}
-            </p>
-          </div>
-        </Show>
         <Show when={genres?.length}>
           <ul className="mx-auto mt-[50px] flex w-full flex-wrap items-center laptop:justify-start justify-center text-link">
             {genres?.map(({ id, name }) => (
