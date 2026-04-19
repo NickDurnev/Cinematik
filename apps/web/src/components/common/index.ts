@@ -16,6 +16,7 @@ export { Modal } from "./Modal";
 export { QueryTrigger } from "./QueryTrigger";
 export { Select } from "./Select";
 export { Show } from "./Show";
+export { SkipLink } from "./SkipLink";
 export { ThemeSwitcher } from "./ThemeSwitcher";
 export { Autocomplete } from "./AutoComplete";
 export {

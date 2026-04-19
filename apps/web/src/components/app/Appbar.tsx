@@ -5,8 +5,8 @@ import Navigation from "./Navigation";
 
 export const AppBar = () => {
   return (
-    <header className="fixed tablet:relative bottom-0 left-0 z-30 h-[50px] tablet:h-auto tablet:laptopL:w-[120px] tablet:laptopM:w-[90px] tablet:w-[80px] w-full bg-nav-bar-bg shadow-[0px_4px_4px_rgba(0,0,0,0.25)] backdrop-blur-[12px]">
-      <div className="tablet:sticky tablet:top-0 tablet:left-0 h-full w-full tablet:py-[25px]">
+    <header className="fixed tablet:relative bottom-0 tablet:bottom-auto left-0 z-30 h-[50px] tablet:h-auto tablet:laptopL:w-[120px] tablet:laptopM:w-[90px] tablet:w-[80px] w-full bg-nav-bar-bg pb-[env(safe-area-inset-bottom)] tablet:pb-0 shadow-[0_-4px_24px_rgba(0,0,0,0.12)] tablet:shadow-[4px_0_24px_rgba(0,0,0,0.08)] backdrop-blur-[14px] dark:shadow-[0_-4px_28px_rgba(0,0,0,0.45)] dark:tablet:shadow-[4px_0_28px_rgba(0,0,0,0.35)]">
+      <div className="tablet:sticky tablet:top-0 tablet:left-0 h-full w-full laptopL:py-7 tablet:py-6">
         <CustomLink href="/app/home">
           <Image
             src="/icons/Logo.svg"

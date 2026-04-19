@@ -2,9 +2,9 @@ import Image from "next/image";
 
 export const Footer = () => {
   return (
-    <footer className="w-full laptopL:pb-[85px] pb-[55px] tablet:pb-[65px]">
-      <section>
-        <div className="m-0 flex w-[170px] items-center">
+    <footer className="w-full border-foreground/10 border-t pt-10 laptopL:pb-[85px] pb-[55px] tablet:pb-[65px]">
+      <section className="max-w-2xl">
+        <div className="m-0 flex w-[min(100%,170px)] items-center gap-3">
           {/* Mobile (default) */}
           <Image
             src="/icons/Logo.svg"
@@ -21,15 +21,15 @@ export const Footer = () => {
             alt="Logo"
             className="tablet:block hidden"
           />
-          <p className="font-semibold text-mainText text-xl leading-6 tracking-[0.2em]">
+          <p className="font-semibold text-foreground text-xl leading-6 tracking-[0.2em]">
             CINEMATIK
           </p>
         </div>
-        <div className="mt-4 flex justify-between">
-          <p className="font-normal tablet:text-xl text-mainText text-sm leading-4 tablet:leading-5 tracking-[0.1em]">
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+          <p className="font-normal tablet:text-xl text-foreground/90 text-sm leading-4 tablet:leading-5 tracking-[0.1em]">
             Crafted by Dumb Gooses Labs
           </p>
-          <p className="font-normal tablet:text-xl text-mainText text-sm leading-4 tablet:leading-5 tracking-[0.1em]">
+          <p className="font-normal tablet:text-xl text-foreground/70 text-sm leading-4 tablet:leading-5 tracking-[0.1em]">
             2023
           </p>
         </div>

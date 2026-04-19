@@ -10,8 +10,8 @@ const Layout = ({ children }: IProps) => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-grad-light to-grad-dark">
       <LandingBar />
-      <div className="laptop-l:px-[120px] laptop-m:px-[110px] px-[15px] tablet:px-[60px]">
-        <main>{children}</main>
+      <div className="laptopL:px-[120px] laptopM:px-[110px] px-4 tablet:px-[60px]">
+        <main id="main-content">{children}</main>
         <Footer />
       </div>
     </div>

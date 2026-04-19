@@ -77,11 +77,11 @@ export const AppHeader = () => {
 
   return (
     <>
-      <div className="mx-auto tablet:mr-0 mb-[60px] tablet:mb-[20px] tablet:ml-auto flex w-full flex-wrap items-start tablet:items-center justify-between px-3">
+      <div className="mx-auto tablet:mr-0 mb-14 tablet:mb-5 tablet:ml-auto flex w-full max-w-full flex-wrap items-start tablet:items-center justify-between gap-3 tablet:gap-4 px-0">
         <Show when={isNotPorfilePage}>
-          <div className="flex tablet:flex-row flex-col items-start tablet:items-center justify-start gap-4">
-            <SearchInput width={isPhone ? "150px" : "250px"} />
-            <div className="pt-[6px]">
+          <div className="flex tablet:w-auto w-full max-w-full tablet:flex-row flex-col items-start tablet:items-center justify-start gap-3 tablet:gap-4">
+            <SearchInput />
+            <div className="pt-1 tablet:pt-1.5">
               <Select
                 label={t("type")}
                 value={contentValue}
@@ -89,13 +89,13 @@ export const AppHeader = () => {
                 options={TYPE_OPTIONS}
               />
             </div>
-            <div className="tablet:p-0 px-10">
+            <div className="tablet:p-0 px-0">
               <Button
                 isIconButton={true}
                 aria-label="content-filters"
                 onClick={handleFilterClick}
               >
-                <TuneIcon sx={{ fontSize: isPhone ? 30 : 40 }} />
+                <TuneIcon sx={{ fontSize: 32 }} />
               </Button>
             </div>
           </div>

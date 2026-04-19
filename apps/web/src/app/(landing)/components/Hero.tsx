@@ -8,50 +8,53 @@ export const Hero = () => {
   const tUniversal = useTranslations("universal");
 
   return (
-    <section className="laptopL:pt-[70px] laptopM:pt-[60px] pt-[55px]">
-      <h1 className="mb-10 laptopL:w-[calc(100vw-240px)] laptopM:w-[calc(100vw-220px)] w-full font-technovier laptopL:text-[80px] laptopM:text-[60px] tablet:text-[50px] text-[35px] text-foreground uppercase laptopL:leading-[120px] laptopM:leading-[100px] leading-[41px] tablet:leading-[70px] tracking-wider">
+    <section className="overflow-x-clip pt-12 pb-10 md:pt-16 xl:pt-[4.375rem]">
+      <h1 className="hero-title mb-8 font-technovier text-foreground uppercase tracking-wider md:mb-12">
         {tUniversal("movies")} <br />
         {tHome("heroTitle")}
       </h1>
-      <section className="laptop:flex laptopL:w-[1550px] laptop:items-end laptop:gap-x-[60vw]">
-        <div className="relative h-[420px] laptopL:h-[650px]">
-          <div className="-left-[130px] tablet:-left-[50px] laptopL:-left-[60px] absolute laptopL:top-[40px] tablet:top-[50px] top-[30px] h-[302px] laptopL:h-[635px] tablet:h-[445px] laptopL:w-[635px] tablet:w-[445px] w-[302px]">
+
+      <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:gap-16 xl:gap-24">
+        <div className="relative mx-auto min-h-[420px] w-full max-w-full lg:mx-0 lg:min-h-[650px]">
+          <div className="-left-[clamp(2rem,12vw,130px)] tablet:-left-[50px] laptopL:-left-[60px] absolute laptopL:top-10 tablet:top-[50px] top-[30px] z-0 h-[302px] laptopL:h-[635px] tablet:h-[445px] laptopL:w-[635px] tablet:w-[445px] w-[302px]">
             <Image
               src="/Splash-min.png"
-              alt="Splash"
+              alt=""
               width={1266}
               height={1266}
+              className="h-full w-full object-contain"
+              priority
             />
           </div>
-          <div className="absolute top-0 laptopL:left-[170px] laptopM:left-[190px] left-[110px] tablet:left-[100px] h-[365px] laptopL:h-[580px] tablet:h-[465px] laptopL:w-[900px] tablet:w-[625px] w-[190px]">
-            {/* Phone (default) */}
+          <div className="absolute top-0 laptop:left-[190px] laptopL:left-[170px] left-[clamp(4rem,28vw,190px)] tablet:left-[100px] z-10 h-[365px] laptopL:h-[580px] tablet:h-[465px] laptopL:w-[900px] tablet:w-[625px] w-[190px]">
             <Image
               src="/IPhone-min.png"
-              alt="Phone"
+              alt=""
               width={365}
               height={195}
-              className="tablet:hidden"
+              className="tablet:hidden h-auto w-full max-w-[190px] object-contain"
             />
-            {/* Tablet only */}
             <Image
               src="/Ipad-min.png"
-              alt="Tablet"
+              alt=""
               width={1248}
               height={932}
-              className="tablet:block hidden laptop:hidden"
+              className="tablet:block hidden laptop:hidden h-auto w-full max-w-[625px] object-contain"
             />
-            {/* Laptop and up */}
             <Image
               src="/MacBook Pro-min.png"
-              alt="Laptop"
+              alt=""
               width={900}
               height={580}
-              className="laptop:block hidden"
+              className="laptop:block hidden h-auto w-full max-w-[900px] object-contain"
             />
           </div>
         </div>
-        <AppLink />
-      </section>
+
+        <div className="relative z-20 w-full min-w-0 max-w-[350px] self-center lg:self-end">
+          <AppLink />
+        </div>
+      </div>
     </section>
   );
 };

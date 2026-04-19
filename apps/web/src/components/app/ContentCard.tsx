@@ -37,13 +37,13 @@ export const ContentCard = ({ data }: IProps) => {
   return (
     <div
       className={cn(
-        "h-[465px] w-[310px] overflow-hidden text-link",
-        !data.poster_path ? "bg-[#666666]" : "",
+        "group hover:-translate-y-0.5 h-[465px] w-full max-w-[310px] overflow-hidden rounded-[var(--radius-md)] text-link shadow-[var(--theme-box-shadow)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)] hover:shadow-lg",
+        !data.poster_path ? "bg-card-placeholder" : "",
       )}
     >
       <div className="relative h-full">
         <Show when={contentGenre}>
-          <span className="absolute top-[10px] left-[10px] rounded-lg bg-[rgba(29,29,29,0.5)] px-[5px] py-[3px] text-base text-link leading-4 backdrop-blur-[2px]">
+          <span className="absolute top-2.5 left-2.5 rounded-[var(--radius-sm)] bg-foreground/45 px-1.5 py-1 text-base text-link leading-4 backdrop-blur-sm">
             {contentGenre?.name}
           </span>
         </Show>
@@ -65,11 +65,11 @@ export const ContentCard = ({ data }: IProps) => {
           <img
             src={`https://image.tmdb.org/t/p/w400${data.poster_path}`}
             alt={title}
-            className="h-full w-full rounded-t-[10px] bg-gradient-to-b from-[rgba(29,29,29,0)] to-[rgba(29,29,29,0.8)]"
+            className="h-full w-full rounded-t-[var(--radius-md)] bg-gradient-to-b from-transparent to-black/75 object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-[1.02]"
           />
         </Show>
 
-        <div className="absolute bottom-0 left-0 flex h-[90px] w-full flex-col items-start justify-between bg-nav-bar-bg p-[15px_10px] text-start backdrop-blur-[12px]">
+        <div className="absolute right-0 bottom-0 left-0 flex h-[90px] w-full flex-col items-start justify-between rounded-b-[var(--radius-md)] bg-nav-bar-bg p-3 pt-2.5 text-start backdrop-blur-md">
           <p className="whitespace-normal break-all font-medium text-base leading-4 md:font-normal md:text-lg">
             {title}
           </p>
@@ -86,7 +86,7 @@ export const ContentCard = ({ data }: IProps) => {
                   style={{
                     width: "18px",
                     height: "18px",
-                    stroke: "#FFDF37",
+                    stroke: "var(--rating-star)",
                   }}
                 />
               }
@@ -96,7 +96,7 @@ export const ContentCard = ({ data }: IProps) => {
                   style={{
                     width: "18px",
                     height: "18px",
-                    stroke: "#FFDF37",
+                    stroke: "var(--rating-star)",
                   }}
                 />
               }

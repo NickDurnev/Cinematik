@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 
+import { SkipLink } from "@/components/common";
 import QueryProvider from "@/libs/query-provider";
 import { AuthProvider, StyleProviders } from "@/providers";
 
@@ -34,7 +35,8 @@ const RootLayout = async ({ children }: Readonly<Props>) => {
   return (
     <html lang={locale} suppressHydrationWarning>
       <ReactScan />
-      <body>
+      <body className="relative">
+        <SkipLink />
         <AuthProvider>
           <QueryProvider>
             <StyleProviders>
