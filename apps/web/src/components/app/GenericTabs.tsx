@@ -1,15 +1,12 @@
 "use client";
 
-import Box from "@mui/material/Box";
-import type { Theme } from "@mui/material/styles";
 import { useTheme } from "@mui/material/styles";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { AnimatePresence, motion } from "framer-motion";
 import * as React from "react";
 
-import { DUR, EASE, useMotionSafe } from "@/utils/motion";
+import { cn } from "@/libs/tailwind-merge";
+import { DUR, EASE, SPRING_SNAPPY, useMotionSafe } from "@/utils/motion";
 
 interface TabConfig {
   label: string;
@@ -19,45 +16,19 @@ interface TabConfig {
 interface GenericTabsProps {
   tabs: TabConfig[];
   ariaLabel: string;
+  /** Kept for API compatibility; the pill bar is left-aligned. */
   centered?: boolean;
 }
 
-const getTabStyles = (theme: Theme) => ({
-  fontSize: "1.5rem",
-  fontWeight: "semibold",
-  width: "25%",
-  [theme.breakpoints.down("md")]: {
-    width: "33.333%",
-    minWidth: 0,
-  },
-  color: "var(--foreground)",
-  "&:hover": {
-    color: "var(--primary)",
-  },
-  "&.Mui-selected": {
-    color: "var(--primary)",
-  },
-  "&.Mui-selected:hover": {
-    color: "var(--primary)",
-  },
-  "&.Mui-selected:focus-within:focus-within:focus-within:hover": {
-    color: "var(--primary)",
-  },
-});
-
 const SWIPE_THRESHOLD = 60;
 
-export const GenericTabs = ({
-  tabs,
-  ariaLabel,
-  centered = true,
-}: GenericTabsProps) => {
+export const GenericTabs = ({ tabs, ariaLabel }: GenericTabsProps) => {
   const theme = useTheme();
   const isTabletUp = useMediaQuery(theme.breakpoints.up("md"));
   const { reduce } = useMotionSafe();
+  const groupId = React.useId();
   const [value, setValue] = React.useState(0);
   const [direction, setDirection] = React.useState(0);
-  const tabStyles = React.useMemo(() => getTabStyles(theme), [theme]);
 
   const goTo = (next: number) => {
     if (next < 0 || next >= tabs.length || next === value) {
@@ -67,11 +38,6 @@ export const GenericTabs = ({
     setValue(next);
   };
 
-  const handleChange = (_event: React.SyntheticEvent, newValue: number) => {
-    goTo(newValue);
-  };
-
-  // Mobile-only drag between panels; disabled on desktop and reduced motion.
   const canSwipe = !isTabletUp && !reduce;
 
   const panelVariants = {
@@ -84,38 +50,45 @@ export const GenericTabs = ({
   };
 
   return (
-    <Box sx={{ width: "100%" }}>
-      <Box
-        sx={{
-          borderBottom: 1,
-          borderColor: "var(--primary)",
-          color: "var(--foreground)",
-        }}
+    <div className="w-full">
+      {/* Pill tab bar */}
+      <div
+        role="tablist"
+        aria-label={ariaLabel}
+        className="inline-flex flex-wrap gap-1 rounded-full bg-list-item-bcg p-1"
       >
-        <Tabs
-          value={value}
-          onChange={handleChange}
-          aria-label={ariaLabel}
-          centered={centered ? isTabletUp : false}
-          sx={{
-            "& .MuiTabs-indicator": {
-              backgroundColor: "var(--primary)",
-            },
-          }}
-        >
-          {tabs.map((tab, index) => (
-            <Tab
+        {tabs.map((tab, index) => {
+          const selected = index === value;
+          return (
+            <button
+              type="button"
               key={index}
-              label={tab.label}
-              sx={tabStyles}
-              id={`simple-tab-${index}`}
-              aria-controls={`simple-tabpanel-${index}`}
-            />
-          ))}
-        </Tabs>
-      </Box>
+              role="tab"
+              aria-selected={selected}
+              id={`tab-${groupId}-${index}`}
+              aria-controls={`tabpanel-${groupId}-${index}`}
+              onClick={() => goTo(index)}
+              className={cn(
+                "relative whitespace-nowrap rounded-full px-5 py-2 font-semibold text-sm transition-colors duration-[var(--hover-transition)]",
+                selected
+                  ? "text-white"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {selected && (
+                <motion.span
+                  layoutId={`tab-thumb-${groupId}`}
+                  transition={reduce ? { duration: 0 } : SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-full bg-primary shadow-[var(--shadow-sm)]"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      <div className="relative overflow-hidden">
+      <div className="relative overflow-hidden pt-6">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.div
             key={value}
@@ -136,13 +109,13 @@ export const GenericTabs = ({
               }
             }}
             role="tabpanel"
-            id={`simple-tabpanel-${value}`}
-            aria-labelledby={`simple-tab-${value}`}
+            id={`tabpanel-${groupId}-${value}`}
+            aria-labelledby={`tab-${groupId}-${value}`}
           >
-            <Box sx={{ p: 3 }}>{tabs[value].content}</Box>
+            {tabs[value].content}
           </motion.div>
         </AnimatePresence>
       </div>
-    </Box>
+    </div>
   );
 };
