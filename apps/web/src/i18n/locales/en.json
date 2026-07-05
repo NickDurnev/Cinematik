@@ -154,7 +154,13 @@
       "confirmNewPassword": "Confirm New Password",
       "saveChanges": "Save Changes",
       "cancel": "Cancel",
-      "passwordsDoNotMatch": "Passwords do not match"
+      "passwordsDoNotMatch": "Passwords do not match",
+      "appearance": "Appearance",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "favorites": "Favorites",
+      "watched": "Watched",
+      "pairs": "Pairs"
     },
     "pairs": {
       "title": "Pairs",
