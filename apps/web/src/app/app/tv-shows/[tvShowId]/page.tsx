@@ -25,7 +25,7 @@ const TVShowPage = ({ params }: { params: Promise<{ tvShowId: string }> }) => {
   return (
     <>
       <TVShowInfo tvShowData={tvShowData} />
-      <TVShowTabs tvShowId={tvShowId} />
+      <TVShowTabs tvShowId={tvShowId} tvShowData={tvShowData} />
     </>
   );
 };

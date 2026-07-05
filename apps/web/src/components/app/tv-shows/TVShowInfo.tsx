@@ -55,11 +55,6 @@ export const TVShowInfo = ({ tvShowData }: Props) => {
     overview,
     genres,
     genre_ids,
-    number_of_episodes,
-    number_of_seasons,
-    status,
-    created_by,
-    networks,
   } = tvShowData;
 
   const isWatched = tvShowCategory === CategoryEnum.WATCHED;
@@ -244,71 +239,6 @@ export const TVShowInfo = ({ tvShowData }: Props) => {
             </Show>
           </div>
         </div>
-      </section>
-
-      {/* Overview + facts */}
-      <section className="mt-8 grid laptop:grid-cols-[1fr_320px] gap-6">
-        <p className="whitespace-pre-line text-foreground text-lg leading-relaxed">
-          {overview}
-        </p>
-        <aside className="h-fit rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-5 shadow-[var(--shadow-sm)]">
-          <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-            <span className="text-muted-foreground">{t("firstAirDate")}</span>
-            <span className="text-right font-semibold">{first_air_date}</span>
-          </div>
-          <Show when={episode_run_time?.[0]}>
-            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-              <span className="text-muted-foreground">
-                {t("episodeRuntime")}
-              </span>
-              <span className="text-right font-semibold">
-                {episode_run_time?.[0]} {t("minutes")}
-              </span>
-            </div>
-          </Show>
-          <Show when={number_of_seasons}>
-            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-              <span className="text-muted-foreground">
-                {t("numberOfSeasons")}
-              </span>
-              <span className="text-right font-semibold">
-                {number_of_seasons}
-              </span>
-            </div>
-          </Show>
-          <Show when={number_of_episodes}>
-            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-              <span className="text-muted-foreground">
-                {t("numberOfEpisodes")}
-              </span>
-              <span className="text-right font-semibold">
-                {number_of_episodes}
-              </span>
-            </div>
-          </Show>
-          <Show when={status}>
-            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-              <span className="text-muted-foreground">{t("status")}</span>
-              <span className="text-right font-semibold">{status}</span>
-            </div>
-          </Show>
-          <Show when={created_by?.length}>
-            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-              <span className="text-muted-foreground">{t("creators")}</span>
-              <span className="max-w-[60%] truncate text-right font-semibold">
-                {created_by?.map(creator => creator.name).join(", ")}
-              </span>
-            </div>
-          </Show>
-          <Show when={networks?.length}>
-            <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
-              <span className="text-muted-foreground">{t("networks")}</span>
-              <span className="max-w-[60%] truncate text-right font-semibold">
-                {networks?.map(network => network.name).join(", ")}
-              </span>
-            </div>
-          </Show>
-        </aside>
       </section>
 
       <AnimatePresence>
