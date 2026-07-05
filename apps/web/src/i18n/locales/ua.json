@@ -154,7 +154,13 @@
             "confirmNewPassword": "Підтвердіть новий пароль",
             "saveChanges": "Зберегти зміни",
             "cancel": "Скасувати",
-            "passwordsDoNotMatch": "Паролі не збігаються"
+            "passwordsDoNotMatch": "Паролі не збігаються",
+            "appearance": "Оформлення",
+            "themeLight": "Світла",
+            "themeDark": "Темна",
+            "favorites": "Обране",
+            "watched": "Переглянуте",
+            "pairs": "Пари"
         },
         "pairs": {
             "title": "Пари",
