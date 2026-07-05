@@ -91,28 +91,28 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
       {!session ? (
         <div className="flex flex-col gap-4">
           <div className="space-y-2">
-            <label className="mb-2 font-medium text-sm">
-              {t("whatToWatch")}
-            </label>
-            <div className="flex gap-4">
-              <Button
-                onClick={() => setMediaType(MediaType.MOVIE)}
-                customVariant={
-                  mediaType === MediaType.MOVIE ? "filled" : "secondary"
-                }
-                className="flex-1 py-3"
-              >
-                {t("movies")}
-              </Button>
-              <Button
-                onClick={() => setMediaType(MediaType.TV)}
-                customVariant={
-                  mediaType === MediaType.TV ? "filled" : "secondary"
-                }
-                className="flex-1 py-3"
-              >
-                {t("tvShows")}
-              </Button>
+            <div className="flex flex-col space-y-1">
+              <label className="font-medium text-sm">{t("whatToWatch")}</label>
+              <div className="flex gap-4">
+                <Button
+                  onClick={() => setMediaType(MediaType.MOVIE)}
+                  customVariant={
+                    mediaType === MediaType.MOVIE ? "filled" : "secondary"
+                  }
+                  className="flex-1 py-3"
+                >
+                  {t("movies")}
+                </Button>
+                <Button
+                  onClick={() => setMediaType(MediaType.TV)}
+                  customVariant={
+                    mediaType === MediaType.TV ? "filled" : "secondary"
+                  }
+                  className="flex-1 py-3"
+                >
+                  {t("tvShows")}
+                </Button>
+              </div>
             </div>
           </div>
 
