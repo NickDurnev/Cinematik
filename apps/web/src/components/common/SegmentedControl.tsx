@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "relative rounded-full px-4 py-1.5 font-semibold text-sm transition-colors duration-[var(--hover-transition)]",
+              "relative whitespace-nowrap rounded-full px-4 py-1.5 font-semibold text-sm transition-colors duration-[var(--hover-transition)]",
               selected
                 ? "text-white"
                 : "text-muted-foreground hover:text-foreground",
