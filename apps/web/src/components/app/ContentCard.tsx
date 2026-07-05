@@ -43,13 +43,13 @@ export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
   return (
     <div
       className={cn(
-        "group hover:-translate-y-1.5 h-[465px] w-full max-w-[310px] overflow-hidden rounded-[var(--radius-lg)] text-link shadow-[var(--shadow-sm)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "group hover:-translate-y-1.5 mx-auto h-[465px] w-full max-w-[310px] overflow-hidden rounded-[var(--radius-lg)] text-link shadow-[var(--shadow-sm)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         !data.poster_path ? "bg-card-placeholder" : "",
       )}
     >
       <div className="relative h-full">
         <Show when={contentGenre?.name}>
-          <span className="absolute top-2.5 left-2.5 z-[2] rounded-[var(--radius-sm)] bg-foreground/45 px-1.5 py-1 text-base text-link leading-4 backdrop-blur-sm">
+          <span className="absolute top-2.5 left-2.5 z-[2] rounded-[var(--radius-sm)] bg-black/65 px-2 py-1 font-medium text-sm text-white leading-4 backdrop-blur-sm">
             {contentGenre?.name}
           </span>
         </Show>
@@ -88,7 +88,7 @@ export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
         >
           <p
             className={cn(
-              "whitespace-normal break-all font-medium text-base leading-4 md:font-normal md:text-lg",
+              "line-clamp-2 whitespace-normal break-words font-medium text-base leading-tight md:font-normal md:text-lg",
               isGradientMeta && "text-lg text-white leading-5 drop-shadow",
             )}
           >

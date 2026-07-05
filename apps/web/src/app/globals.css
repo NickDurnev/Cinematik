@@ -399,7 +399,10 @@
 }
 
 .gallery-container {
-  @apply mx-auto grid w-full max-w-[1800px] grid-cols-1 items-stretch justify-items-center gap-5;
+  /* justify-items-stretch (not center) so each cell fills its track — a
+     center value content-sizes items and collapses no-poster cards to their
+     icon width. The card caps itself at max-w and centers via mx-auto. */
+  @apply mx-auto grid w-full max-w-[1800px] grid-cols-1 items-stretch justify-items-stretch gap-5;
 }
 
 @media (min-width: 768px) {
