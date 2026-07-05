@@ -139,9 +139,9 @@ export const SwipeScreen = ({
   };
 
   return (
-    <div className="relative flex min-h-[600px] w-full flex-col items-center justify-center gap-8 overflow-hidden">
-      {/* Status header */}
-      <div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between rounded-full border border-hairline bg-secondary/60 px-6 py-2 backdrop-blur-md">
+    <div className="relative flex min-h-[600px] w-full flex-col items-center justify-center gap-6 overflow-hidden">
+      {/* Status header — kept in normal flow so it can't overlap the card */}
+      <div className="z-10 flex w-full items-center justify-between rounded-full border border-hairline bg-secondary/60 px-6 py-2 backdrop-blur-md">
         <div className="flex items-center gap-2">
           <span
             className={`h-2.5 w-2.5 rounded-full ${
@@ -193,7 +193,7 @@ export const SwipeScreen = ({
       </AnimatePresence>
 
       {/* Card stack */}
-      <div className="relative mt-10 h-[465px] w-[310px]">
+      <div className="relative h-[465px] w-[310px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={content.id}
