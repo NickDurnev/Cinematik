@@ -95,21 +95,19 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
             <div className="flex gap-4">
               <Button
                 onClick={() => setMediaType(MediaType.MOVIE)}
-                className={`flex-1 py-3 ${
-                  mediaType === MediaType.MOVIE
-                    ? "bg-primary text-white"
-                    : "bg-secondary text-foreground"
-                }`}
+                customVariant={
+                  mediaType === MediaType.MOVIE ? "filled" : "secondary"
+                }
+                className="flex-1 py-3"
               >
                 {t("movies")}
               </Button>
               <Button
                 onClick={() => setMediaType(MediaType.TV)}
-                className={`flex-1 py-3 ${
-                  mediaType === MediaType.TV
-                    ? "bg-primary text-white"
-                    : "bg-secondary text-foreground"
-                }`}
+                customVariant={
+                  mediaType === MediaType.TV ? "filled" : "secondary"
+                }
+                className="flex-1 py-3"
               >
                 {t("tvShows")}
               </Button>
@@ -146,7 +144,8 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
           <Button
             onClick={handleCreateSession}
             disabled={createSession.isPending || proposeFilters.isPending}
-            className="mt-4 bg-primary py-3 font-bold text-lg text-white shadow-lg transition-transform hover:scale-105"
+            customVariant="filled"
+            className="mt-4 py-3 font-bold text-lg"
           >
             {createSession.isPending ? t("starting") : t("startSwiping")}
           </Button>

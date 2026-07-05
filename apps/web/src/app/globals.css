@@ -5,6 +5,11 @@
   --background: #e6eaf5;
   --foreground: #12151c;
   --primary: #6b7fd7;
+  /* Text/hover for solid (filled) primary buttons — kept per-theme so the
+     label stays high-contrast: white on the mid-tone light-theme primary,
+     dark on the lighter dark-theme primary. */
+  --on-primary: #ffffff;
+  --primary-hover: #586ac0;
   --secondary: #cfd8f0;
   --muted: #3d4154;
   --muted-foreground: #5c6378;
@@ -112,6 +117,10 @@
   --background: #12141f;
   --foreground: #e8eaf2;
   --primary: #8b9ae8;
+  /* Dark theme primary is light, so a dark label reads best; hover lightens
+     (rather than darkens) to keep contrast with that dark label. */
+  --on-primary: #12141f;
+  --primary-hover: #a6b2f0;
   --secondary: #252838;
   --muted: #2a2d3e;
   --muted-foreground: #989eb8;

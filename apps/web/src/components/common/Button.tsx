@@ -131,15 +131,16 @@ const variantSx: Record<ButtonVariant, object> = {
     ...defaultSx,
     backgroundColor: "var(--primary)",
     borderColor: "var(--primary)",
-    color: "#fff",
+    // Theme-adaptive label color so contrast holds on both the mid-tone
+    // (light) and light (dark-theme) primary. --primary-hover shifts the fill
+    // in the correct direction per theme to preserve that contrast on hover.
+    color: "var(--on-primary)",
     boxShadow:
       "0 6px 18px -6px color-mix(in srgb, var(--primary) 70%, transparent)",
-    // Darken the primary on hover so the white label gains contrast
-    // (the old --bg-element-hover-color was lighter and washed the text out).
     "&:hover": {
-      backgroundColor: "color-mix(in srgb, var(--primary) 82%, #000)",
-      borderColor: "color-mix(in srgb, var(--primary) 82%, #000)",
-      color: "#fff",
+      backgroundColor: "var(--primary-hover)",
+      borderColor: "var(--primary-hover)",
+      color: "var(--on-primary)",
     },
     "&.Mui-focusVisible": {
       ...focusRing,
@@ -149,7 +150,7 @@ const variantSx: Record<ButtonVariant, object> = {
     "&.Mui-disabled": {
       backgroundColor: "var(--primary)",
       borderColor: "var(--primary)",
-      color: "#fff",
+      color: "var(--on-primary)",
       opacity: 0.55,
     },
   },
