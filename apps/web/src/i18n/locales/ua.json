@@ -75,6 +75,10 @@
             "topRatedTVShows": "Найрейтинговіші серіали",
             "trendMovies": "Трендові фільми"
         },
+        "spotlight": {
+            "featured": "У центрі уваги",
+            "viewDetails": "Детальніше"
+        },
         "header": {
             "type": "Тип",
             "movie": "Фільм",
