@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { Select, Show, ThemeSwitcher } from "@/components/common";
+import { SegmentedControl, Show, ThemeSwitcher } from "@/components/common";
 import {
   useContentType,
   useContentTypeSetter,
@@ -82,10 +82,10 @@ export const AppHeader = () => {
           <div className="flex tablet:w-auto w-full max-w-full tablet:flex-row flex-col items-start tablet:items-center justify-start gap-3 tablet:gap-4">
             <SearchInput />
             <div className="pt-1 tablet:pt-1.5">
-              <Select
-                label={t("type")}
+              <SegmentedControl
+                ariaLabel={t("type")}
                 value={contentValue}
-                onChange={e => setContentValue(e.target.value as ContentType)}
+                onChange={setContentValue}
                 options={TYPE_OPTIONS}
               />
             </div>
