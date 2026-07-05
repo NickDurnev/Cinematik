@@ -44,7 +44,7 @@ export const Cast = ({
         </Notify>
       }
     >
-      <ul className="flex snap-x gap-4 overflow-x-auto pb-3">
+      <ul className="flex snap-x gap-4 overflow-x-auto pt-1 pb-3">
         {data?.map((actor: IActor) => {
           const { id, cast_id } = actor;
           return (

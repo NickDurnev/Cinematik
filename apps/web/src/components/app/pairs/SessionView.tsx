@@ -91,7 +91,9 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
       {!session ? (
         <div className="flex flex-col gap-4">
           <div className="space-y-2">
-            <label className="font-medium text-sm">{t("whatToWatch")}</label>
+            <label className="mb-2 font-medium text-sm">
+              {t("whatToWatch")}
+            </label>
             <div className="flex gap-4">
               <Button
                 onClick={() => setMediaType(MediaType.MOVIE)}
