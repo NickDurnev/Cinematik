@@ -1,7 +1,7 @@
+import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StarIcon from "@mui/icons-material/Star";
 import { Rating } from "@mui/material";
-import Image from "next/image";
 import { useMemo } from "react";
 
 import { Show } from "@/components/common";
@@ -11,13 +11,18 @@ import { IGenre } from "@/types/general";
 import { IMovie } from "@/types/movie";
 import { ITVShow } from "@/types/tv-show";
 
-import { ImageWrapper } from "./ImageWrapper";
-
 interface IProps {
   data: IMovie | ITVShow;
+  /**
+   * "bar" (default) — frosted nav-bar strip used across grids.
+   * "gradient" — dark bottom gradient (Tinder-style) so the title sits over the
+   *   poster without a translucent block covering it; used by the swipe deck.
+   */
+  metaStyle?: "bar" | "gradient";
 }
 
-export const ContentCard = ({ data }: IProps) => {
+export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
+  const isGradientMeta = metaStyle === "gradient";
   const movieGenres = useMovieGenres();
   const tvShowGenres = useTVShowGenres();
   const isMovie = "title" in data;
@@ -52,15 +57,9 @@ export const ContentCard = ({ data }: IProps) => {
         <Show
           when={data.poster_path}
           fallback={
-            <ImageWrapper>
-              <Image
-                src="/icons/Movie404.svg"
-                alt="Movie placeholder"
-                width={120}
-                height={180}
-                className="h-auto w-[120px]"
-              />
-            </ImageWrapper>
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-card-placeholder text-white/60">
+              <MovieRoundedIcon style={{ fontSize: 64 }} />
+            </div>
           }
         >
           <img
@@ -79,8 +78,20 @@ export const ContentCard = ({ data }: IProps) => {
           </span>
         </div>
 
-        <div className="absolute right-0 bottom-0 left-0 z-[2] flex h-[90px] w-full flex-col items-start justify-between rounded-b-[var(--radius-lg)] bg-nav-bar-bg p-3 pt-2.5 text-start backdrop-blur-md">
-          <p className="whitespace-normal break-all font-medium text-base leading-4 md:font-normal md:text-lg">
+        <div
+          className={cn(
+            "absolute right-0 bottom-0 left-0 z-[2] flex w-full flex-col items-start rounded-b-[var(--radius-lg)] text-start",
+            isGradientMeta
+              ? "h-[130px] justify-end gap-1.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-4"
+              : "h-[90px] justify-between bg-nav-bar-bg p-3 pt-2.5 backdrop-blur-md",
+          )}
+        >
+          <p
+            className={cn(
+              "whitespace-normal break-all font-medium text-base leading-4 md:font-normal md:text-lg",
+              isGradientMeta && "text-lg text-white leading-5 drop-shadow",
+            )}
+          >
             {title}
           </p>
 

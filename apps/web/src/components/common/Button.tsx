@@ -53,9 +53,11 @@ const defaultSx = {
   borderRadius: "var(--radius-md)",
   minHeight: 44,
   padding: "10px 20px",
+  // Gentle tint fill on hover keeps the label readable in both themes
+  // (solid-fill + inverted text washed out on the medium-value primary).
   "&:hover": {
-    backgroundColor: "var(--primary)",
-    color: "var(--background)",
+    backgroundColor: "color-mix(in srgb, var(--primary) 15%, transparent)",
+    color: "var(--foreground)",
     borderColor: "var(--primary)",
   },
   "&.Mui-focusVisible": {
@@ -132,9 +134,11 @@ const variantSx: Record<ButtonVariant, object> = {
     color: "#fff",
     boxShadow:
       "0 6px 18px -6px color-mix(in srgb, var(--primary) 70%, transparent)",
+    // Darken the primary on hover so the white label gains contrast
+    // (the old --bg-element-hover-color was lighter and washed the text out).
     "&:hover": {
-      backgroundColor: "var(--bg-element-hover-color)",
-      borderColor: "var(--bg-element-hover-color)",
+      backgroundColor: "color-mix(in srgb, var(--primary) 82%, #000)",
+      borderColor: "color-mix(in srgb, var(--primary) 82%, #000)",
       color: "#fff",
     },
     "&.Mui-focusVisible": {
