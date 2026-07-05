@@ -32,7 +32,7 @@ export const PairsList = ({ onSelectPair }: PairsListProps) => {
       {pairs.map(pair => (
         <div
           key={pair.id}
-          className="relative flex flex-col gap-4 rounded-xl bg-secondary/20 p-4 backdrop-blur-sm transition-all hover:bg-secondary/30"
+          className="relative flex flex-col gap-4 rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-4 transition-colors duration-[var(--hover-transition)] hover:border-primary/40"
         >
           <div className="flex items-center gap-3">
             <div className="h-12 w-12">
@@ -42,9 +42,11 @@ export const PairsList = ({ onSelectPair }: PairsListProps) => {
                 size={48}
               />
             </div>
-            <div className="text-left">
-              <h3 className="font-bold text-lg">{pair.otherUser.name}</h3>
-              <p className="text-muted-foreground text-sm">
+            <div className="min-w-0 text-left">
+              <h3 className="truncate font-semibold text-foreground text-lg">
+                {pair.otherUser.name}
+              </h3>
+              <p className="truncate text-muted-foreground text-sm">
                 {pair.otherUser.email}
               </p>
             </div>
@@ -53,7 +55,8 @@ export const PairsList = ({ onSelectPair }: PairsListProps) => {
           <div className="flex gap-2">
             <Button
               onClick={() => onSelectPair(pair)}
-              className="flex-1 bg-primary py-2 text-white hover:bg-primary/90"
+              customVariant="filled"
+              className="flex-1"
             >
               {t("startSession")}
             </Button>
@@ -63,8 +66,8 @@ export const PairsList = ({ onSelectPair }: PairsListProps) => {
                   deletePair.mutate(pair.id);
                 }
               }}
-              className="px-3 text-destructive hover:bg-destructive/10"
-              variant="text"
+              customVariant="ghost"
+              className="hover:text-destructive!"
             >
               {t("remove")}
             </Button>

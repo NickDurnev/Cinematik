@@ -55,9 +55,11 @@ export const InviteUI = () => {
   };
 
   return (
-    <div className="flex flex-col gap-8 rounded-xl bg-secondary/20 p-6 backdrop-blur-sm">
+    <div className="flex flex-col gap-8 rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-6">
       <div className="space-y-4">
-        <h2 className="font-bold text-xl">{t("findFriends")}</h2>
+        <h2 className="font-technovier text-foreground text-xl">
+          {t("findFriends")}
+        </h2>
         <Input
           placeholder={t("searchPlaceholder")}
           value={searchQuery}
@@ -74,7 +76,7 @@ export const InviteUI = () => {
             {searchResults.map(user => (
               <div
                 key={user.id}
-                className="flex items-center justify-between rounded-lg bg-background p-3"
+                className="flex items-center justify-between rounded-[var(--radius-md)] border border-hairline bg-bg-icon p-3"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10">
@@ -94,7 +96,8 @@ export const InviteUI = () => {
                 <Button
                   onClick={() => handleSendRequest(user.email)}
                   disabled={sendRequest.isPending}
-                  className="bg-primary px-4 py-2 text-sm text-white"
+                  customVariant="filled"
+                  className="text-sm"
                 >
                   {sendRequest.isPending ? t("sending") : t("add")}
                 </Button>
@@ -106,12 +109,14 @@ export const InviteUI = () => {
 
       {pendingRequests && pendingRequests.length > 0 && (
         <div className="space-y-4">
-          <h2 className="font-bold text-xl">{t("pendingRequests")}</h2>
+          <h2 className="font-technovier text-foreground text-xl">
+            {t("pendingRequests")}
+          </h2>
           <div className="flex flex-col gap-2">
             {pendingRequests.map(request => (
               <div
                 key={request.id}
-                className="flex items-center justify-between rounded-lg bg-background p-3"
+                className="flex items-center justify-between rounded-[var(--radius-md)] border border-hairline bg-bg-icon p-3"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10">
@@ -134,7 +139,8 @@ export const InviteUI = () => {
                       handleRespond(request.id, PairRequestAction.ACCEPT)
                     }
                     disabled={respondToRequest.isPending}
-                    className="bg-green-500 px-3 py-1 text-sm text-white hover:bg-green-600"
+                    customVariant="filled"
+                    className="text-sm"
                   >
                     {t("accept")}
                   </Button>
@@ -143,7 +149,8 @@ export const InviteUI = () => {
                       handleRespond(request.id, PairRequestAction.REJECT)
                     }
                     disabled={respondToRequest.isPending}
-                    className="bg-destructive px-3 py-1 text-sm text-white hover:bg-red-600"
+                    customVariant="destructive"
+                    className="text-sm"
                   >
                     {t("reject")}
                   </Button>
