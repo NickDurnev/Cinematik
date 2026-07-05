@@ -102,12 +102,11 @@ export const AddReviewForm = ({
       </div>
       <form.Subscribe selector={state => [state.canSubmit, state.isSubmitting]}>
         {([canSubmit, isSubmitting]) => {
-          console.log("🚀 ~ AddReviewForm ~ canSubmit:", canSubmit);
           return (
             <div className="flex w-full items-center justify-center">
               <Button
                 type="submit"
-                variant="outlined"
+                customVariant="filled"
                 disabled={!canSubmit || isSubmitting || isLoading}
                 className="mx-auto w-[200px] laptop:text-xl tablet:text-lg text-base"
                 loading={isSubmitting || isLoading}

@@ -192,7 +192,7 @@ export const MovieInfo = ({ movieData }: Props) => {
                 type="button"
                 onClick={() => setIsTrailerModalOpen(true)}
                 endIcon={<PlayArrowIcon fontSize="inherit" />}
-                customVariant="secondary"
+                customVariant="filled"
                 className="font-semibold!"
               >
                 {t("watchTrailer")}
