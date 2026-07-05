@@ -75,6 +75,10 @@
       "topRatedTVShows": "Top rated tv shows",
       "trendMovies": "Trend movies"
     },
+    "spotlight": {
+      "featured": "Featured this week",
+      "viewDetails": "View details"
+    },
     "header": {
       "type": "Type",
       "movie": "Movie",
