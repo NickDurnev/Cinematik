@@ -19,38 +19,43 @@ export const CastCard = ({ data }: { data: IActor }) => {
       initial="closed"
       whileInView="open"
       viewport={{ once: true }}
-      className={cn(
-        "group relative aspect-[2/3] tablet:w-[168px] w-[150px] overflow-hidden rounded-[var(--radius-lg)] text-link shadow-[var(--shadow-sm)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)]",
-        "hover:-translate-y-1 hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-        !profile_path ? "bg-card-placeholder" : "",
-      )}
+      className="group flex tablet:w-[136px] w-[120px] flex-col items-center text-center"
     >
-      <Show
-        when={profile_path}
-        fallback={
-          <ImageWrapper>
-            <Image
-              src="/icons/Actor404.svg"
-              alt="Actor placeholder"
-              width={80}
-              height={120}
-              className="h-auto w-[80px]"
-            />
-          </ImageWrapper>
-        }
+      <div
+        className={cn(
+          "group-hover:-translate-y-1 aspect-square w-full overflow-hidden rounded-full border-2 border-hairline shadow-[var(--shadow-sm)] transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] motion-reduce:group-hover:translate-y-0",
+          !profile_path ? "bg-card-placeholder" : "",
+        )}
       >
-        <img
-          src={`https://image.tmdb.org/t/p/w300${profile_path}`}
-          alt={name}
-          className="h-full w-full object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-[1.05] motion-reduce:group-hover:scale-100"
-        />
-      </Show>
-      <div className="absolute inset-x-0 bottom-0 bg-nav-bar-bg px-3 py-2 text-left backdrop-blur-md">
-        <p className="truncate font-semibold text-foreground text-sm">{name}</p>
-        <Show when={character}>
-          <p className="truncate text-link text-xs">{character}</p>
+        <Show
+          when={profile_path}
+          fallback={
+            <ImageWrapper>
+              <Image
+                src="/icons/Actor404.svg"
+                alt="Actor placeholder"
+                width={70}
+                height={70}
+                className="h-auto w-[70px]"
+              />
+            </ImageWrapper>
+          }
+        >
+          <img
+            src={`https://image.tmdb.org/t/p/w300${profile_path}`}
+            alt={name}
+            className="h-full w-full object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-105 motion-reduce:group-hover:scale-100"
+          />
         </Show>
       </div>
+      <p className="mt-3 font-semibold text-foreground text-sm leading-tight">
+        {name}
+      </p>
+      <Show when={character}>
+        <p className="mt-0.5 text-muted-foreground text-xs leading-tight">
+          {character}
+        </p>
+      </Show>
     </motion.div>
   );
 };

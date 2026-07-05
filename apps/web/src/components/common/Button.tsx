@@ -3,7 +3,12 @@ import IconButton from "@mui/material/IconButton";
 
 import { cn } from "@/libs/tailwind-merge";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
+type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "destructive"
+  | "filled";
 
 const focusRing = {
   outline: "2px solid var(--primary)",
@@ -117,6 +122,31 @@ const variantSx: Record<ButtonVariant, object> = {
       outlineOffset: 2,
       boxShadow:
         "0 0 0 3px color-mix(in srgb, var(--destructive) 35%, transparent)",
+    },
+  },
+  // Solid primary CTA (Login, primary actions). Filled, not outlined.
+  filled: {
+    ...defaultSx,
+    backgroundColor: "var(--primary)",
+    borderColor: "var(--primary)",
+    color: "#fff",
+    boxShadow:
+      "0 6px 18px -6px color-mix(in srgb, var(--primary) 70%, transparent)",
+    "&:hover": {
+      backgroundColor: "var(--bg-element-hover-color)",
+      borderColor: "var(--bg-element-hover-color)",
+      color: "#fff",
+    },
+    "&.Mui-focusVisible": {
+      ...focusRing,
+      boxShadow:
+        "0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent)",
+    },
+    "&.Mui-disabled": {
+      backgroundColor: "var(--primary)",
+      borderColor: "var(--primary)",
+      color: "#fff",
+      opacity: 0.55,
     },
   },
 };

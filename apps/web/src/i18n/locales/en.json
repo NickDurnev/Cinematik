@@ -104,8 +104,13 @@
       "addToFavorites": "Add to favorites",
       "addToWatched": "Add to watched",
       "noTrailer": "We don't have trailer for this movie",
+      "topBilled": "Top billed",
+      "moreAbout": "More about this film",
+      "moreLikeThis": "More like this",
       "tabs": {
         "cast": "Cast",
+        "overview": "Overview",
+        "details": "Details",
         "reviews": "Reviews",
         "similarMovies": "Similar Movies"
       }
@@ -124,8 +129,13 @@
       "addToWatched": "Add to watched",
       "noTrailer": "We don't have trailer for this TV show",
       "minutes": "minutes",
+      "topBilled": "Top billed",
+      "moreAbout": "More about this show",
+      "moreLikeThis": "More like this",
       "tabs": {
         "cast": "Cast",
+        "overview": "Overview",
+        "details": "Details",
         "reviews": "Reviews",
         "similarTVShows": "Similar TV Shows"
       }

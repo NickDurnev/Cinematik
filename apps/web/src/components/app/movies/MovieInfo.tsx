@@ -247,33 +247,6 @@ export const MovieInfo = ({ movieData }: Props) => {
         </div>
       </section>
 
-      {/* Overview + facts */}
-      <section className="mt-8 grid laptop:grid-cols-[1fr_320px] gap-6">
-        <p className="whitespace-pre-line text-foreground text-lg leading-relaxed">
-          {overview}
-        </p>
-        <aside className="h-fit rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-5 shadow-[var(--shadow-sm)]">
-          <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-            <span className="text-muted-foreground">{t("releaseDate")}</span>
-            <span className="text-right font-semibold">{release_date}</span>
-          </div>
-          <Show when={runtime}>
-            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
-              <span className="text-muted-foreground">{t("runtime")}</span>
-              <span className="text-right font-semibold">
-                {runtime} {t("minutes")}
-              </span>
-            </div>
-          </Show>
-          <Show when={budget}>
-            <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
-              <span className="text-muted-foreground">{t("budget")}</span>
-              <span className="text-right font-semibold">{budget} $</span>
-            </div>
-          </Show>
-        </aside>
-      </section>
-
       <AnimatePresence>
         {isTrailerModalOpen && (
           <Modal onModal={() => setIsTrailerModalOpen(false)}>

@@ -25,7 +25,7 @@ const MoviePage = ({ params }: { params: Promise<{ movieId: string }> }) => {
   return (
     <>
       <MovieInfo movieData={movieData} />
-      <MovieTabs movieId={movieId} />
+      <MovieTabs movieId={movieId} movieData={movieData} />
     </>
   );
 };

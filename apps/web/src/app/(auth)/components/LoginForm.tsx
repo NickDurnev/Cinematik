@@ -98,19 +98,17 @@ export const LoginForm = ({ onSubmit, isLoading }: Props) => {
           selector={state => [state.canSubmit, state.isSubmitting]}
         >
           {([canSubmit, isSubmitting]) => (
-            <div className="flex w-full items-center justify-center">
-              <Button
-                type="submit"
-                variant="outlined"
-                disabled={!canSubmit || isSubmitting || isLoading}
-                className="laptop:!text-xl tablet:!text-lg mx-auto w-[40%]"
-                loading={isSubmitting || isLoading}
-                loadingPosition="end"
-                sx={{ padding: "10px 10px" }}
-              >
-                {isSubmitting || isLoading ? t("logging") : t("login")}
-              </Button>
-            </div>
+            <Button
+              type="submit"
+              customVariant="filled"
+              disabled={!canSubmit || isSubmitting || isLoading}
+              className="mt-2 w-full font-semibold!"
+              loading={isSubmitting || isLoading}
+              loadingPosition="end"
+              sx={{ padding: "12px 20px", fontSize: "1rem" }}
+            >
+              {isSubmitting || isLoading ? t("logging") : t("login")}
+            </Button>
           )}
         </form.Subscribe>
       </form>

@@ -104,8 +104,13 @@
             "addToFavorites": "Додати в обране",
             "addToWatched": "Додати в переглянуте",
             "noTrailer": "Для цього фільму немає трейлера",
+            "topBilled": "Головні ролі",
+            "moreAbout": "Більше про фільм",
+            "moreLikeThis": "Схоже",
             "tabs": {
                 "cast": "Актори",
+                "overview": "Огляд",
+                "details": "Деталі",
                 "reviews": "Відгуки",
                 "similarMovies": "Схожі фільми"
             }
@@ -124,8 +129,13 @@
             "addToWatched": "Додати в переглянуте",
             "noTrailer": "Для цього серіала немає трейлера",
             "minutes": "хв",
+            "topBilled": "Головні ролі",
+            "moreAbout": "Більше про серіал",
+            "moreLikeThis": "Схоже",
             "tabs": {
                 "cast": "Актори",
+                "overview": "Огляд",
+                "details": "Деталі",
                 "reviews": "Відгуки",
                 "similarTVShows": "Схожі серіали"
             }
