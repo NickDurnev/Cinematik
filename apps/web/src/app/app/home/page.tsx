@@ -77,7 +77,7 @@ const HomePage = () => {
             return (
               <li key={item.id}>
                 <CustomLink
-                  href={`/${isMovie ? "movies" : "tv-shows"}/${item.id}`}
+                  href={`/app/${isMovie ? "movies" : "tv-shows"}/${item.id}`}
                 >
                   <ContentCard data={item} />
                 </CustomLink>
