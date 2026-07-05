@@ -40,7 +40,11 @@ export const AppHeader = () => {
   const setMovieGenres = useMovieGenresSetter();
   const setTVShowGenres = useTVShowGenresSetter();
 
-  const isNotPorfilePage = !usePathname().includes("profile");
+  const pathname = usePathname();
+  const isNotPorfilePage = !pathname.includes("profile");
+  // The Movies/TV toggle only drives the home discovery feed, so it's
+  // misleading elsewhere — show it on the home page only.
+  const isHomePage = pathname === "/app/home";
 
   const { data: movieGenres, isSuccess: movieGenresSuccess } =
     useAllMovieGenres(!movieGenresValue.length);
@@ -81,14 +85,16 @@ export const AppHeader = () => {
         <Show when={isNotPorfilePage}>
           <div className="flex tablet:w-auto w-full max-w-full tablet:flex-row flex-col items-start tablet:items-center justify-start gap-3 tablet:gap-4">
             <SearchInput />
-            <div className="pt-1 tablet:pt-1.5">
-              <SegmentedControl
-                ariaLabel={t("type")}
-                value={contentValue}
-                onChange={setContentValue}
-                options={TYPE_OPTIONS}
-              />
-            </div>
+            <Show when={isHomePage}>
+              <div className="pt-1 tablet:pt-1.5">
+                <SegmentedControl
+                  ariaLabel={t("type")}
+                  value={contentValue}
+                  onChange={setContentValue}
+                  options={TYPE_OPTIONS}
+                />
+              </div>
+            </Show>
             <div className="tablet:p-0 px-0">
               <Button
                 isIconButton={true}

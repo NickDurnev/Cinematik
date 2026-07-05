@@ -43,7 +43,7 @@ export const ContentCard = ({ data }: IProps) => {
       )}
     >
       <div className="relative h-full">
-        <Show when={contentGenre}>
+        <Show when={contentGenre?.name}>
           <span className="absolute top-2.5 left-2.5 z-[2] rounded-[var(--radius-sm)] bg-foreground/45 px-1.5 py-1 text-base text-link leading-4 backdrop-blur-sm">
             {contentGenre?.name}
           </span>
