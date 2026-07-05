@@ -9,6 +9,7 @@ import {
   useMotionValue,
   useTransform,
 } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { toast } from "react-toastify";
@@ -39,6 +40,7 @@ export const SwipeScreen = ({
   onExit,
 }: SwipeScreenProps) => {
   const t = useTranslations("app.pairs");
+  const router = useRouter();
   const { reduce } = useMotionSafe();
 
   // Live drag → rotate + LIKE/NOPE overlay opacity
@@ -122,6 +124,20 @@ export const SwipeScreen = ({
 
   const controlsDisabled = recordSwipe.isPending;
 
+  // Movies carry releaseDate, TV shows firstAirDate — route accordingly.
+  const detailHref = `/app/${
+    content.firstAirDate && !content.releaseDate ? "tv-shows" : "movies"
+  }/${content.id}`;
+
+  // A tap (no drag) opens the details page. The session is keyed by the pair in
+  // the URL, so navigating back restores this same card via useNextContent.
+  const openDetails = () => {
+    if (recordSwipe.isPending) {
+      return;
+    }
+    router.push(detailHref);
+  };
+
   return (
     <div className="relative flex min-h-[600px] w-full flex-col items-center justify-center gap-8 overflow-hidden">
       {/* Status header */}
@@ -186,10 +202,11 @@ export const SwipeScreen = ({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.25 }}
-            className="absolute inset-0 cursor-grab overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] active:cursor-grabbing"
+            className="absolute inset-0 cursor-pointer overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] active:cursor-grabbing"
             drag={reduce ? false : "x"}
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.7}
+            onTap={openDetails}
             onDragEnd={(_event, info) => {
               if (info.offset.x > SWIPE_THRESHOLD) {
                 triggerSwipe(SwipeDirection.RIGHT);
@@ -199,7 +216,7 @@ export const SwipeScreen = ({
             }}
           >
             <div className="pointer-events-none h-full w-full">
-              <ContentCard data={movieData} />
+              <ContentCard data={movieData} metaStyle="gradient" />
 
               {/* LIKE overlay (drag right) */}
               <motion.div
