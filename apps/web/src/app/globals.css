@@ -34,7 +34,19 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
+  --radius-xl: 22px;
   --rating-star: #e0b034;
+
+  /* UI redesign helper tokens (light) */
+  --success: #22a565;
+  --success-soft: rgba(34, 165, 101, 0.14);
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-solid: #eef1f8;
+  --hairline: rgba(18, 28, 52, 0.1);
+  --shadow-sm: 0 4px 14px rgba(18, 28, 52, 0.08);
+  --shadow-lg: 0 20px 60px -18px rgba(18, 28, 52, 0.28);
+  --mesh-a: rgba(107, 127, 215, 0.22);
+  --mesh-b: rgba(201, 184, 150, 0.18);
 
   /* Toastify overrides for light mode */
   --toastify-color-light: var(--secondary);
@@ -127,6 +139,17 @@
   --box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   --rating-star: #f0c85c;
 
+  /* UI redesign helper tokens (dark) */
+  --success: #34d17f;
+  --success-soft: rgba(52, 209, 127, 0.16);
+  --surface: rgba(37, 40, 56, 0.55);
+  --surface-solid: #1e2233;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 70px -18px rgba(0, 0, 0, 0.6);
+  --mesh-a: rgba(139, 154, 232, 0.2);
+  --mesh-b: rgba(74, 78, 104, 0.28);
+
   /* Toastify overrides for dark mode */
   --toastify-color-light: var(--secondary);
   --toastify-color-dark: var(--secondary);
@@ -199,6 +222,15 @@
   --color-card-placeholder: var(--card-placeholder);
   --color-main-text: var(--foreground);
   --color-rating-star: var(--rating-star);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-hairline: var(--hairline);
+
+  --radius-xl: var(--radius-xl);
+  --shadow-theme-sm: var(--shadow-sm);
+  --shadow-theme-lg: var(--shadow-lg);
 }
 
 @font-face {
