@@ -1,3 +1,4 @@
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StarIcon from "@mui/icons-material/Star";
 import { Rating } from "@mui/material";
 import Image from "next/image";
@@ -37,13 +38,13 @@ export const ContentCard = ({ data }: IProps) => {
   return (
     <div
       className={cn(
-        "group hover:-translate-y-0.5 h-[465px] w-full max-w-[310px] overflow-hidden rounded-[var(--radius-md)] text-link shadow-[var(--theme-box-shadow)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)] hover:shadow-lg",
+        "group hover:-translate-y-1.5 h-[465px] w-full max-w-[310px] overflow-hidden rounded-[var(--radius-lg)] text-link shadow-[var(--shadow-sm)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         !data.poster_path ? "bg-card-placeholder" : "",
       )}
     >
       <div className="relative h-full">
         <Show when={contentGenre}>
-          <span className="absolute top-2.5 left-2.5 rounded-[var(--radius-sm)] bg-foreground/45 px-1.5 py-1 text-base text-link leading-4 backdrop-blur-sm">
+          <span className="absolute top-2.5 left-2.5 z-[2] rounded-[var(--radius-sm)] bg-foreground/45 px-1.5 py-1 text-base text-link leading-4 backdrop-blur-sm">
             {contentGenre?.name}
           </span>
         </Show>
@@ -65,11 +66,20 @@ export const ContentCard = ({ data }: IProps) => {
           <img
             src={`https://image.tmdb.org/t/p/w400${data.poster_path}`}
             alt={title}
-            className="h-full w-full rounded-t-[var(--radius-md)] bg-gradient-to-b from-transparent to-black/75 object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-[1.02]"
+            className="h-full w-full rounded-t-[var(--radius-lg)] bg-gradient-to-b from-transparent to-black/75 object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
           />
         </Show>
 
-        <div className="absolute right-0 bottom-0 left-0 flex h-[90px] w-full flex-col items-start justify-between rounded-b-[var(--radius-md)] bg-nav-bar-bg p-3 pt-2.5 text-start backdrop-blur-md">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-black/25 opacity-0 backdrop-blur-[1px] transition-opacity duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:opacity-100 motion-reduce:transition-none"
+        >
+          <span className="flex h-14 w-14 scale-90 items-center justify-center rounded-full bg-surface-solid text-foreground shadow-[var(--shadow-sm)] transition-transform duration-[var(--hover-transition)] group-hover:scale-100">
+            <PlayArrowIcon fontSize="inherit" style={{ fontSize: 30 }} />
+          </span>
+        </div>
+
+        <div className="absolute right-0 bottom-0 left-0 z-[2] flex h-[90px] w-full flex-col items-start justify-between rounded-b-[var(--radius-lg)] bg-nav-bar-bg p-3 pt-2.5 text-start backdrop-blur-md">
           <p className="whitespace-normal break-all font-medium text-base leading-4 md:font-normal md:text-lg">
             {title}
           </p>
