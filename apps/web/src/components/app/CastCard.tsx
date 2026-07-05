@@ -1,14 +1,13 @@
 "use client";
 
+import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import { motion } from "framer-motion";
-import Image from "next/image";
 
 import { cn } from "@/libs/tailwind-merge";
 import { IActor } from "@/types/general";
 import { cardVariants } from "@/utils/animations";
 
 import { Show } from "../common";
-import { ImageWrapper } from "./ImageWrapper";
 
 export const CastCard = ({ data }: { data: IActor }) => {
   const { character, name, profile_path } = data;
@@ -30,21 +29,15 @@ export const CastCard = ({ data }: { data: IActor }) => {
         <Show
           when={profile_path}
           fallback={
-            <ImageWrapper>
-              <Image
-                src="/icons/Actor404.svg"
-                alt="Actor placeholder"
-                width={70}
-                height={70}
-                className="h-auto w-[70px]"
-              />
-            </ImageWrapper>
+            <div className="flex h-full w-full items-center justify-center bg-card-placeholder text-white/55">
+              <PersonRoundedIcon style={{ fontSize: 56 }} />
+            </div>
           }
         >
           <img
             src={`https://image.tmdb.org/t/p/w300${profile_path}`}
             alt={name}
-            className="h-full w-full object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-105 motion-reduce:group-hover:scale-100"
+            className="h-full w-full object-cover object-top"
           />
         </Show>
       </div>

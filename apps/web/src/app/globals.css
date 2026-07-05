@@ -337,8 +337,8 @@
     var(--grad-light) 0%,
     var(--grad-dark) 100%
   );
-  padding: 1.25rem max(1rem, env(safe-area-inset-left))
-    max(1.25rem, env(safe-area-inset-bottom))
+  padding: 2.5rem max(1rem, env(safe-area-inset-left))
+    max(2.5rem, calc(env(safe-area-inset-bottom) + 2.5rem))
     max(1rem, env(safe-area-inset-right));
 }
 
@@ -384,7 +384,9 @@
 }
 
 .interactive {
-  @apply transition-all motion-preset-pop motion-loop-once duration-300 ease-linear hover:text-link focus:text-link;
+  /* Note: hover/focus text color is owned by each Button variant's sx so the
+     label keeps proper contrast against its hover background — don't force it here. */
+  @apply transition-all motion-preset-pop motion-loop-once duration-300 ease-linear;
 }
 
 .gallery-container {

@@ -86,6 +86,7 @@ const HomePage = () => {
               <motion.li key={item.id} variants={staggerItem}>
                 <CustomLink
                   href={`/app/${isMovie ? "movies" : "tv-shows"}/${item.id}`}
+                  className="block h-full w-full"
                 >
                   <ContentCard data={item} />
                 </CustomLink>
