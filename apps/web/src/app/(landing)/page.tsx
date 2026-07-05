@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 
-import { Companies, Hero } from "@/app/(landing)/components";
+import { Companies, Hero, LandingSections } from "@/app/(landing)/components";
 
 export const metadata: Metadata = {
   title: "Home page",
@@ -11,6 +11,7 @@ const Home = () => {
     <>
       <Hero />
       <Companies />
+      <LandingSections />
     </>
   );
 };
