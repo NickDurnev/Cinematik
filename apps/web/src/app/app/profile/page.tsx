@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 
-import { Button, Input, Select } from "@/components/common";
+import { Avatar, Button, Input, Select } from "@/components/common";
 import { useUserStore } from "@/hooks/stores";
 import { useLocale } from "@/hooks/useLocale";
 import { useUpdateUserProfile } from "@/services/user/query-hooks";
@@ -85,10 +85,21 @@ const ProfilePage = () => {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="rounded-lg bg-[var(--background)] p-6 shadow-lg md:p-8">
-        <h1 className="mb-6 font-bold text-2xl text-[var(--foreground)] md:text-3xl">
+      {/* Profile header */}
+      <div className="mb-6 flex tablet:flex-row flex-col items-center gap-4 rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-6 tablet:text-left text-center shadow-[var(--shadow-sm)]">
+        <Avatar name={user?.name} size={88} />
+        <div className="min-w-0">
+          <h1 className="truncate font-technovier text-2xl text-foreground">
+            {user?.name}
+          </h1>
+          <p className="truncate text-muted-foreground">{user?.email}</p>
+        </div>
+      </div>
+
+      <div className="rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-6 shadow-[var(--shadow-sm)] md:p-8">
+        <h2 className="mb-6 font-technovier text-2xl text-foreground">
           {tApp("title")}
-        </h1>
+        </h2>
 
         <form
           onSubmit={e => {
