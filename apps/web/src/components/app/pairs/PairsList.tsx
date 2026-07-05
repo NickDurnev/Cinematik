@@ -21,14 +21,14 @@ export const PairsList = ({ onSelectPair }: PairsListProps) => {
 
   if (!pairs?.length) {
     return (
-      <div className="py-8 text-center text-muted-foreground">
-        {t("noPairs")}
+      <div className="flex flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-hairline border-dashed p-8 text-center">
+        <p className="text-muted-foreground">{t("noPairs")}</p>
       </div>
     );
   }
 
   return (
-    <div className="grid desktop:grid-cols-3 tablet:grid-cols-2 gap-4">
+    <div className="grid tablet:grid-cols-2 gap-4">
       {pairs.map(pair => (
         <div
           key={pair.id}
