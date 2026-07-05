@@ -4,15 +4,9 @@ import SentimentVeryDissatisfiedIcon from "@mui/icons-material/SentimentVeryDiss
 import { toast } from "react-toastify";
 
 import { CustomLink, Show, Spinner } from "@/components/common";
-import { cn } from "@/libs/tailwind-merge";
 import { useMovieCast } from "@/services/movies/query-hooks";
 import { useTVShowCast } from "@/services/tv-shows/query-hooks";
 import { IActor } from "@/types/general";
-import {
-  BASE_CARD_CLASSES,
-  RESPONSIVE_CARD_CLASSES,
-  TABLET_CARD_CLASSES,
-} from "@/utils/constants";
 
 import { CastCard } from "./CastCard";
 import { Notify } from "./Notify";
@@ -50,17 +44,11 @@ export const Cast = ({
         </Notify>
       }
     >
-      <ul
-        className={cn(
-          BASE_CARD_CLASSES,
-          TABLET_CARD_CLASSES,
-          RESPONSIVE_CARD_CLASSES,
-        )}
-      >
+      <ul className="flex snap-x gap-4 overflow-x-auto pb-3">
         {data?.map((actor: IActor) => {
           const { id, cast_id } = actor;
           return (
-            <li key={cast_id} className="[&+li]:mt-5 md:[&+li]:mt-0">
+            <li key={cast_id} className="shrink-0 snap-start">
               <CustomLink href={`/app/actors/${id}`}>
                 <CastCard data={actor} />
               </CustomLink>
