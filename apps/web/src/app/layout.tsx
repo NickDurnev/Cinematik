@@ -1,5 +1,6 @@
 import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
+import "@/styles/genre-banners.css";
 
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
