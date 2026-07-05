@@ -1,7 +1,6 @@
 "use client";
 
 import SentimentVeryDissatisfiedIcon from "@mui/icons-material/SentimentVeryDissatisfied";
-import { usePathname } from "next/navigation";
 import { toast } from "react-toastify";
 
 import { CustomLink, Show, Spinner } from "@/components/common";
@@ -25,8 +24,6 @@ export const Cast = ({
   movieId: string;
   isTVShow?: boolean;
 }) => {
-  const pathname = usePathname();
-
   const movieCast = useMovieCast({ movieId });
   const tvShowCast = useTVShowCast({ tvShowId: movieId });
 
@@ -64,7 +61,7 @@ export const Cast = ({
           const { id, cast_id } = actor;
           return (
             <li key={cast_id} className="[&+li]:mt-5 md:[&+li]:mt-0">
-              <CustomLink href={`${pathname}/actor/${id}`}>
+              <CustomLink href={`/app/actors/${id}`}>
                 <CastCard data={actor} />
               </CustomLink>
             </li>

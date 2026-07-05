@@ -9,13 +9,7 @@ import { cn } from "@/libs/tailwind-merge";
 import { SPRING, useMotionSafe } from "@/utils/motion";
 
 import { CustomLink } from "../common";
-import {
-  HomeIcon,
-  MovieIcon,
-  PairsIcon,
-  StarIcon,
-  WatchedIcon,
-} from "../icons";
+import { HomeIcon, PairsIcon, StarIcon, WatchedIcon } from "../icons";
 
 const Navigation = () => {
   const pathname = usePathname();
@@ -25,10 +19,9 @@ const Navigation = () => {
   const navItems = useMemo(
     () => [
       { href: "/app/home", icon: HomeIcon, label: t("home") },
-      { href: "/movies", icon: MovieIcon, label: t("movies") },
       { href: "/app/pairs", icon: PairsIcon, label: t("pairs") },
-      { href: "/favorites", icon: StarIcon, label: t("favorites") },
-      { href: "/watched", icon: WatchedIcon, label: t("watched") },
+      { href: "/app/favorites", icon: StarIcon, label: t("favorites") },
+      { href: "/app/watched", icon: WatchedIcon, label: t("watched") },
     ],
     [t],
   );
