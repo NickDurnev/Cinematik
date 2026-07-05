@@ -11,8 +11,15 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { Frame, Notify } from "@/components/app";
-import { Button, CustomLink, Modal, Show } from "@/components/common";
+import {
+  Button,
+  CustomLink,
+  GenreBanner,
+  Modal,
+  Show,
+} from "@/components/common";
 import { useMoviesLibrary } from "@/hooks/stores";
+import { cn } from "@/libs/tailwind-merge";
 import {
   useAddMovieToLibrary,
   useUpdateLibraryMovie,
@@ -26,6 +33,10 @@ import { ImageWrapper } from "../ImageWrapper";
 interface Props {
   movieData: IMovie;
 }
+
+// Scrim keeps hero text legible over the genre banner and fades into the page.
+const HERO_SCRIM =
+  "linear-gradient(0deg, var(--background) 2%, rgba(6,9,20,0.55) 55%, rgba(6,9,20,0.30) 100%), linear-gradient(90deg, rgba(6,9,20,0.75) 0%, rgba(6,9,20,0.12) 70%)";
 
 export const MovieInfo = ({ movieData }: Props) => {
   const t = useTranslations("app.movieInfo");
@@ -108,116 +119,161 @@ export const MovieInfo = ({ movieData }: Props) => {
   };
 
   return (
-    <div className="mt-[60px] tablet:flex laptopL:w-[1370px] laptopM:w-[1200px] tablet:w-[80vw] w-full tablet:items-start tablet:justify-between text-foreground">
-      <div
-        className={`tablet:m-0 mx-auto h-[465px] laptopM:h-[600px] tablet:h-[400px] laptopM:w-[400px] tablet:w-[250px] w-[310px] text-link ${
-          !poster_path && "bg-[#666666]"
-        }`}
-      >
-        <Show
-          when={poster_path}
-          fallback={
-            <ImageWrapper>
-              <Image
-                src="/icons/Movie404.svg"
-                alt="Movie placeholder"
-                width={120}
-                height={180}
-                className="h-auto w-[120px]"
+    <>
+      {/* Cinematic hero */}
+      <section className="relative mt-2 overflow-hidden rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)]">
+        <GenreBanner genre={genres?.[0]?.name} seed={movieData.id} fill />
+        <div
+          aria-hidden
+          className="absolute inset-0 z-[1]"
+          style={{ background: HERO_SCRIM }}
+        />
+
+        <div className="relative z-[2] flex tablet:flex-row flex-col tablet:items-end items-center gap-6 tablet:gap-10 p-6 tablet:p-10 tablet:text-left text-center">
+          <div
+            className={cn(
+              "aspect-[2/3] laptopM:w-[260px] tablet:w-[220px] w-[200px] flex-none overflow-hidden rounded-[var(--radius-lg)] border border-white/10 shadow-[var(--shadow-lg)]",
+              !poster_path && "bg-card-placeholder",
+            )}
+          >
+            <Show
+              when={poster_path}
+              fallback={
+                <ImageWrapper>
+                  <Image
+                    src="/icons/Movie404.svg"
+                    alt="Movie placeholder"
+                    width={120}
+                    height={180}
+                    className="h-auto w-[120px]"
+                  />
+                </ImageWrapper>
+              }
+            >
+              <img
+                src={`https://image.tmdb.org/t/p/w400${poster_path}`}
+                alt={title}
+                className="h-full w-full object-cover"
               />
-            </ImageWrapper>
-          }
-        >
-          <img
-            src={`https://image.tmdb.org/t/p/w400${poster_path}`}
-            alt={title}
-            className="h-full w-full"
-          />
-        </Show>
-      </div>
-      <div className="mt-5 laptop:w-[640px] laptopL:w-[850px] laptopM:w-[700px] tablet:w-[380px] w-full">
-        <h2 className="mb-[30px] font-technovier laptop:text-[40px] text-[30px] laptop:leading-[47px] leading-[37px]">
-          {title}
-        </h2>
-        <Show when={tagline}>
-          <h3 className="mb-5 text-xl">"{tagline}"</h3>
-        </Show>
-        <p className="mb-[50px] text-xl leading-5">{overview}</p>
-        <ul className="mx-auto mb-5 flex laptop:w-[500px] laptopM:w-[600px] tablet:w-[350px] w-full items-center justify-between laptop:text-xl text-lg laptop:leading-5 leading-[18px]">
-          <li className="laptop:mr-[120px] mr-[60px] text-left [&>p+p]:mt-[30px]">
-            <p>{t("releaseDate")}</p>
-            <Show when={runtime}>
-              <p>{t("runtime")}</p>
             </Show>
-            <Show when={budget}>
-              <p>{t("budget")}</p>
-            </Show>
-          </li>
-          <li className="text-right [&>p+p]:mt-[30px]">
-            <p> {release_date}</p>
-            <Show when={runtime}>
-              <p>
-                {runtime} {t("minutes")}{" "}
+          </div>
+
+          <div className="min-w-0 flex-1 pb-1 text-white">
+            <h2 className="font-technovier text-[clamp(1.9rem,4vw,3.2rem)] text-white! leading-[1.05]">
+              {title}
+            </h2>
+            <Show when={tagline}>
+              <p className="mt-3 laptop:text-xl text-white/80 italic">
+                "{tagline}"
               </p>
             </Show>
-            <Show when={budget}>
-              <p>{budget} $</p>
-            </Show>
-          </li>
-        </ul>
-        <Show when={genres?.length}>
-          <ul className="mx-auto mt-[50px] flex w-full flex-wrap items-center laptop:justify-start justify-center text-link">
-            {genres?.map(({ id, name }) => (
-              <li key={id}>
-                <CustomLink
-                  href={`movies/by_genre=${id}`}
-                  className="relative inline-block bg-linear-to-r bg-position-[-100%] bg-size-[200%_100%] from-50% from-link to-50% to-black bg-clip-text px-[30px] py-[15px] text-center font-sans text-transparent uppercase transition-all duration-300 ease-linear before:absolute before:bottom-[-3px] before:left-0 before:block before:h-[3px] before:w-0 before:bg-link before:transition-all before:duration-300 before:ease-in-out before:content-[''] hover:bg-[0] hover:before:w-full"
-                >
-                  {name}
-                </CustomLink>
-              </li>
-            ))}
-          </ul>
-        </Show>
-        <div className="mx-auto laptop:mt-[110px] mt-[50px] laptop:flex laptop:w-[550px] laptop:items-center laptop:justify-between">
-          <Button
-            type="button"
-            onClick={() => setIsTrailerModalOpen(true)}
-            endIcon={<PlayArrowIcon fontSize="inherit" />}
-            className="mx-auto laptop:mb-0 mb-[30px] w-[220px] px-5 py-2.5 font-semibold! text-[1.5rem]!"
-          >
-            {t("watchTrailer")}
-          </Button>
-          <Show
-            when={movieCategory}
-            fallback={
+
+            <div className="mt-4 flex flex-wrap items-center tablet:justify-start justify-center gap-x-3 gap-y-1 text-white/90">
+              <Show when={vote_average > 0}>
+                <span className="inline-flex items-center gap-1 font-bold text-rating-star">
+                  <StarIcon style={{ fontSize: 20 }} />
+                  {vote_average.toFixed(1)}
+                </span>
+                <span className="opacity-50">·</span>
+              </Show>
+              <Show when={release_date}>
+                <span>{release_date?.slice(0, 4)}</span>
+              </Show>
+              <Show when={runtime}>
+                <span className="opacity-50">·</span>
+                <span>
+                  {runtime} {t("minutes")}
+                </span>
+              </Show>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center tablet:justify-start justify-center gap-3">
               <Button
-                onClick={handleClick}
-                aria-label="Add to favorites"
-                disabled={isAddPending || isWatched}
-                endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
-                loading={isAddPending}
-                loadingPosition="end"
-                className="font-semibold! text-[1.5rem]!"
+                type="button"
+                onClick={() => setIsTrailerModalOpen(true)}
+                endIcon={<PlayArrowIcon fontSize="inherit" />}
+                customVariant="secondary"
+                className="font-semibold!"
               >
-                {t("addToFavorites")}
+                {t("watchTrailer")}
               </Button>
-            }
-          >
-            <Button
-              onClick={handleClick}
-              aria-label="Add to watched"
-              disabled={isUpdatePending || isWatched}
-              endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
-              loading={isUpdatePending}
-              loadingPosition="end"
-              className="font-semibold! text-[1.5rem]!"
-            >
-              {t("addToWatched")}
-            </Button>
-          </Show>
+              <Show
+                when={movieCategory}
+                fallback={
+                  <Button
+                    onClick={handleClick}
+                    aria-label="Add to favorites"
+                    disabled={isAddPending || isWatched}
+                    endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
+                    loading={isAddPending}
+                    loadingPosition="end"
+                    customVariant="ghost"
+                    className="text-white!"
+                  >
+                    {t("addToFavorites")}
+                  </Button>
+                }
+              >
+                <Button
+                  onClick={handleClick}
+                  aria-label="Add to watched"
+                  disabled={isUpdatePending || isWatched}
+                  endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
+                  loading={isUpdatePending}
+                  loadingPosition="end"
+                  customVariant="ghost"
+                  className="text-white!"
+                >
+                  {t("addToWatched")}
+                </Button>
+              </Show>
+            </div>
+
+            <Show when={genres?.length}>
+              <ul className="mt-5 flex flex-wrap items-center tablet:justify-start justify-center gap-2">
+                {genres?.map(({ id, name }) => (
+                  <li key={id}>
+                    <CustomLink
+                      href={`movies/by_genre=${id}`}
+                      className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-sm text-white backdrop-blur-sm transition-colors duration-[var(--hover-transition)] hover:bg-white/25"
+                    >
+                      {name}
+                    </CustomLink>
+                  </li>
+                ))}
+              </ul>
+            </Show>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Overview + facts */}
+      <section className="mt-8 grid laptop:grid-cols-[1fr_320px] gap-6">
+        <p className="whitespace-pre-line text-foreground text-lg leading-relaxed">
+          {overview}
+        </p>
+        <aside className="h-fit rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-5 shadow-[var(--shadow-sm)]">
+          <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
+            <span className="text-muted-foreground">{t("releaseDate")}</span>
+            <span className="text-right font-semibold">{release_date}</span>
+          </div>
+          <Show when={runtime}>
+            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
+              <span className="text-muted-foreground">{t("runtime")}</span>
+              <span className="text-right font-semibold">
+                {runtime} {t("minutes")}
+              </span>
+            </div>
+          </Show>
+          <Show when={budget}>
+            <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+              <span className="text-muted-foreground">{t("budget")}</span>
+              <span className="text-right font-semibold">{budget} $</span>
+            </div>
+          </Show>
+        </aside>
+      </section>
+
       <AnimatePresence>
         {isTrailerModalOpen && (
           <Modal onModal={() => setIsTrailerModalOpen(false)}>
@@ -237,11 +293,12 @@ export const MovieInfo = ({ movieData }: Props) => {
                   youtubeURL="https://www.youtube-nocookie.com/embed/"
                   movieTrailer={
                     movieTrailers?.find(
-                      t =>
-                        t.site === "YouTube" &&
-                        t.name.toLowerCase().includes("trailer"),
+                      trailer =>
+                        trailer.site === "YouTube" &&
+                        trailer.name.toLowerCase().includes("trailer"),
                     )?.key ??
-                    movieTrailers?.find(t => t.site === "YouTube")?.key ??
+                    movieTrailers?.find(trailer => trailer.site === "YouTube")
+                      ?.key ??
                     movieTrailers?.[0]?.key ??
                     ""
                   }
@@ -251,6 +308,6 @@ export const MovieInfo = ({ movieData }: Props) => {
           </Modal>
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 };
