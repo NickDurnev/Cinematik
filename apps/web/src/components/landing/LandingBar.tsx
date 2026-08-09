@@ -70,7 +70,6 @@ export const LandingBar = () => {
   const screenSize = useSizeScreen();
   const theme = useTheme();
   const t = useTranslations("landing");
-  const homeTitle = t("home.title");
   const reviewsTitle = t("reviews.title");
 
   const [anchorElNav, setAnchorElNav] = useState<null | HTMLElement>(null);
@@ -78,8 +77,8 @@ export const LandingBar = () => {
   const isPhone = screenSize === ScreenType.PHONE;
 
   const pages = [
-    { name: homeTitle, href: "/" },
-    // { name: 'Benefits', href: '/benefits' },
+    { name: t("nav.howItWorks"), href: "/#how" },
+    { name: t("nav.features"), href: "/#features" },
     { name: reviewsTitle, href: "/reviews" },
   ];
 

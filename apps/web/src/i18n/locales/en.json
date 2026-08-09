@@ -1,5 +1,9 @@
 {
   "landing": {
+    "nav": {
+      "howItWorks": "How it works",
+      "features": "Features"
+    },
     "home": {
       "title": "Home",
       "heroTitle": "Change the World",

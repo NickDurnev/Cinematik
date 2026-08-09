@@ -1,5 +1,9 @@
 {
     "landing": {
+        "nav": {
+            "howItWorks": "Як це працює",
+            "features": "Можливості"
+        },
         "home": {
             "title": "Головна",
             "heroTitle": "Зміни світ",
