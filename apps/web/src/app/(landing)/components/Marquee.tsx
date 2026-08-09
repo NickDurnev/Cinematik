@@ -22,7 +22,7 @@ export const Marquee = () => {
   return (
     <div
       aria-hidden="true"
-      className="overflow-hidden border-hairline border-y bg-[color:var(--surface-solid)] py-4"
+      className="-translate-x-1/2 relative left-1/2 w-screen overflow-hidden border-hairline border-y bg-[color:var(--surface-solid)] py-4"
     >
       <div
         className="landing-marquee-track inline-flex gap-10 whitespace-nowrap"

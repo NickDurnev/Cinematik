@@ -12,11 +12,14 @@ export const Hero = () => {
   const t = useTranslations("landing.hero");
 
   return (
-    <header id="top" className="relative overflow-hidden pt-6">
+    <header
+      id="top"
+      className="-translate-x-1/2 relative left-1/2 w-screen overflow-hidden pt-6"
+    >
       <div className="landing-mesh landing-mesh-a" />
       <div className="landing-mesh landing-mesh-b" />
 
-      <div className="relative z-10 grid min-h-[calc(100vh-66px)] grid-cols-1 items-center gap-12 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
+      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-66px)] max-w-[1560px] grid-cols-1 items-center gap-12 laptopM:px-16 px-6 tablet:px-10 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
         <div className="text-center lg:text-left">
           <span className="inline-flex items-center gap-2 font-bold text-[0.78rem] text-primary uppercase tracking-[0.22em]">
             <span className="inline-block h-0.5 w-6 bg-rating-star" />
