@@ -173,7 +173,7 @@ export const LandingBar = () => {
                           >
                             {pages.map(({ name, href }) => (
                               <CustomLink key={name} href={href} passHref>
-                                <Button variant="text">{name}</Button>
+                                <Button customVariant="ghost">{name}</Button>
                               </CustomLink>
                             ))}
                           </Box>

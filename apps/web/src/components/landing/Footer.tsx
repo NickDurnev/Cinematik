@@ -1,9 +1,11 @@
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 
 export const Footer = () => {
+  const t = useTranslations("landing");
+
   return (
     <footer className="w-full border-foreground/10 border-t pt-10 laptopL:pb-[85px] pb-[55px] tablet:pb-[65px]">
-      <section className="max-w-2xl">
         <div className="m-0 flex w-[min(100%,170px)] items-center gap-3">
           {/* Mobile (default) */}
           <Image
@@ -26,14 +28,13 @@ export const Footer = () => {
           </p>
         </div>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-          <p className="font-normal tablet:text-xl text-foreground/90 text-sm leading-4 tablet:leading-5 tracking-[0.1em]">
-            Crafted by Dumb Gooses Labs
+          <p className="font-normal tablet:text-xl text-foreground/90 text-sm leading-4 tablet:leading-5 tracking-widest">
+            {t("home.footerTitle")}
           </p>
-          <p className="font-normal tablet:text-xl text-foreground/70 text-sm leading-4 tablet:leading-5 tracking-[0.1em]">
-            2023
+          <p className="font-normal tablet:text-xl text-foreground/70 text-sm leading-4 tablet:leading-5 tracking-widest">
+            {new Date().getFullYear()}
           </p>
         </div>
-      </section>
     </footer>
   );
 };
