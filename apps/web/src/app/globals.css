@@ -417,6 +417,16 @@ header[id] {
   scroll-margin-top: 84px;
 }
 
+/* Landing background: token gradient in light, deep cinematic ground in dark.
+   Keyed off the .dark class (next-themes) — NOT the `dark:` Tailwind variant,
+   which resolves to prefers-color-scheme here and would ignore the app toggle. */
+.landing-shell {
+  background-image: linear-gradient(to bottom, var(--grad-light), var(--grad-dark));
+}
+.dark .landing-shell {
+  background-image: linear-gradient(to bottom, #0f1220, #090b12);
+}
+
 /* Landing ambient mesh blobs */
 .landing-mesh {
   position: absolute;
