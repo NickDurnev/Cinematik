@@ -1,4 +1,9 @@
 export { AppLink } from "./AppLink";
 export { Companies } from "./Companies";
+export { CtaBand } from "./CtaBand";
+export { Features } from "./Features";
 export { Hero } from "./Hero";
-export { LandingSections } from "./LandingSections";
+export { HowItWorks } from "./HowItWorks";
+export { Marquee } from "./Marquee";
+export { Stats } from "./Stats";
+export { Testimonials } from "./Testimonials";

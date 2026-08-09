@@ -1,19 +1,31 @@
 import { Metadata } from "next";
 
-import { Companies, Hero, LandingSections } from "@/app/(landing)/components";
+import {
+  Companies,
+  CtaBand,
+  Features,
+  Hero,
+  HowItWorks,
+  Marquee,
+  Stats,
+  Testimonials,
+} from "@/app/(landing)/components";
 
 export const metadata: Metadata = {
-  title: "Home page",
+  title: "Cinematik — Movie night, decided",
 };
 
-const Home = () => {
-  return (
-    <>
-      <Hero />
-      <Companies />
-      <LandingSections />
-    </>
-  );
-};
+const Home = () => (
+  <>
+    <Hero />
+    <Marquee />
+    <HowItWorks />
+    <Features />
+    <Stats />
+    <Testimonials />
+    <Companies />
+    <CtaBand />
+  </>
+);
 
 export default Home;
