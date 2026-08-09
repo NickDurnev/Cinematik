@@ -48,6 +48,7 @@ export const SwipeDeck = ({ className }: { className?: string }) => {
 
   return (
     <div
+      aria-hidden="true"
       className={`relative mx-auto h-[470px] w-[min(360px,82vw)] ${className ?? ""}`}
     >
       {visible.map((poster, i) => {

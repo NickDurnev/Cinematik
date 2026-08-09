@@ -34,7 +34,7 @@ export const Marquee = () => {
         {items.map((w, i) => (
           <span
             key={`${w}-${i}`}
-            className="inline-flex items-center gap-10 font-technovier text-[color:var(--muted)] text-lg uppercase tracking-wide"
+            className="inline-flex items-center gap-10 font-technovier text-lg text-muted-foreground uppercase tracking-wide"
           >
             {w}
             <span className="text-rating-star text-xs">★</span>

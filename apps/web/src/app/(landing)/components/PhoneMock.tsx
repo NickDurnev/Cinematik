@@ -10,7 +10,7 @@ export const PhoneMock = ({ active }: { active: 0 | 1 | 2 }) => {
   const reduce = useLandingReducedMotion();
 
   return (
-    <div className="relative">
+    <div aria-hidden="true" className="relative">
       <div
         className="-z-0 -translate-x-1/2 -translate-y-1/2 pointer-events-none absolute top-1/2 left-1/2 h-[340px] w-[340px] rounded-full blur-3xl"
         style={{
