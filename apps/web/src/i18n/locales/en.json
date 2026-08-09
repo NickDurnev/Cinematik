@@ -8,6 +8,12 @@
       "welcome": "Welcome",
       "goToApp": "Go to App"
     },
+    "hero": {
+      "eyebrow": "Watch together, decide faster",
+      "titleLine1": "Stop scrolling.",
+      "titleLine2": "Start watching.",
+      "subtitle": "Invite your partner, swipe the same deck at the same time, and the moment you both like a title — it's a match. Movie night, settled in under two minutes."
+    },
     "reviews": {
       "title": "Reviews",
       "noReviewsTitle": "No reviews yet",
