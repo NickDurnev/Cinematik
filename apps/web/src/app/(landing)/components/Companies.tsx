@@ -41,24 +41,19 @@ export const Companies = () => {
   const tUniversal = useTranslations("universal");
 
   return (
-    <section className="flex laptopL:w-[1150px] laptopM:w-[1000px] w-full flex-col gap-y-12 py-[100px] tablet:text-left text-center">
-      <h3 className="tablet:text-[30px] text-base leading-4 tablet:leading-5 tracking-wide">
-        <span className="capitalize">{tUniversal("movies")}</span>{" "}
-        {tHome("companiesTitle")}
-      </h3>
-      <div className="tablet:flex grid grid-cols-2 tablet:flex-nowrap items-center justify-center tablet:justify-between gap-x-10">
+    <section className="py-12">
+      <p className="mb-6 text-center text-[0.82rem] text-muted-foreground uppercase tracking-[0.14em]">
+        {`${tUniversal("movies")} ${tHome("companiesTitle")}`}
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-8 opacity-60">
         {companyLogos.map(logo => (
-          <div
+          <Image
             key={logo.src}
-            className="mb-10 tablet:mb-0 flex tablet:w-1/2 w-full justify-center"
-          >
-            <Image
-              src={logo.src}
-              alt={logo.alt}
-              width={logo.width}
-              height={logo.height}
-            />
-          </div>
+            src={logo.src}
+            alt={logo.alt}
+            width={logo.width}
+            height={logo.height}
+          />
         ))}
       </div>
     </section>
