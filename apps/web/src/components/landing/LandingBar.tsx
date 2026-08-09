@@ -98,18 +98,18 @@ export const LandingBar = () => {
             position="static"
             sx={{ backgroundColor: theme.palette.navColor.main }}
           >
-            <Container maxWidth={false} disableGutters={true}>
+            <Container
+              maxWidth={false}
+              disableGutters={true}
+              sx={{ borderBottom: "0.5px solid var(--foreground)" }}
+            >
               <Toolbar
                 disableGutters
+                className="mx-auto w-full max-w-[1400px] laptopM:px-16 px-6 tablet:px-10"
                 sx={{
                   display: "flex",
                   justifyContent: "space-between",
-                  padding:
-                    isPhone || screenSize === ScreenType.TABLET
-                      ? "0 12px"
-                      : " 0 120px",
                   height: isPhone ? "57px" : "122px",
-                  borderBottom: "0.5px solid var(--foreground)",
                 }}
               >
                 <div className="flex items-center gap-x-3">
