@@ -23,7 +23,8 @@
 #   generators: they pin rxjs exactly and run only in the CLI process, never in the API process.
 # - In the web scope, react and react-dom have the same version.
 # - In the web scope, motion-dom and motion-utils match the ranges in the `dependencies` of
-#   framer-motion: same major as the range minimum, and not lower than the minimum.
+#   framer-motion: same major and minor as the range minimum, and not lower than the minimum.
+#   framer-motion imports internals of both, so a later minor can break the build.
 # - Every installed copy of socket.io-parser (any path) has the same major; at least one exists.
 set -euo pipefail
 
@@ -106,8 +107,8 @@ if ! violations="$(jq -r '
           elif ($min | test("^[0-9]+\\.[0-9]+\\.[0-9]+")) | not then
             "FAIL \($pkg): cannot read the framer-motion range \($range)"
           elif (ver($path) | nums) as $v | ($min | nums) as $m
-            | ($v[0] == $m[0] and $v >= $m) then empty
-          else "FAIL \($pkg): \($path) (\(ver($path))) does not match framer-motion range \($range)"
+            | ($v[0] == $m[0] and $v[1] == $m[1] and $v >= $m) then empty
+          else "FAIL \($pkg): \($path) (\(ver($path))) is off the release line of framer-motion range \($range)"
           end;
 
     edges("apps/web") as $web

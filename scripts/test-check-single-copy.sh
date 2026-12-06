@@ -101,8 +101,21 @@ check "motion-dom below the framer-motion minimum" 1 layout-nested.json \
   "$P[\"node_modules/motion-dom\"].version = \"12.23.0\"" "motion-dom"
 check "motion-utils on another major" 1 layout-nested.json \
   "$P[\"node_modules/motion-utils\"].version = \"13.0.0\"" "motion-utils"
-check "motion-dom above the minimum on the same major" 0 layout-nested.json \
-  "$P[\"node_modules/motion-dom\"].version = \"12.24.1\""
+check "motion-dom on a later minor than the framer-motion minimum" 1 layout-nested.json \
+  "$P[\"node_modules/motion-dom\"].version = \"12.24.1\"" "motion-dom" "12.24.1"
+check "motion-dom on a later patch of the framer-motion minimum" 0 layout-nested.json \
+  "$P[\"node_modules/motion-dom\"].version = \"12.23.28\""
+# The tree that broke next build: framer-motion 12.23.25 with motion-dom 12.43.0.
+check "motion packages on a later line than framer-motion declares" 1 layout-nested.json \
+  "$P[\"node_modules/motion-dom\"].version = \"12.43.0\"
+   | $P[\"node_modules/motion-utils\"].version = \"12.39.0\"" \
+  "motion-dom" "12.43.0" "motion-utils" "12.39.0"
+# framer-motion 12.43.0 declares ^12.43.0 and ^12.39.0 (npm view framer-motion@12.43.0).
+check "motion packages on the line a later framer-motion declares" 0 layout-nested.json \
+  "$P[\"node_modules/framer-motion\"].version = \"12.43.0\"
+   | $P[\"node_modules/framer-motion\"].dependencies = {\"motion-dom\": \"^12.43.0\", \"motion-utils\": \"^12.39.0\"}
+   | $P[\"node_modules/motion-dom\"].version = \"12.43.0\"
+   | $P[\"node_modules/motion-utils\"].version = \"12.39.0\""
 
 check "two socket.io-parser majors" 1 layout-nested.json \
   "$P[\"apps/api/node_modules/socket.io-parser\"].version = \"3.4.3\"" \
