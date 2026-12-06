@@ -1,0 +1,43 @@
+import { configValidationSchema } from "./config.schema";
+
+const base = {
+  STAGE: "local",
+  DB_USER: "u",
+  DB_PASSWORD: "p",
+  DB_HOST: "localhost",
+  DB_PORT: "5433",
+  DB_NAME: "n",
+  JWT_SECRET: "s",
+  RESEND_API_KEY: "r",
+  CLIENT_APP_BASE_URL: "http://localhost:3000",
+  TMDB_API_KEY: "t",
+};
+
+describe("configValidationSchema", () => {
+  it("should accept a config without DATABASE_SSL_CA when the host is local and the stage is local", () => {
+    expect(configValidationSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("should accept a remote host when DATABASE_SSL_CA is set", () => {
+    const result = configValidationSchema.safeParse({
+      ...base,
+      STAGE: "prod",
+      DB_HOST: "db.example.com",
+      DATABASE_SSL_CA: "-----BEGIN CERTIFICATE-----\nabc",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it.each([
+    ["a remote host", { DB_HOST: "db.example.com" }],
+    ["stage prod on localhost", { STAGE: "prod" }],
+    [
+      "a blank CA on a remote host",
+      { DB_HOST: "db.example.com", DATABASE_SSL_CA: "  " },
+    ],
+  ])("should reject the config when DATABASE_SSL_CA is missing for %s", (_name, overrides) => {
+    const result = configValidationSchema.safeParse({ ...base, ...overrides });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].path).toEqual(["DATABASE_SSL_CA"]);
+  });
+});

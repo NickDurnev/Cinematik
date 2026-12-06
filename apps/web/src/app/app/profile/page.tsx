@@ -1,13 +1,19 @@
 "use client";
 
+import CheckIcon from "@mui/icons-material/Check";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import LightModeIcon from "@mui/icons-material/LightMode";
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
-import { Button, Input, Select } from "@/components/common";
+import { Avatar, Button, CustomLink, Input, Select } from "@/components/common";
 import { useUserStore } from "@/hooks/stores";
 import { useLocale } from "@/hooks/useLocale";
+import { cn } from "@/libs/tailwind-merge";
 import { useUpdateUserProfile } from "@/services/user/query-hooks";
 import { Option } from "@/types/general";
 import { LanguageEnum } from "@/types/user";
@@ -21,6 +27,12 @@ const ProfilePage = () => {
   const currentLocale = useLocale();
   const tAuth = useTranslations("landing.auth");
   const tApp = useTranslations("app.profile");
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const { mutate: updateUserProfile, isPending: isUpdateUserProfilePending } =
     useUpdateUserProfile();
@@ -85,10 +97,36 @@ const ProfilePage = () => {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="rounded-lg bg-[var(--background)] p-6 shadow-lg md:p-8">
-        <h1 className="mb-6 font-bold text-2xl text-[var(--foreground)] md:text-3xl">
+      {/* Profile header */}
+      <div className="mb-6 flex tablet:flex-row flex-col items-center gap-4 rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-6 tablet:text-left text-center shadow-[var(--shadow-sm)]">
+        <Avatar name={user?.name} size={88} />
+        <div className="min-w-0">
+          <h1 className="truncate font-technovier text-2xl text-foreground">
+            {user?.name}
+          </h1>
+          <p className="truncate text-muted-foreground">{user?.email}</p>
+          <div className="mt-3 flex flex-wrap tablet:justify-start justify-center gap-2">
+            {[
+              { href: "/app/favorites", label: tApp("favorites") },
+              { href: "/app/watched", label: tApp("watched") },
+              { href: "/app/pairs", label: tApp("pairs") },
+            ].map(item => (
+              <CustomLink
+                key={item.href}
+                href={item.href}
+                className="inline-flex rounded-full border border-hairline bg-bg-icon px-3 py-1 font-semibold text-link text-sm transition-colors duration-[var(--hover-transition)] hover:border-transparent hover:bg-primary hover:text-white"
+              >
+                {item.label}
+              </CustomLink>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-6 shadow-[var(--shadow-sm)] md:p-8">
+        <h2 className="mb-6 font-technovier text-2xl text-foreground">
           {tApp("title")}
-        </h1>
+        </h2>
 
         <form
           onSubmit={e => {
@@ -209,6 +247,40 @@ const ProfilePage = () => {
             </Button>
           </div>
         </form>
+      </div>
+
+      {/* Appearance */}
+      <div className="mt-6 rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-6 shadow-[var(--shadow-sm)] md:p-8">
+        <h2 className="mb-4 font-technovier text-2xl text-foreground">
+          {tApp("appearance")}
+        </h2>
+        <div className="grid max-w-md grid-cols-2 gap-4">
+          {(["light", "dark"] as const).map(mode => {
+            const active = mounted && theme === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setTheme(mode)}
+                aria-pressed={active}
+                className={cn(
+                  "flex items-center gap-3 rounded-[var(--radius-md)] border-2 p-4 text-left transition-colors duration-[var(--hover-transition)]",
+                  active
+                    ? "border-primary bg-bg-icon"
+                    : "border-hairline hover:border-primary/50",
+                )}
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-list-item-bcg text-foreground">
+                  {mode === "light" ? <LightModeIcon /> : <DarkModeIcon />}
+                </span>
+                <span className="font-semibold text-foreground">
+                  {mode === "light" ? tApp("themeLight") : tApp("themeDark")}
+                </span>
+                {active && <CheckIcon className="ml-auto text-primary" />}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

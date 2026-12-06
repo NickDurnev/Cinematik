@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
+import UsersRepository from "@/auth/user.repository";
 import EmailService from "@/common/services/email.service";
 import FormatDataService from "@/common/services/format-data.service";
 import { TokenService } from "@/common/services/token.service";
 import { UserData } from "@/types";
-import UsersRepository from "@/auth/user.repository";
 
 import { UpdateProfileDto } from "./dto";
 import ProfileRepository from "./profile.repository";

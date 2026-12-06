@@ -65,9 +65,10 @@ export const GoogleLogin = () => {
     <Button
       onClick={handleLogin}
       aria-label={t("continueWithGoogle")}
-      customVariant="ghost"
+      customVariant="secondary"
       disabled={isLoading}
-      sx={{ fontSize: 16 }}
+      className="w-full"
+      sx={{ fontSize: 16, padding: "12px 20px" }}
       loading={isLoginPending || isLoading}
       loadingPosition="start"
       startIcon={(!isLoading || !isLoginPending) && <GoogleIcon />}

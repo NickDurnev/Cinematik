@@ -1,8 +1,10 @@
 import * as dotenv from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
+import { buildSslOptions } from "./src/database/ssl";
+
 // Load environment variables based on STAGE
-const stage = process.env.STAGE || "dev";
+const stage = process.env.STAGE || "local";
 dotenv.config({ path: `.env.stage.${stage}` });
 
 export default defineConfig({
@@ -15,9 +17,9 @@ export default defineConfig({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     database: process.env.DB_NAME,
-    ssl: {
-      ca: process.env.DATABASE_SSL_CA,
-      rejectUnauthorized: true,
-    },
+    ssl: buildSslOptions(process.env.DATABASE_SSL_CA, {
+      host: process.env.DB_HOST,
+      stage,
+    }),
   },
 });

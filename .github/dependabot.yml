@@ -1,0 +1,91 @@
+# Version updates for the npm workspaces and the CI actions. Pull requests target `dev`.
+# Dependabot reads this file from the default branch.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    # The root package-lock.json covers both workspaces.
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    target-branch: "dev"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    # Groups match on dependency type, not on workspace: one PR a week for each type.
+    groups:
+      production-minor-patch:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      development-minor-patch:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+    ignore:
+      # A new major waits for the maintainer's decision. Remove an entry to start that upgrade.
+      - dependency-name: "@nestjs/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@mui/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "zod"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "framer-motion"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "swiper"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "resend"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "uuid"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-intersection-observer"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/supertest"
+        update-types: ["version-update:semver-major"]
+      # @types/node follows the Node version in .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # For a 0.x package the minor is the breaking position.
+      - dependency-name: "class-validator"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "class-transformer"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "reflect-metadata"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "passport"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "source-map-support"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "drizzle-orm"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "drizzle-kit"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "@tanstack/zod-form-adapter"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "next-themes"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "react-scan"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Biome is pinned exactly; it moves by hand with the $schema URL in biome.json.
+      - dependency-name: "@biomejs/biome"
+      # The react-doctor version sets the score floor; it moves by hand with a floor trial.
+      - dependency-name: "react-doctor"
+      # @nestjs/platform-socket.io pins socket.io exactly; both socket.io packages move by hand
+      # with the NestJS adapter.
+      - dependency-name: "socket.io"
+      - dependency-name: "socket.io-client"
+      # @nestjs/config pins dotenv exactly; the API uses the same copy.
+      - dependency-name: "dotenv"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    target-branch: "dev"
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
+    ignore:
+      # The react-doctor action moves by hand with the react-doctor CLI in apps/web.
+      - dependency-name: "millionco/react-doctor"

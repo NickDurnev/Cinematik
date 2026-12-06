@@ -12,12 +12,12 @@ import DatabaseModule from "@/database/database.module";
 import MoviesModule from "@/movies/movies.module";
 import ReviewsModule from "@/reviews/reviews.module";
 
-import ProfileModule from "./profile/profile.module";
 import { PairsModule } from "./pairs/pairs.module";
+import ProfileModule from "./profile/profile.module";
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: [`.env.stage.${process.env.STAGE || "dev"}`],
+      envFilePath: [`.env.stage.${process.env.STAGE || "local"}`],
       validate: config => {
         return configValidationSchema.parse(config);
       },

@@ -4,10 +4,10 @@ import {
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
+import * as bcrypt from "bcrypt";
 import { eq, ilike } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { I18nContext, I18nService } from "nestjs-i18n";
-import * as bcrypt from "bcrypt";
 
 import { User, users } from "@/auth/schema";
 import { DATABASE_CONNECTION } from "@/database/database.connection";

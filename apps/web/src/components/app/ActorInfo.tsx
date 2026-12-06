@@ -1,18 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useParams } from "next/navigation";
 
 import { cn } from "@/libs/tailwind-merge";
-import { IActor } from "@/types/movie";
+import { useMoviesByActor } from "@/services/movies/query-hooks";
+import { IActor } from "@/types/general";
+import { IMovie } from "@/types/movie";
 
 import { CustomLink, Show } from "../common";
+import { ContentCard } from "./ContentCard";
 import { ImageWrapper } from "./ImageWrapper";
 
 export const ActorInfo = ({ data }: { data: IActor }) => {
-  const params = useParams();
-  const actorID = params?.actorID || data.id;
-
   const {
     biography,
     profile_path,
@@ -24,69 +23,123 @@ export const ActorInfo = ({ data }: { data: IActor }) => {
     popularity,
   } = data;
 
+  // The movie_credits endpoint returns { cast, crew, id } (not a bare array).
+  const { data: credits } = useMoviesByActor({ actorId: `${data.id}` });
+  const knownFor: IMovie[] = Array.isArray(credits)
+    ? credits
+    : ((credits as unknown as { cast?: IMovie[] } | undefined)?.cast ?? []);
+
   return (
-    <div className="flex tablet:flex-row flex-col tablet:items-start items-center gap-8">
-      <div
-        className={cn(
-          "flex h-[465px] w-[310px] items-center justify-center rounded-tl-[10px] rounded-tr-[10px]",
-          profile_path && "bg-[#666666]",
-        )}
-      >
-        <Show
-          when={profile_path}
-          fallback={
-            <ImageWrapper>
-              <Image
-                src="/icons/Actor404.svg"
-                alt="Actor placeholder"
-                className="h-auto w-[120px]"
-              />
-            </ImageWrapper>
-          }
+    <>
+      <div className="mt-2 flex tablet:flex-row flex-col tablet:items-start items-center gap-8">
+        <div
+          className={cn(
+            "aspect-[2/3] laptopM:w-[280px] w-[240px] flex-none overflow-hidden rounded-[var(--radius-lg)] border border-hairline shadow-[var(--shadow-lg)]",
+            !profile_path && "bg-card-placeholder",
+          )}
         >
-          <img
-            src={`https://image.tmdb.org/t/p/w400${profile_path}`}
-            alt={name}
-            className="h-full w-full object-cover"
-          />
-        </Show>
-      </div>
-      <div className="flex flex-1 flex-col gap-4">
-        <h2 className="font-bold text-2xl">{name}</h2>
-        <p className="text-base">{biography}</p>
-        <ul className="flex gap-8">
-          <li className="flex flex-col gap-2">
-            <Show when={birthday}>
-              <p>Birthday date:</p>
-            </Show>
-            <Show when={deathday}>
-              <p>Deathday:</p>
+          <Show
+            when={profile_path}
+            fallback={
+              <ImageWrapper>
+                <Image
+                  src="/icons/Actor404.svg"
+                  alt="Actor placeholder"
+                  width={120}
+                  height={180}
+                  className="h-auto w-[120px]"
+                />
+              </ImageWrapper>
+            }
+          >
+            <img
+              src={`https://image.tmdb.org/t/p/w400${profile_path}`}
+              alt={name}
+              className="h-full w-full object-cover"
+            />
+          </Show>
+        </div>
+
+        <div className="min-w-0 flex-1 tablet:text-left text-center">
+          <p className="mb-2 font-technovier text-link text-xs uppercase tracking-[0.2em]">
+            Actor
+          </p>
+          <h2 className="font-technovier text-[clamp(1.9rem,4vw,3rem)] leading-[1.05]">
+            {name}
+          </h2>
+
+          <div className="mt-4 flex flex-wrap tablet:justify-start justify-center gap-2">
+            <Show when={popularity}>
+              <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-bg-icon px-3 py-1 font-semibold text-link text-sm">
+                ★ {popularity?.toFixed(1)}
+              </span>
             </Show>
             <Show when={gender}>
-              <p>Gender:</p>
+              <span className="inline-flex items-center rounded-full border border-hairline bg-bg-icon px-3 py-1 font-semibold text-link text-sm">
+                {gender === 1 ? "Female" : "Male"}
+              </span>
             </Show>
+          </div>
+
+          <Show when={biography}>
+            <p className="mt-5 whitespace-pre-line text-foreground leading-relaxed">
+              {biography}
+            </p>
+          </Show>
+
+          <aside className="mt-6 max-w-md rounded-[var(--radius-lg)] border border-hairline bg-surface-solid p-5 text-left shadow-[var(--shadow-sm)]">
+            <Show when={birthday}>
+              <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
+                <span className="text-muted-foreground">Born</span>
+                <span className="text-right font-semibold">{birthday}</span>
+              </div>
+            </Show>
+            <Show when={deathday}>
+              <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
+                <span className="text-muted-foreground">Died</span>
+                <span className="text-right font-semibold">{deathday}</span>
+              </div>
+            </Show>
+            <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
+              <span className="text-muted-foreground">Gender</span>
+              <span className="text-right font-semibold">
+                {gender === 1 ? "Female" : "Male"}
+              </span>
+            </div>
             <Show when={place_of_birth}>
-              <p>Place of birthday:</p>
+              <div className="flex items-center justify-between gap-4 border-hairline border-b py-2.5 text-sm">
+                <span className="text-muted-foreground">Place of birth</span>
+                <span className="text-right font-semibold">
+                  {place_of_birth}
+                </span>
+              </div>
             </Show>
             <Show when={popularity}>
-              <p>Rating:</p>
+              <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+                <span className="text-muted-foreground">Popularity</span>
+                <span className="text-right font-semibold">
+                  {popularity?.toFixed(1)}
+                </span>
+              </div>
             </Show>
-          </li>
-          <li className="flex flex-col gap-2">
-            {birthday && <p>{birthday}</p>}
-            {deathday && <p>{deathday}</p>}
-            {gender === 1 ? <p>Female</p> : <p>Male</p>}
-            {place_of_birth && <p>{place_of_birth}</p>}
-            {popularity ? <p>{popularity.toFixed(1)}</p> : null}
-          </li>
-        </ul>
-        <CustomLink
-          href={`/movies-by-actor/${actorID}`}
-          className="mt-12 flex h-[70px] w-[140px] items-center justify-center rounded-[10px] border border-foreground bg-transparent font-muller text-[20px] text-foreground uppercase transition-all duration-300 hover:bg-[#4847473c]"
-        >
-          Movies
-        </CustomLink>
+          </aside>
+        </div>
       </div>
-    </div>
+
+      <Show when={knownFor.length}>
+        <section className="mt-12">
+          <h2 className="mb-5 font-technovier text-2xl text-foreground">
+            Known for
+          </h2>
+          <div className="gallery-container">
+            {knownFor.slice(0, 12).map(movie => (
+              <CustomLink key={movie.id} href={`/app/movies/${movie.id}`}>
+                <ContentCard data={movie} />
+              </CustomLink>
+            ))}
+          </div>
+        </section>
+      </Show>
+    </>
   );
 };
