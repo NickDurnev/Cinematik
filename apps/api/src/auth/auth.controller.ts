@@ -1,10 +1,10 @@
-import { Body, Controller, Post, Get, Query } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import {
   ApiBody,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
-  ApiQuery,
 } from "@nestjs/swagger";
 import { I18n, I18nContext, I18nService } from "nestjs-i18n";
 
@@ -12,6 +12,7 @@ import { AuthData, ResponseCode, ResponseWrapper, TokensData } from "@/types";
 import { buildResponse } from "@/utils/response/response-wrapper";
 
 import {
+  ConfirmEmailApiResponse,
   ForgotPasswordApiResponse,
   ForgotPasswordBody,
   RefreshTokenApiBody,
@@ -23,16 +24,15 @@ import {
   SignUpApiBody,
   SignUpApiResponse,
   SocialLoginApiBody,
-  ConfirmEmailApiResponse,
 } from "./auth.docs";
 import { AuthService } from "./auth.service";
 import {
   AuthCredentialsDto,
   AuthSignInDto,
   AuthSocialDto,
+  ConfirmEmailDto,
   ForgotPasswordDto,
   ResetPasswordDto,
-  ConfirmEmailDto,
 } from "./dto/auth-credentials.dto";
 
 @ApiTags("Authentication")

@@ -1,12 +1,12 @@
 "use client";
 
+import { clsx } from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { clsx } from "clsx";
 
 import { useLandingReducedMotion } from "./motion";
-import { POSTERS } from "./posters";
 import { PosterCard } from "./PosterCard";
+import { POSTERS } from "./posters";
 
 /** Auto-playing stack of poster cards that alternates like/nope swipes and
  *  celebrates a "match" on every other cycle. Static under reduced motion. */
@@ -50,7 +50,10 @@ export const SwipeDeck = ({ className }: { className?: string }) => {
   return (
     <div
       aria-hidden="true"
-      className={clsx("relative mx-auto h-[470px] w-[min(360px,82vw)]", className)}
+      className={clsx(
+        "relative mx-auto h-[470px] w-[min(360px,82vw)]",
+        className,
+      )}
     >
       {visible.map((poster, i) => {
         const isTop = i === 0;
@@ -125,12 +128,11 @@ export const SwipeDeck = ({ className }: { className?: string }) => {
           </motion.div>
         )}
       </AnimatePresence>
-        <div className="absolute inset-x-0 -bottom-5">
-          <p className="-bottom-11 absolute inset-x-0 text-center text-[0.82rem] text-muted-foreground">
-        You swipe · your partner swipes · Cinematik finds the overlap
-          </p>
-        </div>
-
+      <div className="-bottom-5 absolute inset-x-0">
+        <p className="-bottom-11 absolute inset-x-0 text-center text-[0.82rem] text-muted-foreground">
+          You swipe · your partner swipes · Cinematik finds the overlap
+        </p>
+      </div>
     </div>
   );
 };

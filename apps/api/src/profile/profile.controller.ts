@@ -18,9 +18,9 @@ import {
 
 import { GetUser } from "@/auth/get-user.decorator";
 import { User } from "@/auth/schema";
-import {  UserData } from "@/types";
+import { UserData } from "@/types";
 
-import {  UpdateProfileDto } from "./dto";
+import { UpdateProfileDto } from "./dto";
 import {
   GetProfileApiResponse,
   UpdateProfileApiBody,
@@ -40,12 +40,8 @@ class ProfileController {
   @Get()
   @ApiOperation({ summary: "Get profile" })
   @ApiResponse(GetProfileApiResponse)
-  getReviews(
-    @GetUser() user: User,
-  ): Promise<UserData> {
-    this.logger.verbose(
-      `User "${user.name}" get profile.`,
-    );
+  getReviews(@GetUser() user: User): Promise<UserData> {
+    this.logger.verbose(`User "${user.name}" get profile.`);
     return this.profilesService.getProfile(user.id);
   }
 
@@ -79,9 +75,7 @@ class ProfileController {
     status: 404,
     description: "Profile not found",
   })
-  deleteReviewById(
-    @GetUser() user: User,
-  ): Promise<void> {
+  deleteReviewById(@GetUser() user: User): Promise<void> {
     this.logger.verbose(`User "${user.name}" deleting profile`);
     return this.profilesService.deleteProfile(user.id);
   }

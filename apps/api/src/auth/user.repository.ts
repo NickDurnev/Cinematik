@@ -11,7 +11,7 @@ import { I18nContext, I18nService } from "nestjs-i18n";
 import { DATABASE_CONNECTION } from "@/database/database.connection";
 
 import { AuthCredentialsDto, AuthSocialDto } from "./dto/auth-credentials.dto";
-import { User, userTokens, UserToken, users } from "./schema";
+import { User, UserToken, users, userTokens } from "./schema";
 
 @Injectable()
 class UsersRepository {

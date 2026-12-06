@@ -3,11 +3,7 @@
   "root": false,
   "extends": "//",
   "files": {
-    "includes": [
-      "**",
-      "!**/.next/**",
-      "!**/graphify-out/**"
-    ]
+    "includes": ["**", "!**/.next/**", "!**/graphify-out/**"]
   },
   "css": {
     "parser": {
@@ -16,13 +12,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "**/*.js",
-        "**/*.mjs",
-        "**/*.jsx",
-        "**/*.ts",
-        "**/*.tsx"
-      ]
+      "includes": ["**/*.js", "**/*.mjs", "**/*.jsx", "**/*.ts", "**/*.tsx"]
     }
   ]
 }

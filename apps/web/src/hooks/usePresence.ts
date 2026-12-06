@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+
 import type { UserOnlineEvent, WebSocketEvent } from "@/types/websocket";
+
 import { useWebSocket } from "./useWebSocket";
 
 export function usePresence() {
