@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch --show-current)",
+      "Bash(git branch -a)",
+      "Bash(git branch --list *)",
+      "Bash(make help)",
+      "Bash(make db)",
+      "Bash(make ci)",
+      "Bash(./scripts/check-socket-contract.sh)",
+      "Bash(scripts/check-socket-contract.sh)"
+    ]
+  }
+}
