@@ -11,8 +11,7 @@ import { fileURLToPath } from "node:url";
 
 // Changed-files react-doctor gate for apps/web. Exit 0 pass, 1 gate failure, 2 scan failure.
 // `--check-score <score> --errors <n> --scan-outcome <outcome>` only applies the gates
-// to the values the CI action reports.
-const REACT_DOCTOR_VERSION = "0.9.18";
+// to the values the CI action reports. Runs the react-doctor that apps/web installs.
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const webRoot = join(root, "apps/web");
@@ -162,14 +161,7 @@ mkdirSync(dirname(reportPath), { recursive: true });
 
 const run = spawnSync(
   "npx",
-  [
-    "-y",
-    `react-doctor@${REACT_DOCTOR_VERSION}`,
-    ".",
-    "--json",
-    "--json-out",
-    reportPath,
-  ],
+  ["--no-install", "react-doctor", ".", "--json", "--json-out", reportPath],
   {
     cwd: webRoot,
     encoding: "utf8",

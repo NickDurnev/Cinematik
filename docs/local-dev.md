@@ -136,7 +136,7 @@ The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` a
 
 ### react-doctor
 
-react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. It runs through `npx -y react-doctor@0.9.18`, which downloads the tool when it runs. If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
+react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. react-doctor is a dev dependency of `apps/web`; its version is in `apps/web/package.json`. `make doctor` and `make doctor-score` run the installed copy (`npx --no-install react-doctor`). If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
 
 ## Stopping
 
