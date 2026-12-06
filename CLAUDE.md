@@ -45,7 +45,7 @@ Run `make help` to list them.
 | `make browsers` / `make browsers-down` | Start / close the two Chrome windows (debug ports 9225, 9226) for `run-local` |
 | `make browsers-reset` | Close the windows and delete both `run-local` profiles |
 
-CI (`.github/workflows/ci.yml`) runs the same checks as `make ci`. `checks` is the single status that summarises the CI run. Details: [docs/local-dev.md](docs/local-dev.md#tests-and-checks).
+CI (`.github/workflows/ci.yml`) runs the same checks as `make ci`. `checks` is the single status that summarises the CI run. Branch rules on `dev` and `main`: changes land through a PR, a merge needs a green `checks` and one code-owner approval, and direct or force pushes are refused. Details: [docs/local-dev.md](docs/local-dev.md#tests-and-checks).
 
 Seeded users: `alice@example.com` and `bob@example.com`; the password is in `docs/local-dev.md`.
 
