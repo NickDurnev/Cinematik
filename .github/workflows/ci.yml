@@ -150,7 +150,7 @@ jobs:
       - run: npm ci
       - name: React Doctor
         id: doctor
-        uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2
+        uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2.4.0
         with:
           directory: apps/web
           node-version: 22.14.0
