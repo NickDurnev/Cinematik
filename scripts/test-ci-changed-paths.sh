@@ -29,5 +29,6 @@ check "empty input" "api=false web=false shared=false" ''
 check "path with spaces" "api=true web=false shared=false" $'apps/api/my file.ts\n'
 check "apiary is not api" "api=false web=false shared=false" $'apps/apiary/x\n'
 check "no trailing newline" "api=false web=true shared=false" 'apps/web/z.ts'
+check "non-ascii path" "api=true web=false shared=false" $'apps/api/\u00e9.ts\n'
 
 exit "$fail"

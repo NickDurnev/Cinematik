@@ -47,12 +47,12 @@ jobs:
             } >>"$GITHUB_OUTPUT"
           }
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            diff_cmd=(git diff --name-only "origin/$BASE_REF...HEAD")
+            diff_cmd=(git -c core.quotePath=false diff --no-renames --name-only "origin/$BASE_REF...HEAD")
           elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
             all_changed
             exit 0
           else
-            diff_cmd=(git diff --name-only "$BEFORE" "$AFTER")
+            diff_cmd=(git -c core.quotePath=false diff --no-renames --name-only "$BEFORE" "$AFTER")
           fi
           if ! files="$("${diff_cmd[@]}")"; then
             all_changed

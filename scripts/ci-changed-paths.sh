@@ -3,6 +3,7 @@
 #   api=true|false
 #   web=true|false
 #   shared=true|false
+# Callers must pass unquoted names (git -c core.quotePath=false diff --no-renames --name-only).
 # Used by the `changes` job in .github/workflows/ci.yml. Tested by test-ci-changed-paths.sh.
 set -euo pipefail
 

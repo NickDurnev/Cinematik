@@ -23,7 +23,19 @@ for job in "$@"; do
   fi
 done
 
+# Any value that is not an object with a string `result` counts as "unknown" and fails.
+# Run jq outside a process substitution so that a jq failure fails the gate.
+if ! rows="$(printf '%s' "$input" | jq -r '
+  to_entries[]
+  | [.key, (if (.value | type) == "object" and (.value.result | type) == "string"
+            then .value.result else "unknown" end)]
+  | @tsv')"; then
+  echo "FAIL could not read job results"
+  exit 1
+fi
+
 while IFS=$'\t' read -r job result; do
+  [ -n "$job" ] || continue
   required=false
   for name in "$@"; do
     if [ "$name" = "$job" ]; then required=true; fi
@@ -34,6 +46,6 @@ while IFS=$'\t' read -r job result; do
     echo "FAIL $job: $result"
     fail=1
   fi
-done < <(printf '%s' "$input" | jq -r 'to_entries[] | [.key, (.value.result // "unknown")] | @tsv')
+done <<<"$rows"
 
 exit "$fail"

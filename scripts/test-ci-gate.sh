@@ -41,4 +41,10 @@ check "required job missing" 1 "$(json changes=success lint=success api=success 
 check "malformed JSON" 1 'not json' "${req[@]}"
 check "empty input" 1 '' "${req[@]}"
 
+check "all values are strings" 1 '{"changes":"x","lint":"x","repo":"x"}' "${req[@]}"
+check "optional job is a string" 1 '{"changes":{"result":"success"},"lint":{"result":"success"},"repo":{"result":"success"},"api":"boom"}' "${req[@]}"
+check "job without result" 1 '{"changes":{"result":"success"},"lint":{"outputs":{}},"repo":{"result":"success"}}' "${req[@]}"
+check "empty object" 1 '{}' "${req[@]}"
+check "non-string result" 1 '{"changes":{"result":"success"},"lint":{"result":1},"repo":{"result":"success"}}' "${req[@]}"
+
 exit "$fail"
