@@ -1,11 +1,13 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { useInView } from "react-intersection-observer";
 import { toast } from "react-toastify";
 
 import { ContentCard } from "@/components/app";
 import { TopCategoryMovies, TrendMovies } from "@/components/app/movies";
+import { SpotlightHero } from "@/components/app/SpotlightHero";
 import { TopCategoryTVShows, TrendTVShows } from "@/components/app/tv-shows";
 import {
   AnimatedPage,
@@ -23,6 +25,7 @@ import { useFilteredContent } from "@/hooks/useFilteredContent";
 import { ContentType } from "@/types/general";
 import { MovieCategoryType } from "@/types/movie";
 import { TVShowCategoryType } from "@/types/tv-show";
+import { staggerContainer, staggerItem } from "@/utils/animations";
 
 const HomePage = () => {
   const t = useTranslations("app.categories");
@@ -70,21 +73,27 @@ const HomePage = () => {
   if (data.length) {
     return (
       <AnimatedPage>
-        <ul className="gallery-container">
+        <motion.ul
+          className="gallery-container"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="show"
+        >
           {data.map(item => {
             const isMovie = "title" in item;
 
             return (
-              <li key={item.id}>
+              <motion.li key={item.id} variants={staggerItem}>
                 <CustomLink
-                  href={`/${isMovie ? "movies" : "tv-shows"}/${item.id}`}
+                  href={`/app/${isMovie ? "movies" : "tv-shows"}/${item.id}`}
+                  className="block h-full w-full"
                 >
                   <ContentCard data={item} />
                 </CustomLink>
-              </li>
+              </motion.li>
             );
           })}
-        </ul>
+        </motion.ul>
 
         {hasNextPage && <QueryTrigger ref={ListRef} />}
       </AnimatedPage>
@@ -93,6 +102,7 @@ const HomePage = () => {
 
   return (
     <AnimatedPage>
+      <SpotlightHero contentType={contentValue} />
       <Show when={isMovieContent}>
         <TopCategoryMovies
           category={MovieCategoryType.UPCOMING}

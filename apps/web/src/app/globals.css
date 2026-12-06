@@ -2,33 +2,56 @@
 @plugin "tailwindcss-motion";
 
 :root {
-  --background: #e0e4f2;
-  --foreground: #141414;
-  --primary: #a1b2d4;
-  --secondary: #c4d6e8;
-  --muted: #2d2e4a;
-  --muted-foreground: #a1a1a180;
-  --destructive: #e94d3c;
+  --background: #e6eaf5;
+  --foreground: #12151c;
+  --primary: #6b7fd7;
+  /* Text/hover for solid (filled) primary buttons — kept per-theme so the
+     label stays high-contrast: white on the mid-tone light-theme primary,
+     dark on the lighter dark-theme primary. */
+  --on-primary: #ffffff;
+  --primary-hover: #586ac0;
+  --secondary: #cfd8f0;
+  --muted: #3d4154;
+  --muted-foreground: #5c6378;
+  --destructive: #d94848;
 
   --main-text-font-weight: 500;
-  --list-item-bcg-color: rgba(157, 153, 153, 0.253);
-  --backdrop-color: rgba(0, 0, 0, 0.2);
-  --hover-transition: 300ms;
-  --hover-time-function: linear;
+  --list-item-bcg-color: rgba(100, 108, 140, 0.12);
+  --backdrop-color: rgba(10, 14, 28, 0.35);
+  --hover-transition: 280ms;
+  --hover-time-function: cubic-bezier(0.4, 0, 0.2, 1);
   --animation-duration: 500ms;
   --animation-time-function: linear;
-  --grad-dark: #b7c9e8;
-  --grad-light: #f0f4ff;
-  --bg-icon-color: #5ebaf030;
-  --bg-input-color: rgba(55, 55, 54, 0.1);
-  --link-color: #c588c9;
-  --modal-bg-color: #f0f5f3;
-  --nav-bar-bg-color: rgba(233, 231, 231, 0.5);
-  --bg-header: #d9e092;
-  --bg-cast-card: #bbc4c58d;
-  --bg-element-hover-color: #50aaa6;
-  --box-shadow: 0px 5px 10px 2px rgba(34, 60, 80, 0.2);
-  --bg-search-bar: #8c6fcfc3;
+  --grad-dark: #a8b8dc;
+  --grad-light: #f2f5fc;
+  --bg-icon-color: rgba(107, 127, 215, 0.14);
+  --bg-input-color: rgba(18, 21, 28, 0.06);
+  --link-color: #5a4fb0;
+  --modal-bg-color: #eef1f8;
+  --nav-bar-bg-color: rgba(255, 255, 255, 0.62);
+  --bg-header: #c9b896;
+  --bg-cast-card: rgba(180, 188, 210, 0.45);
+  --bg-element-hover-color: #5a6ab8;
+  --box-shadow: 0 8px 24px rgba(18, 28, 52, 0.1);
+  --bg-search-bar: rgba(107, 127, 215, 0.35);
+  --card-placeholder: #5a5f72;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+  --rating-star: #e0b034;
+
+  /* UI redesign helper tokens (light) */
+  --success: #22a565;
+  --success-soft: rgba(34, 165, 101, 0.14);
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-solid: #eef1f8;
+  --hairline: rgba(18, 28, 52, 0.1);
+  --shadow-sm: 0 4px 14px rgba(18, 28, 52, 0.08);
+  --shadow-lg: 0 20px 60px -18px rgba(18, 28, 52, 0.28);
+  --mesh-a: rgba(107, 127, 215, 0.22);
+  --mesh-b: rgba(201, 184, 150, 0.18);
 
   /* Toastify overrides for light mode */
   --toastify-color-light: var(--secondary);
@@ -91,32 +114,50 @@
 }
 
 .dark {
-  --background: #181a2a;
-  --foreground: #ffffffd3;
-  --primary: #4b43a5;
-  --secondary: #2d2e4a;
-  --muted: #2d2e4a;
-  --muted-foreground: #a1a1a180;
-  --destructive: #e97c3c;
+  --background: #12141f;
+  --foreground: #e8eaf2;
+  --primary: #8b9ae8;
+  /* Dark theme primary is light, so a dark label reads best; hover lightens
+     (rather than darkens) to keep contrast with that dark label. */
+  --on-primary: #12141f;
+  --primary-hover: #a6b2f0;
+  --secondary: #252838;
+  --muted: #2a2d3e;
+  --muted-foreground: #989eb8;
+  --destructive: #e8735c;
 
   --main-text-font-weight: 500;
-  --list-item-bcg-color: rgba(157, 153, 153, 0.253);
-  --backdrop-color: rgba(0, 0, 0, 0.2);
-  --hover-transition: 300ms;
-  --hover-time-function: linear;
+  --list-item-bcg-color: rgba(255, 255, 255, 0.06);
+  --backdrop-color: rgba(0, 0, 0, 0.45);
+  --hover-transition: 280ms;
+  --hover-time-function: cubic-bezier(0.4, 0, 0.2, 1);
   --animation-duration: 500ms;
   --animation-time-function: linear;
-  --grad-dark: #013645;
-  --grad-light: #3e3d6b;
-  --bg-icon-color: #5f5e5a40;
-  --bg-input-color: rgba(255, 255, 255, 0.2);
-  --link-color: #0feffd;
-  --modal-bg-color: #6c6d6d;
-  --nav-bar-bg-color: rgba(29, 29, 29, 0.5);
-  --bg-header: #6d6d6b;
-  --bg-cast-card: #8f8f8f;
-  --bg-search-bar: #8c6fcfc3;
-  --bg-element-hover-color: #715ba7;
+  --grad-dark: #1a1e2e;
+  --grad-light: #2a3150;
+  --bg-icon-color: rgba(139, 154, 232, 0.12);
+  --bg-input-color: rgba(255, 255, 255, 0.08);
+  --link-color: #a8b4ff;
+  --modal-bg-color: #1e2233;
+  --nav-bar-bg-color: rgba(22, 24, 36, 0.72);
+  --bg-header: #4a4e68;
+  --bg-cast-card: rgba(90, 96, 120, 0.4);
+  --bg-search-bar: rgba(107, 127, 215, 0.45);
+  --bg-element-hover-color: #7c6fd4;
+  --card-placeholder: #4a5068;
+  --box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --rating-star: #f0c85c;
+
+  /* UI redesign helper tokens (dark) */
+  --success: #34d17f;
+  --success-soft: rgba(52, 209, 127, 0.16);
+  --surface: rgba(37, 40, 56, 0.55);
+  --surface-solid: #1e2233;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 70px -18px rgba(0, 0, 0, 0.6);
+  --mesh-a: rgba(139, 154, 232, 0.2);
+  --mesh-b: rgba(74, 78, 104, 0.28);
 
   /* Toastify overrides for dark mode */
   --toastify-color-light: var(--secondary);
@@ -187,6 +228,18 @@
   --color-bg-element-hover: var(--bg-element-hover-color);
   --theme-box-shadow: var(--box-shadow);
   --color-bg-search-bar: var(--bg-search-bar);
+  --color-card-placeholder: var(--card-placeholder);
+  --color-main-text: var(--foreground);
+  --color-rating-star: var(--rating-star);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-hairline: var(--hairline);
+
+  --radius-xl: var(--radius-xl);
+  --shadow-theme-sm: var(--shadow-sm);
+  --shadow-theme-lg: var(--shadow-lg);
 }
 
 @font-face {
@@ -211,6 +264,9 @@
 }
 
 @layer base {
+  html {
+    overflow-x: clip;
+  }
   * {
     @apply border-secondary;
     box-sizing: border-box;
@@ -218,6 +274,7 @@
   body {
     @apply bg-background text-foreground;
     margin: 0;
+    min-height: 100dvh;
     font-family: "Muller", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -255,13 +312,19 @@
   input {
     outline: none;
     border: solid 1px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
   button {
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     outline: none;
+  }
+  /* Links: keyboard focus (MUI buttons use .Mui-focusVisible in components) */
+  a:focus-visible {
+    border-radius: var(--radius-sm);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
   h1,
   h2,
@@ -275,23 +338,24 @@
 
 .form-container {
   display: flex;
-  min-height: calc(100vh - 70px);
+  min-height: calc(100dvh - 70px);
   align-items: center;
   justify-content: center;
   background-image: linear-gradient(
-    to bottom,
-    var(--grad-light),
-    var(--grad-dark)
+    165deg,
+    var(--grad-light) 0%,
+    var(--grad-dark) 100%
   );
-  padding-left: 1rem;
-  padding-right: 1rem;
+  padding: 2.5rem max(1rem, env(safe-area-inset-left))
+    max(2.5rem, calc(env(safe-area-inset-bottom) + 2.5rem))
+    max(1rem, env(safe-area-inset-right));
 }
 
 @media (min-width: 768px) {
   .form-container {
-    min-height: calc(100vh - 102px);
-    padding-left: 0;
-    padding-right: 0;
+    min-height: calc(100dvh - 102px);
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
   }
 }
 
@@ -313,13 +377,72 @@
 }
 
 .swiper-container {
-  @apply desktop:w-[1980px] laptop:w-[950px] laptopL:w-[1660px] laptopM:w-[1270px] tablet:w-[630px] w-[310px];
+  @apply mx-auto w-full max-w-full overflow-x-clip px-0;
+}
+
+.hero-title {
+  font-size: clamp(2rem, 4.5vw + 0.75rem, 5rem);
+  line-height: 1.08;
+  max-width: min(100%, 42rem);
+}
+
+@media (min-width: 1440px) {
+  .hero-title {
+    max-width: min(100%, 56rem);
+  }
 }
 
 .interactive {
-  @apply transition-all motion-preset-pop motion-loop-once duration-300 ease-linear hover:text-link focus:text-link;
+  /* Note: hover/focus text color is owned by each Button variant's sx so the
+     label keeps proper contrast against its hover background — don't force it here. */
+  @apply transition-all motion-preset-pop motion-loop-once duration-300 ease-linear;
 }
 
 .gallery-container {
-  @apply mx-auto block tablet:grid w-full desktop:grid-cols-6 laptop:grid-cols-3 laptopL:grid-cols-5 laptopM:grid-cols-4 tablet:grid-cols-2 items-stretch justify-items-center gap-5 space-y-5 tablet:space-y-0;
+  /* justify-items-stretch (not center) so each cell fills its track — a
+     center value content-sizes items and collapses no-poster cards to their
+     icon width. The card caps itself at max-w and centers via mx-auto. */
+  @apply mx-auto grid w-full max-w-[1800px] grid-cols-1 items-stretch justify-items-stretch gap-5;
+}
+
+@media (min-width: 768px) {
+  .gallery-container {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+/* Landing anchor offset so headings clear the fixed nav */
+section[id],
+header[id] {
+  scroll-margin-top: 84px;
+}
+
+/* Landing background: token gradient in light, deep cinematic ground in dark.
+   Keyed off the .dark class (next-themes) — NOT the `dark:` Tailwind variant,
+   which resolves to prefers-color-scheme here and would ignore the app toggle. */
+.landing-shell {
+  background-image: linear-gradient(to bottom, var(--grad-light), var(--grad-dark));
+}
+.dark .landing-shell {
+  background-image: linear-gradient(to bottom, #0f1220, #090b12);
+}
+
+/* Landing ambient mesh blobs */
+.landing-mesh {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  z-index: 0;
+  pointer-events: none;
+}
+.landing-mesh-a { width: 620px; height: 620px; background: var(--mesh-a); top: -180px; right: -140px; }
+.landing-mesh-b { width: 460px; height: 460px; background: var(--mesh-b); bottom: -160px; left: -120px; }
+
+/* Marquee + float keyframes */
+@keyframes landing-scroll { to { transform: translateX(-50%); } }
+@keyframes landing-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-marquee-track { animation: none !important; }
+  .landing-float { animation: none !important; }
 }

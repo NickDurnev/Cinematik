@@ -70,7 +70,6 @@ export const LandingBar = () => {
   const screenSize = useSizeScreen();
   const theme = useTheme();
   const t = useTranslations("landing");
-  const homeTitle = t("home.title");
   const reviewsTitle = t("reviews.title");
 
   const [anchorElNav, setAnchorElNav] = useState<null | HTMLElement>(null);
@@ -78,8 +77,8 @@ export const LandingBar = () => {
   const isPhone = screenSize === ScreenType.PHONE;
 
   const pages = [
-    { name: homeTitle, href: "/" },
-    // { name: 'Benefits', href: '/benefits' },
+    { name: t("nav.howItWorks"), href: "/#how" },
+    { name: t("nav.features"), href: "/#features" },
     { name: reviewsTitle, href: "/reviews" },
   ];
 
@@ -99,18 +98,18 @@ export const LandingBar = () => {
             position="static"
             sx={{ backgroundColor: theme.palette.navColor.main }}
           >
-            <Container maxWidth={false} disableGutters={true}>
+            <Container
+              maxWidth={false}
+              disableGutters={true}
+              sx={{ borderBottom: "0.5px solid var(--foreground)" }}
+            >
               <Toolbar
                 disableGutters
+                className="mx-auto w-full max-w-[1400px] laptopM:px-16 px-6 tablet:px-10"
                 sx={{
                   display: "flex",
                   justifyContent: "space-between",
-                  padding:
-                    isPhone || screenSize === ScreenType.TABLET
-                      ? "0 12px"
-                      : " 0 120px",
                   height: isPhone ? "57px" : "122px",
-                  borderBottom: "0.5px solid var(--foreground)",
                 }}
               >
                 <div className="flex items-center gap-x-3">
@@ -174,7 +173,7 @@ export const LandingBar = () => {
                           >
                             {pages.map(({ name, href }) => (
                               <CustomLink key={name} href={href} passHref>
-                                <Button variant="text">{name}</Button>
+                                <Button customVariant="ghost">{name}</Button>
                               </CustomLink>
                             ))}
                           </Box>

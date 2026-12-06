@@ -14,7 +14,7 @@ import { ContentType, DateOption, Option } from "@/types/general";
 import { DEFAULT_CONTENT_FILTERS } from "@/utils/constants";
 import { getCurrentDate } from "@/utils/dates";
 
-import { Autocomplete, Button, Select } from "../common";
+import { Autocomplete, Button, Chip, Select } from "../common";
 
 type Props = {
   contentValue: ContentType;
@@ -95,6 +95,14 @@ export const ContentFiltersForm = ({
     return list.map(({ id, name }) => ({ label: name, value: id }));
   }, [movieGenres, tvShowGenres, contentValue]);
 
+  const toggleGenre = (genre: Option) => {
+    setSelectedGenres(prev =>
+      prev.some(g => g.value === genre.value)
+        ? prev.filter(g => g.value !== genre.value)
+        : [...prev, genre],
+    );
+  };
+
   const handleSelectDate = (selectedValue: string, type: "start" | "end") => {
     const idx = DATE_OPTIONS.findIndex(({ value }) => value === selectedValue);
     if (idx === -1) {
@@ -139,27 +147,36 @@ export const ContentFiltersForm = ({
       <h2 className="font-semibold text-2xl">{t("title")}</h2>
       <form
         onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-4"
+        className="mt-4 flex flex-col gap-6"
         aria-label="search-form"
       >
-        <Autocomplete
-          options={contentGenres || []}
-          label={t("genres")}
-          placeholder={t("allGenres")}
-          onChange={value => setSelectedGenres(value as Option[])}
-          value={selectedGenres}
-          sx={{ width: "250px" }}
-        />
-        <Autocomplete
-          options={SORT_OPTIONS}
-          multiple={false}
-          label={t("showFirstBy")}
-          placeholder={t("sort.popularity")}
-          onChange={value => setSelectedSort(value as Option)}
-          value={selectedSort}
-          sx={{ width: "200px" }}
-        />
-        <div className="flex gap-4">
+        <fieldset className="min-w-0 border-0 p-0">
+          <legend className="mb-3 font-technovier text-link text-xs uppercase tracking-[0.06em]">
+            {t("genres")}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {contentGenres?.map(genre => (
+              <Chip
+                key={genre.value}
+                active={selectedGenres.some(g => g.value === genre.value)}
+                onClick={() => toggleGenre(genre)}
+              >
+                {genre.label}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="flex flex-wrap items-start gap-4">
+          <Autocomplete
+            options={SORT_OPTIONS}
+            multiple={false}
+            label={t("showFirstBy")}
+            placeholder={t("sort.popularity")}
+            onChange={value => setSelectedSort(value as Option)}
+            value={selectedSort}
+            sx={{ width: "200px" }}
+          />
           <Select
             options={DATE_OPTIONS}
             label={t("from")}
@@ -175,21 +192,25 @@ export const ContentFiltersForm = ({
             sx={{ width: "150px", height: "55px" }}
           />
         </div>
-        <Button
-          disabled={isButtonDisabled}
-          type="submit"
-          customVariant="secondary"
-        >
-          {t("apply")}
-        </Button>
-        <Button
-          onClick={() => {
-            setContentFilters(DEFAULT_CONTENT_FILTERS);
-          }}
-          customVariant="secondary"
-        >
-          {t("clear")}
-        </Button>
+
+        <div className="flex flex-wrap gap-3">
+          <Button
+            disabled={isButtonDisabled}
+            type="submit"
+            customVariant="secondary"
+          >
+            {t("apply")}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              setContentFilters(DEFAULT_CONTENT_FILTERS);
+            }}
+            customVariant="ghost"
+          >
+            {t("clear")}
+          </Button>
+        </div>
       </form>
     </div>
   );

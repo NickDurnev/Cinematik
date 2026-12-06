@@ -1,5 +1,9 @@
 {
   "landing": {
+    "nav": {
+      "howItWorks": "How it works",
+      "features": "Features"
+    },
     "home": {
       "title": "Home",
       "heroTitle": "Change the World",
@@ -7,6 +11,12 @@
       "footerTitle": "Crafted by Dumb Gooses Labs",
       "welcome": "Welcome",
       "goToApp": "Go to App"
+    },
+    "hero": {
+      "eyebrow": "Watch together, decide faster",
+      "titleLine1": "Stop scrolling.",
+      "titleLine2": "Start watching.",
+      "subtitle": "Invite your partner, swipe the same deck at the same time, and the moment you both like a title — it's a match. Movie night, settled in under two minutes."
     },
     "reviews": {
       "title": "Reviews",
@@ -75,6 +85,10 @@
       "topRatedTVShows": "Top rated tv shows",
       "trendMovies": "Trend movies"
     },
+    "spotlight": {
+      "featured": "Featured this week",
+      "viewDetails": "View details"
+    },
     "header": {
       "type": "Type",
       "movie": "Movie",
@@ -100,10 +114,40 @@
       "addToFavorites": "Add to favorites",
       "addToWatched": "Add to watched",
       "noTrailer": "We don't have trailer for this movie",
+      "topBilled": "Top billed",
+      "moreAbout": "More about this film",
+      "moreLikeThis": "More like this",
       "tabs": {
         "cast": "Cast",
+        "overview": "Overview",
+        "details": "Details",
         "reviews": "Reviews",
         "similarMovies": "Similar Movies"
+      }
+    },
+    "tvShowInfo": {
+      "notFound": "TV Show not found",
+      "firstAirDate": "First air date:",
+      "episodeRuntime": "Episode runtime:",
+      "numberOfSeasons": "Number of seasons:",
+      "numberOfEpisodes": "Number of episodes:",
+      "status": "Status:",
+      "creators": "Creators",
+      "networks": "Networks",
+      "watchTrailer": "Watch Trailer",
+      "addToFavorites": "Add to favorites",
+      "addToWatched": "Add to watched",
+      "noTrailer": "We don't have trailer for this TV show",
+      "minutes": "minutes",
+      "topBilled": "Top billed",
+      "moreAbout": "More about this show",
+      "moreLikeThis": "More like this",
+      "tabs": {
+        "cast": "Cast",
+        "overview": "Overview",
+        "details": "Details",
+        "reviews": "Reviews",
+        "similarTVShows": "Similar TV Shows"
       }
     },
     "profile": {
@@ -120,7 +164,13 @@
       "confirmNewPassword": "Confirm New Password",
       "saveChanges": "Save Changes",
       "cancel": "Cancel",
-      "passwordsDoNotMatch": "Passwords do not match"
+      "passwordsDoNotMatch": "Passwords do not match",
+      "appearance": "Appearance",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "favorites": "Favorites",
+      "watched": "Watched",
+      "pairs": "Pairs"
     },
     "pairs": {
       "title": "Pairs",

@@ -1,5 +1,9 @@
 {
     "landing": {
+        "nav": {
+            "howItWorks": "Як це працює",
+            "features": "Можливості"
+        },
         "home": {
             "title": "Головна",
             "heroTitle": "Зміни світ",
@@ -7,6 +11,12 @@
             "footerTitle": "Створено Dumb Gooses Labs",
             "welcome": "Ласкаво просимо",
             "goToApp": "Перейти до додатку"
+        },
+        "hero": {
+            "eyebrow": "Дивіться разом, обирайте швидше",
+            "titleLine1": "Досить гортати.",
+            "titleLine2": "Час дивитися.",
+            "subtitle": "Запросіть партнера й гортайте ту саму колоду одночасно — щойно вам обом сподобається фільм, це збіг. Кіновечір вирішено менш ніж за дві хвилини."
         },
         "reviews": {
             "title": "Відгуки",
@@ -75,6 +85,10 @@
             "topRatedTVShows": "Найрейтинговіші серіали",
             "trendMovies": "Трендові фільми"
         },
+        "spotlight": {
+            "featured": "У центрі уваги",
+            "viewDetails": "Детальніше"
+        },
         "header": {
             "type": "Тип",
             "movie": "Фільм",
@@ -100,10 +114,40 @@
             "addToFavorites": "Додати в обране",
             "addToWatched": "Додати в переглянуте",
             "noTrailer": "Для цього фільму немає трейлера",
+            "topBilled": "Головні ролі",
+            "moreAbout": "Більше про фільм",
+            "moreLikeThis": "Схоже",
             "tabs": {
                 "cast": "Актори",
+                "overview": "Огляд",
+                "details": "Деталі",
                 "reviews": "Відгуки",
                 "similarMovies": "Схожі фільми"
+            }
+        },
+        "tvShowInfo": {
+            "notFound": "Серіал не знайдено",
+            "firstAirDate": "Перша дата ефіру:",
+            "episodeRuntime": "Тривалість серії:",
+            "numberOfSeasons": "Кількість сезонів:",
+            "numberOfEpisodes": "Кількість серій:",
+            "status": "Статус:",
+            "creators": "Творці",
+            "networks": "Мережі",
+            "watchTrailer": "Дивитися трейлер",
+            "addToFavorites": "Додати в обране",
+            "addToWatched": "Додати в переглянуте",
+            "noTrailer": "Для цього серіала немає трейлера",
+            "minutes": "хв",
+            "topBilled": "Головні ролі",
+            "moreAbout": "Більше про серіал",
+            "moreLikeThis": "Схоже",
+            "tabs": {
+                "cast": "Актори",
+                "overview": "Огляд",
+                "details": "Деталі",
+                "reviews": "Відгуки",
+                "similarTVShows": "Схожі серіали"
             }
         },
         "profile": {
@@ -120,7 +164,13 @@
             "confirmNewPassword": "Підтвердіть новий пароль",
             "saveChanges": "Зберегти зміни",
             "cancel": "Скасувати",
-            "passwordsDoNotMatch": "Паролі не збігаються"
+            "passwordsDoNotMatch": "Паролі не збігаються",
+            "appearance": "Оформлення",
+            "themeLight": "Світла",
+            "themeDark": "Темна",
+            "favorites": "Обране",
+            "watched": "Переглянуте",
+            "pairs": "Пари"
         },
         "pairs": {
             "title": "Пари",

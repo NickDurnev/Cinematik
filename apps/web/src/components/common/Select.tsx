@@ -9,13 +9,18 @@ import { Option } from "@/types/general";
 
 const DEFAULT_SELECT_STYLES = {
   "&.MuiOutlinedInput-root": {
-    borderRadius: "10px",
+    borderRadius: "var(--radius-md)",
+    transition:
+      "box-shadow var(--hover-transition) var(--hover-time-function), border-color var(--hover-transition) var(--hover-time-function)",
   },
   "& .MuiOutlinedInput-notchedOutline": {
     borderColor: "var(--primary)",
   },
   "&:hover .MuiOutlinedInput-notchedOutline": {
     borderColor: "var(--foreground)",
+  },
+  "&.Mui-focused": {
+    boxShadow: "0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent)",
   },
   "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
     borderColor: "var(--foreground)",

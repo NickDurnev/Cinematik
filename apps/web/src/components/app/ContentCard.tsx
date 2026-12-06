@@ -1,6 +1,7 @@
+import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StarIcon from "@mui/icons-material/Star";
 import { Rating } from "@mui/material";
-import Image from "next/image";
 import { useMemo } from "react";
 
 import { Show } from "@/components/common";
@@ -10,13 +11,18 @@ import { IGenre } from "@/types/general";
 import { IMovie } from "@/types/movie";
 import { ITVShow } from "@/types/tv-show";
 
-import { ImageWrapper } from "./ImageWrapper";
-
 interface IProps {
   data: IMovie | ITVShow;
+  /**
+   * "bar" (default) — frosted nav-bar strip used across grids.
+   * "gradient" — dark bottom gradient (Tinder-style) so the title sits over the
+   *   poster without a translucent block covering it; used by the swipe deck.
+   */
+  metaStyle?: "bar" | "gradient";
 }
 
-export const ContentCard = ({ data }: IProps) => {
+export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
+  const isGradientMeta = metaStyle === "gradient";
   const movieGenres = useMovieGenres();
   const tvShowGenres = useTVShowGenres();
   const isMovie = "title" in data;
@@ -37,13 +43,13 @@ export const ContentCard = ({ data }: IProps) => {
   return (
     <div
       className={cn(
-        "h-[465px] w-[310px] overflow-hidden text-link",
-        !data.poster_path ? "bg-[#666666]" : "",
+        "group hover:-translate-y-1.5 mx-auto h-[465px] w-full max-w-[310px] overflow-hidden rounded-[var(--radius-lg)] text-link shadow-[var(--shadow-sm)] transition-[transform,box-shadow] duration-[var(--hover-transition)] ease-[var(--hover-time-function)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        !data.poster_path ? "bg-card-placeholder" : "",
       )}
     >
       <div className="relative h-full">
-        <Show when={contentGenre}>
-          <span className="absolute top-[10px] left-[10px] rounded-lg bg-[rgba(29,29,29,0.5)] px-[5px] py-[3px] text-base text-link leading-4 backdrop-blur-[2px]">
+        <Show when={contentGenre?.name}>
+          <span className="absolute top-2.5 left-2.5 z-[2] rounded-[var(--radius-sm)] bg-black/65 px-2 py-1 font-medium text-sm text-white leading-4 backdrop-blur-sm">
             {contentGenre?.name}
           </span>
         </Show>
@@ -51,26 +57,41 @@ export const ContentCard = ({ data }: IProps) => {
         <Show
           when={data.poster_path}
           fallback={
-            <ImageWrapper>
-              <Image
-                src="/icons/Movie404.svg"
-                alt="Movie placeholder"
-                width={120}
-                height={180}
-                className="h-auto w-[120px]"
-              />
-            </ImageWrapper>
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-card-placeholder text-white/60">
+              <MovieRoundedIcon style={{ fontSize: 64 }} />
+            </div>
           }
         >
           <img
             src={`https://image.tmdb.org/t/p/w400${data.poster_path}`}
             alt={title}
-            className="h-full w-full rounded-t-[10px] bg-gradient-to-b from-[rgba(29,29,29,0)] to-[rgba(29,29,29,0.8)]"
+            className="h-full w-full rounded-t-[var(--radius-lg)] bg-gradient-to-b from-transparent to-black/75 object-cover transition-transform duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
           />
         </Show>
 
-        <div className="absolute bottom-0 left-0 flex h-[90px] w-full flex-col items-start justify-between bg-nav-bar-bg p-[15px_10px] text-start backdrop-blur-[12px]">
-          <p className="whitespace-normal break-all font-medium text-base leading-4 md:font-normal md:text-lg">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-black/25 opacity-0 backdrop-blur-[1px] transition-opacity duration-[var(--hover-transition)] ease-[var(--hover-time-function)] group-hover:opacity-100 motion-reduce:transition-none"
+        >
+          <span className="flex h-14 w-14 scale-90 items-center justify-center rounded-full bg-surface-solid text-foreground shadow-[var(--shadow-sm)] transition-transform duration-[var(--hover-transition)] group-hover:scale-100">
+            <PlayArrowIcon fontSize="inherit" style={{ fontSize: 30 }} />
+          </span>
+        </div>
+
+        <div
+          className={cn(
+            "absolute right-0 bottom-0 left-0 z-[2] flex w-full flex-col items-start rounded-b-[var(--radius-lg)] text-start",
+            isGradientMeta
+              ? "h-[130px] justify-end gap-1.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-4"
+              : "h-[90px] justify-between bg-nav-bar-bg p-3 pt-2.5 backdrop-blur-md",
+          )}
+        >
+          <p
+            className={cn(
+              "line-clamp-2 whitespace-normal break-words font-medium text-base leading-tight md:font-normal md:text-lg",
+              isGradientMeta && "text-lg text-white leading-5 drop-shadow",
+            )}
+          >
             {title}
           </p>
 
@@ -86,7 +107,7 @@ export const ContentCard = ({ data }: IProps) => {
                   style={{
                     width: "18px",
                     height: "18px",
-                    stroke: "#FFDF37",
+                    stroke: "var(--rating-star)",
                   }}
                 />
               }
@@ -96,7 +117,7 @@ export const ContentCard = ({ data }: IProps) => {
                   style={{
                     width: "18px",
                     height: "18px",
-                    stroke: "#FFDF37",
+                    stroke: "var(--rating-star)",
                   }}
                 />
               }

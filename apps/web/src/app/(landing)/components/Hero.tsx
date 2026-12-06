@@ -1,57 +1,47 @@
-import Image from "next/image";
+"use client";
+
 import { useTranslations } from "next-intl";
 
 import { AppLink } from "@/app/(landing)/components";
 
+import { SwipeDeck } from "./SwipeDeck";
+
+/** Hero: thesis headline + CTAs on the left, animated swipe deck on the right,
+ *  over ambient mesh blobs. */
 export const Hero = () => {
-  const tHome = useTranslations("landing.home");
-  const tUniversal = useTranslations("universal");
+  const t = useTranslations("landing.hero");
 
   return (
-    <section className="laptopL:pt-[70px] laptopM:pt-[60px] pt-[55px]">
-      <h1 className="mb-10 laptopL:w-[calc(100vw-240px)] laptopM:w-[calc(100vw-220px)] w-full font-technovier laptopL:text-[80px] laptopM:text-[60px] tablet:text-[50px] text-[35px] text-foreground uppercase laptopL:leading-[120px] laptopM:leading-[100px] leading-[41px] tablet:leading-[70px] tracking-wider">
-        {tUniversal("movies")} <br />
-        {tHome("heroTitle")}
-      </h1>
-      <section className="laptop:flex laptopL:w-[1550px] laptop:items-end laptop:gap-x-[60vw]">
-        <div className="relative h-[420px] laptopL:h-[650px]">
-          <div className="-left-[130px] tablet:-left-[50px] laptopL:-left-[60px] absolute laptopL:top-[40px] tablet:top-[50px] top-[30px] h-[302px] laptopL:h-[635px] tablet:h-[445px] laptopL:w-[635px] tablet:w-[445px] w-[302px]">
-            <Image
-              src="/Splash-min.png"
-              alt="Splash"
-              width={1266}
-              height={1266}
-            />
-          </div>
-          <div className="absolute top-0 laptopL:left-[170px] laptopM:left-[190px] left-[110px] tablet:left-[100px] h-[365px] laptopL:h-[580px] tablet:h-[465px] laptopL:w-[900px] tablet:w-[625px] w-[190px]">
-            {/* Phone (default) */}
-            <Image
-              src="/IPhone-min.png"
-              alt="Phone"
-              width={365}
-              height={195}
-              className="tablet:hidden"
-            />
-            {/* Tablet only */}
-            <Image
-              src="/Ipad-min.png"
-              alt="Tablet"
-              width={1248}
-              height={932}
-              className="tablet:block hidden laptop:hidden"
-            />
-            {/* Laptop and up */}
-            <Image
-              src="/MacBook Pro-min.png"
-              alt="Laptop"
-              width={900}
-              height={580}
-              className="laptop:block hidden"
-            />
+    <header
+      id="top"
+      className="-translate-x-1/2 relative left-1/2 w-screen overflow-hidden pt-6"
+    >
+      <div className="landing-mesh landing-mesh-a" />
+      <div className="landing-mesh landing-mesh-b" />
+
+      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-66px)] max-w-[1560px] grid-cols-1 items-center gap-12 laptopM:px-16 px-6 tablet:px-10 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
+        <div className="text-center lg:text-left">
+          <span className="inline-flex items-center gap-2 font-bold text-[0.78rem] text-primary uppercase tracking-[0.22em]">
+            <span className="inline-block h-0.5 w-6 bg-rating-star" />
+            {t("eyebrow")}
+          </span>
+          <h1 className="mt-5 text-balance font-technovier text-[clamp(2.7rem,7vw,5.4rem)] text-foreground uppercase leading-[0.96] tracking-wide">
+            {t("titleLine1")}
+            <br />
+            <span className="text-rating-star">{t("titleLine2")}</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-[34ch] text-lg text-muted-foreground leading-relaxed lg:mx-0">
+            {t("subtitle")}
+          </p>
+          <div className="mt-9">
+            <AppLink />
           </div>
         </div>
-        <AppLink />
-      </section>
-    </section>
+
+        <div className="relative z-20">
+          <SwipeDeck />
+        </div>
+      </div>
+    </header>
   );
 };

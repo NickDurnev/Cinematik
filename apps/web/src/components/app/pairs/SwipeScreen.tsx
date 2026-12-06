@@ -1,8 +1,17 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import CloseIcon from "@mui/icons-material/Close";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useTransform,
+} from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect } from "react";
 import { toast } from "react-toastify";
 
 import { ContentCard } from "@/components/app/ContentCard";
@@ -15,6 +24,7 @@ import {
 } from "@/services/pairs/query-hooks";
 import { IMovie } from "@/types/movie";
 import { SwipeDirection } from "@/types/pairs";
+import { SPRING, useMotionSafe } from "@/utils/motion";
 
 interface SwipeScreenProps {
   pairId: string;
@@ -22,13 +32,22 @@ interface SwipeScreenProps {
   onExit: () => void;
 }
 
+const SWIPE_THRESHOLD = 100;
+
 export const SwipeScreen = ({
   pairId,
   sessionId,
   onExit,
 }: SwipeScreenProps) => {
   const t = useTranslations("app.pairs");
-  const [direction, setDirection] = useState<SwipeDirection | null>(null);
+  const router = useRouter();
+  const { reduce } = useMotionSafe();
+
+  // Live drag → rotate + LIKE/NOPE overlay opacity
+  const x = useMotionValue(0);
+  const rotate = useTransform(x, [-220, 0, 220], [-15, 0, 15]);
+  const likeOpacity = useTransform(x, [30, 130], [0, 1]);
+  const nopeOpacity = useTransform(x, [-130, -30], [1, 0]);
 
   // Real-time events
   const { isPartnerOnline, isPartnerTyping, partnerActivity } =
@@ -39,36 +58,38 @@ export const SwipeScreen = ({
   const recordSwipe = useRecordSwipe();
   const endSession = useEndSession();
 
-  // Handle swipes
-  const handleSwipe = async (swipeDir: SwipeDirection) => {
+  // Recenter the card whenever a new title loads.
+  useEffect(() => {
+    x.set(0);
+  }, [x]);
+
+  const triggerSwipe = async (swipeDir: SwipeDirection) => {
     if (!content || recordSwipe.isPending) {
       return;
     }
 
-    setDirection(swipeDir);
-
-    // Wait for animation
-    await new Promise(resolve => setTimeout(resolve, 300));
+    const target = swipeDir === SwipeDirection.RIGHT ? 520 : -520;
+    if (reduce) {
+      x.set(target);
+    } else {
+      await animate(x, target, SPRING).finished;
+    }
 
     try {
       const result = await recordSwipe.mutateAsync({
         sessionId,
-        data: {
-          tmdbId: content.id,
-          direction: swipeDir,
-        },
+        data: { tmdbId: content.id, direction: swipeDir },
       });
 
       if (result.matched) {
         toast.success(`${t("match")} 🎉 ${result.match?.title}`);
       }
-
-      setDirection(null);
-      fetchNext();
     } catch {
       toast.error(t("swipeFailed"));
-      setDirection(null);
     }
+
+    x.set(0);
+    fetchNext();
   };
 
   const handleEndSession = async () => {
@@ -82,10 +103,10 @@ export const SwipeScreen = ({
 
   if (!content) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20">
-        <h2 className="font-bold text-2xl">{t("noMoreContent")}</h2>
+      <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+        <h2 className="font-technovier text-2xl">{t("noMoreContent")}</h2>
         <p className="text-muted-foreground">{t("recommendationsDone")}</p>
-        <Button onClick={handleEndSession} className="bg-primary text-white">
+        <Button onClick={handleEndSession} customVariant="primary">
           {t("endSession")}
         </Button>
       </div>
@@ -101,16 +122,32 @@ export const SwipeScreen = ({
     release_date: content.releaseDate || "",
   } as unknown as IMovie;
 
+  const controlsDisabled = recordSwipe.isPending;
+
+  // Movies carry releaseDate, TV shows firstAirDate — route accordingly.
+  const detailHref = `/app/${
+    content.firstAirDate && !content.releaseDate ? "tv-shows" : "movies"
+  }/${content.id}`;
+
+  // A tap (no drag) opens the details page. The session is keyed by the pair in
+  // the URL, so navigating back restores this same card via useNextContent.
+  const openDetails = () => {
+    if (recordSwipe.isPending) {
+      return;
+    }
+    router.push(detailHref);
+  };
+
   return (
-    <div className="relative flex min-h-[600px] w-full flex-col items-center justify-center gap-8 overflow-hidden">
-      {/* Status Header */}
-      <div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between rounded-full bg-secondary/50 px-6 py-2 backdrop-blur-md">
+    <div className="relative flex min-h-[600px] w-full flex-col items-center justify-center gap-6 overflow-hidden">
+      {/* Status header — kept in normal flow so it can't overlap the card */}
+      <div className="z-10 flex w-full items-center justify-between rounded-full border border-hairline bg-secondary/60 px-6 py-2 backdrop-blur-md">
         <div className="flex items-center gap-2">
-          <div
+          <span
             className={`h-2.5 w-2.5 rounded-full ${
               isPartnerOnline
-                ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"
-                : "bg-gray-400"
+                ? "bg-success shadow-[0_0_8px_var(--success)] motion-safe:animate-pulse"
+                : "bg-muted-foreground"
             }`}
           />
           <span className="font-medium text-sm">
@@ -125,25 +162,27 @@ export const SwipeScreen = ({
 
         <Button
           onClick={handleEndSession}
-          variant="text"
+          customVariant="ghost"
           className="text-muted-foreground text-xs hover:text-destructive"
         >
           {t("endSession")}
         </Button>
       </div>
 
-      {/* Partner Activity Indicator */}
+      {/* Partner activity indicator */}
       <AnimatePresence>
         {partnerActivity && (
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className={`absolute top-16 z-20 rounded-full px-4 py-1 font-bold text-sm text-white shadow-lg ${
-              partnerActivity.direction === SwipeDirection.RIGHT
-                ? "bg-green-500"
-                : "bg-red-500"
-            }`}
+            className="absolute top-16 z-20 rounded-full px-4 py-1 font-bold text-sm text-white shadow-[var(--shadow-sm)]"
+            style={{
+              backgroundColor:
+                partnerActivity.direction === SwipeDirection.RIGHT
+                  ? "var(--success)"
+                  : "var(--destructive)",
+            }}
           >
             {t("partner")}{" "}
             {partnerActivity.direction === SwipeDirection.RIGHT
@@ -153,59 +192,54 @@ export const SwipeScreen = ({
         )}
       </AnimatePresence>
 
-      {/* Card Stack */}
-      <div className="relative mt-10 h-[465px] w-[310px]">
+      {/* Card stack */}
+      <div className="relative h-[465px] w-[310px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={content.id}
+            style={{ x, rotate }}
             initial={{ scale: 0.95, opacity: 0 }}
-            animate={{
-              scale: 1,
-              opacity: 1,
-              x:
-                direction === SwipeDirection.LEFT
-                  ? -500
-                  : direction === SwipeDirection.RIGHT
-                    ? 500
-                    : 0,
-              rotate:
-                direction === SwipeDirection.LEFT
-                  ? -20
-                  : direction === SwipeDirection.RIGHT
-                    ? 20
-                    : 0,
-            }}
-            exit={{ scale: 1.05, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="absolute inset-0 cursor-grab active:cursor-grabbing"
-            drag="x"
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.25 }}
+            className="absolute inset-0 cursor-pointer overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] active:cursor-grabbing"
+            drag={reduce ? false : "x"}
             dragConstraints={{ left: 0, right: 0 }}
-            onDragEnd={(_, info) => {
-              if (info.offset.x > 100) {
-                handleSwipe(SwipeDirection.RIGHT);
-              } else if (info.offset.x < -100) {
-                handleSwipe(SwipeDirection.LEFT);
+            dragElastic={0.7}
+            onTap={openDetails}
+            onDragEnd={(_event, info) => {
+              if (info.offset.x > SWIPE_THRESHOLD) {
+                triggerSwipe(SwipeDirection.RIGHT);
+              } else if (info.offset.x < -SWIPE_THRESHOLD) {
+                triggerSwipe(SwipeDirection.LEFT);
               }
             }}
           >
-            <div className="pointer-events-none h-full w-full rounded-xl bg-secondary shadow-2xl">
-              <ContentCard data={movieData} />
+            <div className="pointer-events-none h-full w-full">
+              <ContentCard data={movieData} metaStyle="gradient" />
 
-              {/* Overlay for swipe feedback */}
+              {/* LIKE overlay (drag right) */}
               <motion.div
-                className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-black/40 opacity-0"
-                style={{ opacity: direction ? 0.4 : 0 }}
+                style={{
+                  opacity: likeOpacity,
+                  color: "var(--success)",
+                  borderColor: "var(--success)",
+                }}
+                className="absolute top-6 left-6 z-10 rotate-[-12deg] rounded-lg border-4 px-3 py-1 font-bold text-4xl uppercase"
               >
-                {direction === SwipeDirection.RIGHT && (
-                  <div className="-rotate-12 rounded-lg border-4 border-green-500 p-4 font-bold text-4xl text-green-500">
-                    LIKE
-                  </div>
-                )}
-                {direction === SwipeDirection.LEFT && (
-                  <div className="rotate-12 rounded-lg border-4 border-red-500 p-4 font-bold text-4xl text-red-500">
-                    NOPE
-                  </div>
-                )}
+                {t("liked")}
+              </motion.div>
+
+              {/* NOPE overlay (drag left) */}
+              <motion.div
+                style={{
+                  opacity: nopeOpacity,
+                  color: "var(--destructive)",
+                  borderColor: "var(--destructive)",
+                }}
+                className="absolute top-6 right-6 z-10 rotate-[12deg] rounded-lg border-4 px-3 py-1 font-bold text-4xl uppercase"
+              >
+                {t("passed")}
               </motion.div>
             </div>
           </motion.div>
@@ -215,23 +249,25 @@ export const SwipeScreen = ({
       {/* Controls */}
       <div className="flex gap-8">
         <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => handleSwipe(SwipeDirection.LEFT)}
-          disabled={recordSwipe.isPending || !!direction}
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary shadow-lg transition-colors hover:bg-red-100 disabled:opacity-50"
+          whileHover={reduce ? undefined : { scale: 1.1 }}
+          whileTap={reduce ? undefined : { scale: 0.9 }}
+          onClick={() => triggerSwipe(SwipeDirection.LEFT)}
+          disabled={controlsDisabled}
+          aria-label={t("passed")}
+          className="flex h-16 w-16 items-center justify-center rounded-full border border-hairline bg-secondary text-destructive shadow-[var(--shadow-sm)] transition-colors hover:bg-destructive/10 disabled:opacity-50"
         >
-          <span className="text-2xl">❌</span>
+          <CloseIcon fontSize="large" />
         </motion.button>
 
         <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => handleSwipe(SwipeDirection.RIGHT)}
-          disabled={recordSwipe.isPending || !!direction}
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary shadow-lg transition-colors hover:bg-green-100 disabled:opacity-50"
+          whileHover={reduce ? undefined : { scale: 1.1 }}
+          whileTap={reduce ? undefined : { scale: 0.9 }}
+          onClick={() => triggerSwipe(SwipeDirection.RIGHT)}
+          disabled={controlsDisabled}
+          aria-label={t("liked")}
+          className="flex h-16 w-16 items-center justify-center rounded-full border border-hairline bg-secondary text-success shadow-[var(--shadow-sm)] transition-colors hover:bg-success-soft disabled:opacity-50"
         >
-          <span className="text-2xl">💚</span>
+          <FavoriteIcon fontSize="large" />
         </motion.button>
       </div>
     </div>

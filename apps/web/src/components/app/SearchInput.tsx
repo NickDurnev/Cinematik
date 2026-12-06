@@ -15,10 +15,11 @@ import { Input } from "../common";
 
 interface IProps {
   isLoading?: boolean;
-  width?: string; // e.g., "250px"
+  /** @deprecated Prefer responsive layout; kept for callers that need fixed width */
+  width?: string;
 }
 
-export const SearchInput = ({ isLoading, width = "250px" }: IProps) => {
+export const SearchInput = ({ isLoading, width }: IProps) => {
   const t = useTranslations("app");
   const searchValue = useSearchValue();
   const setSearchValue = useSearchValueSetter();
@@ -65,12 +66,17 @@ export const SearchInput = ({ isLoading, width = "250px" }: IProps) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex items-center rounded-[10px]"
-      style={{ width }}
+      className={
+        width
+          ? "flex min-w-0 items-center rounded-[10px]"
+          : "flex w-full min-w-0 max-w-[min(100%,11rem)] tablet:max-w-[250px] items-center rounded-[10px]"
+      }
+      style={width ? { width } : undefined}
       aria-label="search-form"
     >
       <div className="flex-1">
         <Input
+          compact
           placeholder={t("search.placeholder")}
           value={inputValue}
           onChange={handleChange}

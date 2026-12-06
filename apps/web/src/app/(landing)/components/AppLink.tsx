@@ -21,7 +21,7 @@ export const AppLink = () => {
   }
 
   return (
-    <div className="laptopM:m-0 mx-auto tablet:mx-auto tablet:my-[100px] laptopL:mb-[120px] laptopM:mb-[20px] tablet:mb-0 w-[350px] bg-transparent">
+    <div className="laptopM:mx-0 mx-auto tablet:mx-auto tablet:my-[100px] laptopL:mb-[120px] laptopM:mb-[20px] tablet:mb-0 w-full max-w-[350px] bg-transparent">
       <Show
         when={user.id}
         fallback={

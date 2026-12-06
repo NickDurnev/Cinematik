@@ -8,7 +8,7 @@ export const Frame = ({ youtubeURL, movieTrailer }: IProps) => {
 
   return (
     <iframe
-      className="desktop:h-[675px] h-[200px] laptop:h-[450px] laptopL:h-[560px] tablet:h-[340px] desktop:w-[1200px] laptop:w-[800px] laptopL:w-[1000px] tablet:w-[600px] w-[360px] rounded-[5px] border-0"
+      className="aspect-video h-auto desktop:min-h-[675px] laptop:min-h-[450px] laptopL:min-h-[560px] min-h-[200px] tablet:min-h-[340px] w-full desktop:max-w-[1200px] laptop:max-w-[800px] laptopL:max-w-[1000px] max-w-[min(100%,360px)] tablet:max-w-[600px] rounded-lg border-0"
       src={`${youtubeURL}${movieTrailer}?autoplay=0&mute=0&controls=1&origin=${origin}&rel=0`}
       title="video"
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

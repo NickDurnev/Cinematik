@@ -33,40 +33,39 @@ const LoginPage = () => {
     <AnimatedPage>
       <Box className="form-container" sx={{ fontFamily: "var(--font-muller)" }}>
         <Paper
-          elevation={6}
-          className="z-10 w-full laptop:max-w-[420px] laptopM:max-w-[480px] max-w-[350px] tablet:max-w-[400px] rounded-2xl laptop:p-10 p-4 tablet:p-8"
+          elevation={0}
+          className="z-10 w-full laptop:max-w-[440px] max-w-[350px] tablet:max-w-[400px] rounded-2xl border border-hairline laptop:p-10 p-6 tablet:p-8"
           sx={{
-            background: "var(--background)",
+            background: "var(--surface-solid)",
           }}
         >
-          <h3 className="mb-4 tablet:mb-6 text-center font-semibold laptop:text-[36px] tablet:text-[32px] text-[24px] tracking-wide">
+          <h3 className="mb-6 text-center font-technovier laptop:text-[36px] text-[28px] tracking-wide">
             {t("login")}
           </h3>
           <LoginForm onSubmit={handleSubmit} isLoading={isLoginPending} />
-          <Box className="mt-4 flex flex-col gap-y-3 text-center">
+
+          <div className="mt-3 text-center">
             <CustomLink href="/forgot-password" passHref>
-              <Button
-                customVariant="ghost"
-                aria-label="Sign up"
-                sx={{ fontSize: 16 }}
-              >
+              <Button customVariant="ghost" sx={{ fontSize: 14 }}>
                 {t("forgotPassword")}?
               </Button>
             </CustomLink>
-            <Box className="text-center">
-              <CustomLink href="/sign-up" passHref>
-                <Button
-                  customVariant="ghost"
-                  aria-label="Sign up"
-                  className="text-base"
-                >
-                  {t("notAccount")}?
-                </Button>
-              </CustomLink>
-              <p className="text-center">{t("or")}</p>
-              <GoogleLogin />
-            </Box>
-          </Box>
+          </div>
+
+          <div className="my-5 flex items-center gap-3 text-muted-foreground text-xs uppercase tracking-wider">
+            <span className="h-px flex-1 bg-hairline" />
+            {t("or")}
+            <span className="h-px flex-1 bg-hairline" />
+          </div>
+
+          <GoogleLogin />
+
+          <p className="mt-6 text-center text-muted-foreground text-sm">
+            {t("notAccount")}?{" "}
+            <CustomLink href="/sign-up" className="font-semibold text-link">
+              {t("signUp")}
+            </CustomLink>
+          </p>
         </Paper>
       </Box>
     </AnimatedPage>

@@ -22,7 +22,7 @@ import {
 
 export const useLibraryMovies = (category: CategoryEnum) =>
   useInfiniteQuery({
-    queryKey: ["library-movies"],
+    queryKey: ["library-movies", category],
     queryFn: ({ pageParam = 1 }) =>
       getLibraryMovies({ page: pageParam, category }),
     initialPageParam: 1,

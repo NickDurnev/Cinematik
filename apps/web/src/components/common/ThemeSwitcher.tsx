@@ -5,16 +5,14 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-import useSizeScreen from "@/hooks/useSizeScreen";
-import { ScreenType } from "@/types/general";
-
 import { Button } from "../common";
 
 export const ThemeSwitcher = () => {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const screenSize = useSizeScreen();
-  const isPhone = screenSize === ScreenType.PHONE;
+
+  /** 32px glyph in 44×44 (6px padding each side); reads larger than raw fontSize 28 + fat icon whitespace. */
+  const iconSize = 32;
 
   const changeTheme = () => {
     theme === "dark" ? setTheme("light") : setTheme("dark");
@@ -40,9 +38,9 @@ export const ThemeSwitcher = () => {
       onClick={changeTheme}
     >
       {theme === "dark" ? (
-        <DarkModeIcon sx={{ fontSize: isPhone ? 30 : 40 }} />
+        <DarkModeIcon sx={{ fontSize: iconSize }} />
       ) : (
-        <LightModeIcon sx={{ fontSize: isPhone ? 30 : 40 }} />
+        <LightModeIcon sx={{ fontSize: iconSize }} />
       )}
     </Button>
   );

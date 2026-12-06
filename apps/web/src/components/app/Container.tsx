@@ -6,8 +6,11 @@ type Props = {
 
 export const Container = ({ children }: Props) => {
   return (
-    <div className="laptopM:w-[calc(100vw-120px)] tablet:w-[calc(100vw-80px)] w-[calc(100vw-50px)] flex-grow overflow-hidden laptopL:p-[85px] p-[5px] tablet:p-[15px] laptopL:pr-[50px]">
+    <main
+      id="main-content"
+      className="flex min-h-0 laptopM:w-[calc(100vw-7.5rem)] tablet:w-[calc(100vw-5rem)] w-full min-w-0 max-w-full flex-1 flex-col tablet:overflow-x-clip overflow-x-clip laptopL:px-12 px-3 tablet:px-5 laptopL:pt-4 pt-2 tablet:pt-3 laptopL:pr-10 laptopL:pb-32 pb-[max(6rem,calc(52px+env(safe-area-inset-bottom)+3rem))] tablet:pb-28"
+    >
       {children}
-    </div>
+    </main>
   );
 };

@@ -26,8 +26,8 @@ const getItemsLength = (screenSize: ScreenType | null) => {
 
 export const CardSkeleton = () => (
   <div className="flex w-[310px] shrink-0 flex-col items-center">
-    <div className="h-[465px] w-[310px] animate-pulse rounded-md bg-bg-icon" />
-    <div className="mt-2 h-[30px] w-[310px] animate-pulse rounded-md bg-bg-icon" />
+    <div className="h-[465px] w-[310px] animate-pulse rounded-[var(--radius-lg)] bg-bg-icon" />
+    <div className="mt-2 h-[30px] w-[310px] animate-pulse rounded-[var(--radius-lg)] bg-bg-icon" />
   </div>
 );
 

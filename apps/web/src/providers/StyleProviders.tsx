@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeProvider } from "@mui/material/styles";
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import React from "react";
 import { ToastContainer } from "react-toastify";
@@ -37,8 +38,12 @@ export const StyleProviders = ({ children }: Props) => {
         disableTransitionOnChange
       >
         <ThemeProvider theme={theme}>
-          {children}
-          <ToastProvider />
+          {/* App-wide reduced-motion: honours the OS "reduce motion" setting
+              for every Framer Motion animation. */}
+          <MotionConfig reducedMotion="user">
+            {children}
+            <ToastProvider />
+          </MotionConfig>
         </ThemeProvider>
       </NextThemesProvider>
     </EmotionCacheProvider>
