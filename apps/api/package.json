@@ -100,6 +100,7 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
+    "watchman": false,
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/$1"
     }
