@@ -1,0 +1,21 @@
+{
+  "name": "cinematik",
+  "version": "0.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "npm run start:dev -w cinematik-api",
+    "dev:web": "npm run dev -w cinematik-web",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "biome format .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w cinematik-api"
+  }
+}
