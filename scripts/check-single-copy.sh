@@ -175,6 +175,10 @@ fi
 
 if [ -n "$violations" ]; then
   printf '%s\n' "$violations"
+  echo "Fix the cause: align the ranges, or reinstall the package in its workspace so that npm"
+  echo "places one copy. A root overrides entry needs its reason in the PR. A dev-only tool with"
+  echo "its own private copy gets a narrow, commented exception in this script (like rxjs), not"
+  echo "an override. Never bypass this check."
   exit 1
 fi
 echo "ok   single-copy check passed: $lock"
