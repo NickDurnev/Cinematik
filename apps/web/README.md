@@ -1,54 +1,32 @@
-# CINEMATIK
+# Cinematik Web
 
-CINEMATIK is a web application built with Next.js, React, Mongoose, and other
-technologies. It allows users to login and enter the SPA Application. You can
-left your review on the Review page.
+Next.js web app for Cinematik, a movie-matching app. Users log in, pair with a friend and swipe movies together in real time.
 
-## Features
+Stack: Next.js (App Router), React, TypeScript, MUI, TanStack Query, Zustand, next-auth, next-intl, Socket.IO client, Zod.
 
-- Login and enter to the main app
-- Add your review and pick rating
-- Responsive design
+## Run it
 
-## Technologies Used
-
-- Next.js
-- React
-- Typescript
-- Mongoose
-- Auth0
-- Joi
-- UUID
-- Emotion
-- MUI
-- Framer Motion
-- Moment.js
-- HookForm
-
-## Scripts Usage
-
-This project uses the following scripts:
+Run all commands from the repository root. The app needs Node 22.14.0 and Docker.
 
 ```bash
-npm run dev
+make setup     # install packages, create local env files, start Postgres, migrate, seed
+make dev       # API on :8080 and web on :3000 against the local database
+make browsers  # two Chrome windows for two users (debug ports 9225 and 9226)
 ```
 
-Runs the application in development mode.
+Seeded users: `alice@example.com` and `bob@example.com`.
 
-```bash
-npm run build
-```
+## Scripts
 
-Builds the application for production use.
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm start` | Production server |
+| `npm run lint` | Biome lint |
 
-```bash
-npm start
-```
+Packages install once from the repository root with `npm ci`.
 
-Starts the application in production mode.
+## Documentation
 
-```bash
-npm run lint
-```
-
-Lints the code for any errors or warnings.
+Read [docs/README.md](../../docs/README.md) first. See `docs/web-structure.md` for routes, providers, services, stores, i18n and theming.

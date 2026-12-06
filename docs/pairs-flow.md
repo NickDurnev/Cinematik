@@ -1,0 +1,134 @@
+# Pairs flow
+
+The pair mode lets two users pick something to watch together: they pair up, open a session, agree on filters, swipe titles, and get a match when both swipe right on the same title. This doc follows one run end to end. At each step it names the REST route, what `PairsService` (`apps/api/src/pairs/pairs.service.ts`) checks and writes, and the socket event that follows. Payloads and rooms are in [socket-contract.md](socket-contract.md); tables in [data-model.md](data-model.md).
+
+All routes are in `apps/api/src/pairs/pairs.controller.ts` and need a Bearer access token. The web calls them through `apps/web/src/services/pairs/service.ts` and the React Query hooks in `apps/web/src/services/pairs/query-hooks.ts`. The UI is the `/app/pairs` page (`apps/web/src/app/app/pairs/page.tsx`) and the components in `apps/web/src/components/app/pairs/`.
+
+## Before the flow: sockets
+
+Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` only while the swipe screen is open.
+
+## 1. Pair request
+
+| | |
+| --- | --- |
+| UI | `InviteUI` searches users with `GET /users/search?query=` (case-insensitive match on `users.name`) and sends the request with the chosen user's e-mail |
+| REST | `POST /pairs/requests` with `{ username?, email? }` → `sendPairRequest` |
+| Checks | one of `username` / `email` is given (400); the user exists (404; `username` is compared with `users.name`, `email` with `users.email`); not yourself (400); not already paired, in either order (400); no pending request in either direction (400) |
+| Writes | a `pair_requests` row, `status: "pending"`, `expires_at` = now + 7 days |
+| Socket | `pair-request` to `user:<requestedId>` |
+| Web reaction | `NotificationListener` shows a toast with accept and reject buttons. `InviteUI` also lists incoming requests from `GET /pairs/requests` (pending requests where the caller is `requested_id`) |
+
+## 2. Accept or reject
+
+| | |
+| --- | --- |
+| REST | `PATCH /pairs/requests/:id` with `{ action: "accept" \| "reject" }` → `respondToPairRequest` |
+| Checks | the request exists (404); the caller is `requested_id` (403); `status` is `pending` (400); `expires_at` is in the future (400) |
+| Writes | `status` becomes `accepted` or `rejected`. On accept, a `pairs` row for the two users. `createPair` in `apps/api/src/pairs/pairs.repository.ts` stores the smaller user id (string order) as `user1_id` and the other as `user2_id`, so the columns do not say who sent the request |
+| Socket | `pair-request-response` to `user:<requesterId>` only, with `accepted` |
+| Web reaction | `usePairRequests` invalidates the `["pairs"]` queries; `GlobalNotificationListener` shows a toast when `accepted` is true. The pair list comes from `GET /pairs`, which adds `otherUser` to each pair |
+
+## 3. Open the pair and create a session
+
+The pair page keeps the selected pair in the URL (`/app/pairs?pair=<pairId>`) and renders `SessionView`. `SessionView` loads `GET /pairs/:pairId/sessions/active`: the session of the pair in `filter_pending` or `active` status with its `filters`, or `null`.
+
+| | |
+| --- | --- |
+| REST | `POST /pairs/:pairId/sessions` with `{ mediaType: "movie" \| "tv" }` → `createSession` |
+| Checks | the pair exists (404); the caller is a member (403); the pair has no session in `filter_pending` or `active` (400) |
+| Writes | a `pair_sessions` row, `status: "filter_pending"`, `created_by_user_id` = caller |
+| Socket | `session-created` to `pair:<pairId>` and to `user:<id>` of both members |
+| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs` |
+
+## 4. Propose filters
+
+`SessionView` proposes filters right after it creates the session, with the year range picked on the form.
+
+| | |
+| --- | --- |
+| REST | `PATCH /pairs/:pairId/sessions/:sessionId/filters` with `{ yearMin?, yearMax?, genreIds? }` → `proposeFilters` |
+| Validation | years are integers 1900–2100; `genreIds` is a non-empty array of integers |
+| Checks | the session and its pair exist (404); the caller is a member (403); `status` is `filter_pending` (400); `yearMin` ≤ `yearMax` (400) |
+| Writes | inserts or updates the one `session_filters` row of the session; sets `filters_proposed_at` |
+| Socket | `filters-proposed` to `pair:<pairId>` |
+
+The service loads the pair through `session.pair_id`.
+
+## 5. Accept filters
+
+| | |
+| --- | --- |
+| REST | `POST /pairs/:pairId/sessions/:sessionId/filters/accept` → `acceptFilters` |
+| Checks | the caller is a member (403); the caller is not `created_by_user_id` (400); `status` is `filter_pending` and `filters_proposed_at` is set (400); a `session_filters` row exists (404) |
+| Writes | `status: "active"`, `filters_accepted_at` |
+| Socket | `filters-accepted` to `pair:<pairId>` |
+| Web reaction | when `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
+
+The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query.
+
+## 6. Swipe
+
+`SwipeScreen` calls `usePairEvents(pairId)`, which emits `join-pair`. The partner's open swipe screen receives `pair-user-online`. On unmount it emits `leave-pair`.
+
+Next title:
+
+| | |
+| --- | --- |
+| REST | `GET /pairs/sessions/:sessionId/next` → `getNextContent` |
+| Checks | member (403); `status` is `active` (400) |
+| Reads | the session filters and every `tmdb_id` already swiped in this session by either member |
+| TMDB | `TMDBService.discoverMovies` or `discoverTVShows` (`apps/api/src/common/services/tmdb.service.ts`) query TMDB discover with the year and genre filters, pick a random result page (at most page 500) and a random title not swiped yet; up to 10 pages |
+| Returns | `{ id, title, posterPath, overview, voteAverage, releaseDate \| firstAirDate }`, or `null` when TMDB gives nothing (the web then shows "no more content") |
+
+Each member gets an independent random title, so the two members do not see the same sequence.
+
+Swipe:
+
+| | |
+| --- | --- |
+| REST | `POST /pairs/sessions/:sessionId/swipe` with `{ tmdbId, direction: "left" \| "right" }` → `recordSwipe` |
+| Checks | member (403); `status` is `active` (400) |
+| Writes | a `swipes` row |
+| Socket | `partner-swiped` to `pair:<pairId>`, except the swiper's own sockets |
+| Response | `{ matched: false }`, or `{ matched: true, match }` (see step 7) |
+
+## 7. Match
+
+Inside the same `recordSwipe` call, when `direction` is `right`: the service looks for a swipe by the other member on the same `tmdbId` in this session. If that swipe is also `right`, it creates a `pair_matches` row (`tmdb_id`, `media_type`, and a title, poster and overview from a `TMDBService` call) and emits `match-found` to `pair:<pairId>`. The swiper also gets the match in the REST response; `SwipeScreen` shows a toast, and `GlobalNotificationListener` shows the match toast for socket listeners.
+
+## 8. End the session
+
+| | |
+| --- | --- |
+| REST | `POST /pairs/:pairId/sessions/:sessionId/end` → `endSession` |
+| Checks | member (403); `status` is not `completed` (400). A `filter_pending` session can also be ended |
+| Writes | `status: "completed"`, `ended_at` |
+| Socket | `session-ended` to `pair:<pairId>` |
+
+`SwipeScreen` has the end button. After the end, the pair can create a new session.
+
+## 9. Matches and watched
+
+| | |
+| --- | --- |
+| REST | `GET /pairs/:pairId/matches?mediaType=&markedWatched=` → `getMatches` (member check, optional filters) |
+| REST | `PATCH /pairs/:pairId/matches/:matchId/watched` with `{ watched: boolean }` → `markMatchAsWatched` (match exists, member) |
+| Writes | `pair_matches.marked_watched` |
+| Socket | `match-watched-updated` to `pair:<pairId>` |
+| Web | the hooks `useMatches` and `useMarkMatchAsWatched` are in `apps/web/src/services/pairs/query-hooks.ts` |
+
+## Other pair operations
+
+- `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, swipes and matches. No socket event.
+- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days.
+- `GET /pairs/requests` returns rows with `status` `pending` where the caller is `requested_id`.
+
+## Session states
+
+```
+POST .../sessions          PATCH .../filters          POST .../filters/accept
+──────────────────▶ filter_pending ──(filters_proposed_at set)──▶ active
+                         │                                          │
+                         └────────── POST .../end ──────────────────┴──▶ completed
+```

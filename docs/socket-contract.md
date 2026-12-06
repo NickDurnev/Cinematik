@@ -1,0 +1,86 @@
+# Socket contract
+
+Every socket.io event between the web app and the API. All events live in one namespace, `/pairs`, and serve the pair mode ([pairs-flow.md](pairs-flow.md)). Change this file in the same change set as any event.
+
+`scripts/check-socket-contract.sh` compares the event names in the two tables below with the code: `apps/api/src/pairs/pairs.gateway.ts` on the API side and `apps/web/src/services/websocket.ts` on the web side, in both directions. `make ci` runs it. It checks names only; keep the other columns correct by hand.
+
+## Rule: REST changes state, the socket notifies
+
+No socket event changes data. A user action is a REST call (`apps/api/src/pairs/pairs.controller.ts`). `PairsService` (`apps/api/src/pairs/pairs.service.ts`) writes to the database and then calls a `notify*` method of `PairsGateway`, which emits the event. The three client events only join or leave a room or relay a typing flag.
+
+## Connection
+
+| Item | API | Web |
+| --- | --- | --- |
+| Where | `PairsGateway` in `apps/api/src/pairs/pairs.gateway.ts`, `@WebSocketGateway({ namespace: "/pairs" })`, on the same HTTP server and port as the REST API | `PairsWebSocketService` in `apps/web/src/services/websocket.ts`, one instance per tab through `getWebSocketService()` |
+| URL | — | `WEBSOCKET_CONFIG` in `apps/web/src/libs/websocket/config.ts`: `NEXT_PUBLIC_API_BASE_URL` (fallback `http://localhost:8080`) plus `/pairs` |
+| CORS | `origin: CLIENT_APP_BASE_URL` (fallback `http://localhost:3000`), `credentials: true` | — |
+| Options | — | `autoConnect: false`, reconnection with 1–5 s delay and 5 attempts, transports `websocket` then `polling` |
+| Who connects | — | `useWebSocket` (`apps/web/src/hooks/useWebSocket.ts`) reads the `accessToken` cookie and calls `connect(token)` once. |
+
+### Authentication
+
+1. The web app sends the access token in the handshake; `handleConnection` reads it.
+2. `validateToken` verifies the JWT with the `JwtService` of `AuthModule` (the same `JWT_SECRET` as REST) and requires the `id` claim.
+3. No token, an invalid token or a missing `id`: the server calls `client.disconnect()`.
+4. On success the server stores `client.data.userId`, adds the socket to its presence maps, joins the room `user:<id>`, broadcasts `user-online` and sends `online-users` to this socket.
+
+The server verifies the token in `handleConnection`. `connect(token)` puts the token into the socket options, so a reconnect sends the same token.
+
+### Rooms
+
+| Room | Joined by | Used for |
+| --- | --- | --- |
+| `user:<userId>` | every socket of the user, at connect | `pair-request`, `pair-request-response`, `session-created`; the exclusion in `partner-swiped` |
+| `pair:<pairId>` | `join-pair` (left with `leave-pair`) | all session, swipe and match events, pair presence, typing |
+
+A user with two tabs has two sockets, both in `user:<userId>`. Presence state (`onlineUsers`, `socketToUser`) is in memory in the gateway instance.
+
+### Payload envelope
+
+- Events sent by a `notify*` method (from a REST call) carry an envelope: `{ type: "<event name>", data, timestamp }`. The tables give the shape of `data`.
+- The presence and typing events (`online-users`, `user-online`, `user-offline`, `pair-user-online`, `pair-user-offline`, `partner-typing`) send the bare payload (no envelope).
+- The web service registers one socket listener for each name in its `events` list. If the payload has both `type` and `data`, it passes `data` on; otherwise the whole payload. It then calls each handler with a new `{ type, data, timestamp }`, so every web handler reads `({ data })` (type `WebSocketEvent<T>` in `apps/web/src/types/websocket.ts`).
+- Database rows go out as JSON: column names in snake_case, timestamps as ISO strings.
+
+## Client → server events
+
+<!-- client-events:begin -->
+| event | payload | emitter (web) | handler (API) |
+| --- | --- | --- | --- |
+| `join-pair` | `pairId: string` | `joinPair()` in `apps/web/src/services/websocket.ts`; called by `usePairEvents` (`apps/web/src/hooks/usePairEvents.ts`) when `SwipeScreen` mounts | `handleJoinPair`: the socket joins `pair:<pairId>`; `pair-user-online` goes to the other sockets in the room |
+| `leave-pair` | `pairId: string` | `leavePair()`; called by the cleanup of `usePairEvents` | `handleLeavePair`: leaves `pair:<pairId>`, then emits `pair-user-offline` to the room |
+| `typing` | `{ pairId: string, isTyping: boolean }` | `sendTypingIndicator()` | `handleTyping`: emits `partner-typing` to the other sockets in `pair:<pairId>` |
+<!-- client-events:end -->
+
+## Server → client events
+
+"Room" is the target. "Trigger" names the gateway method and, for REST-driven events, the service method and route. Web listener paths are under `apps/web/src/`.
+
+<!-- server-events:begin -->
+| event | payload (`data` for envelope events) | room | trigger (API) | web listeners |
+| --- | --- | --- | --- | --- |
+| `pair-request` | `pair_requests` row plus `requester: { id, name, email, picture }` | `user:<requestedId>` | `notifyPairRequest` ← `sendPairRequest`, `POST /pairs/requests` | `hooks/usePairRequests.ts` (stores it, invalidates a query); `components/app/pairs/NotificationListener.tsx` shows a toast with accept and reject buttons |
+| `pair-request-response` | `{ request, pair?, accepted }`: the updated `pair_requests` row, the new `pairs` row when accepted | `user:<requesterId>` | `notifyPairRequestResponse` ← `respondToPairRequest`, `PATCH /pairs/requests/:id` | `hooks/usePairRequests.ts` (invalidates `["pairs"]`); `components/app/pairs/GlobalNotificationListener.tsx` (toast when accepted) |
+| `session-created` | `pair_sessions` row plus `pairId` | `pair:<pairId>` and `user:<id>` of both members (three emits) | `notifySessionCreated` ← `createSession`, `POST /pairs/:pairId/sessions` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `filters-proposed` | `{ session }`: the `pair_sessions` row with `filters_proposed_at` set | `pair:<pairId>` | `notifyFiltersProposed` ← `proposeFilters`, `PATCH /pairs/:pairId/sessions/:sessionId/filters` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `filters-accepted` | `{ session }`: the row with `status: "active"` | `pair:<pairId>` | `notifyFiltersAccepted` ← `acceptFilters`, `POST /pairs/:pairId/sessions/:sessionId/filters/accept` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `session-ended` | `pair_sessions` row with `status: "completed"` | `pair:<pairId>` | `notifySessionEnded` ← `endSession`, `POST /pairs/:pairId/sessions/:sessionId/end` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `partner-swiped` | `{ tmdbId, direction: "left" \| "right", userId }` | `pair:<pairId>` except every socket in `user:<swiperId>` | `notifyPartnerSwiped` ← `recordSwipe`, `POST /pairs/sessions/:sessionId/swipe` | `hooks/usePairEvents.ts` → `components/app/pairs/SwipeScreen.tsx` shows it for 3 s |
+| `match-found` | `pair_matches` row | `pair:<pairId>` | `notifyMatch` ← `recordSwipe`, when both members swiped right on the same `tmdbId` | `hooks/usePairEvents.ts`; `components/app/pairs/GlobalNotificationListener.tsx` (match toast) |
+| `match-watched-updated` | `{ matchId, markedWatched }` | `pair:<pairId>` | `notifyMatchWatchedUpdate` ← `markMatchAsWatched`, `PATCH /pairs/:pairId/matches/:matchId/watched` | wrapper `onMatchWatchedUpdated` |
+| `user-online` | `{ userId }` (no envelope) | namespace broadcast (`this.server.emit`) | `emitUserOnlineStatus(id, true)` in `handleConnection`, on every new socket | `hooks/usePresence.ts` |
+| `user-offline` | `{ userId }` (no envelope) | namespace broadcast (`this.server.emit`) | `emitUserOnlineStatus(id, false)` in `handleDisconnect`, when the user's last socket closes | `hooks/usePresence.ts` |
+| `online-users` | `string[]`: the user ids in the gateway's `onlineUsers` map (no envelope) | the connecting socket | `handleConnection` | `hooks/usePresence.ts` |
+| `pair-user-online` | `{ userId, pairId }` (no envelope) | `pair:<pairId>` except the sender socket | `handleJoinPair` | `hooks/usePairEvents.ts` → partner status in `components/app/pairs/SwipeScreen.tsx` |
+| `pair-user-offline` | `{ userId, pairId }` (no envelope) | `pair:<pairId>` except the sender socket | emitted by `handleLeavePair` | `hooks/usePairEvents.ts` |
+| `partner-typing` | `{ userId, isTyping }` (no envelope) | `pair:<pairId>` except the sender socket | `handleTyping` | `hooks/usePairEvents.ts` → `components/app/pairs/SwipeScreen.tsx` |
+<!-- server-events:end -->
+
+socket.io built-in events are not in the tables. The web service logs `connect`, `disconnect`, `connect_error` and `error`. The gateway uses the `handleConnection` and `handleDisconnect` lifecycle hooks.
+
+## Changing the contract
+
+1. Change the API first: the `notify*` method or `@SubscribeMessage` handler in `apps/api/src/pairs/pairs.gateway.ts`, and the service call that triggers it.
+2. Change the web side in `apps/web/src/services/websocket.ts`: the `events` list, a typed `on*` wrapper (`this.on("…")`) or an emit method (`this.emit("…")`), and the payload type in `apps/web/src/types/websocket.ts`. The types are not shared between the apps.
+3. Update the tables here, then run `scripts/check-socket-contract.sh`.
