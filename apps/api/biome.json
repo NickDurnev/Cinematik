@@ -8,7 +8,9 @@
       "!**/coverage/**",
       "!**/node_modules/**",
       "!**/dist/**",
-      "!**/src/common/templates/**"
+      "!**/src/common/templates/**",
+      "!**/generated/**",
+      "!**/drizzle/meta/**"
     ]
   },
   "linter": {

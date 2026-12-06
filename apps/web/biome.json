@@ -5,8 +5,14 @@
   "files": {
     "includes": [
       "**",
-      "!**/.next/**"
+      "!**/.next/**",
+      "!**/graphify-out/**"
     ]
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   },
   "overrides": [
     {
