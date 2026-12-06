@@ -57,10 +57,27 @@ Run these from the repository root.
 Any workspace script can be run with `-w`, for example
 `npm run build -w cinematik-web`.
 
+Known state: `npm run lint` and `npm run format` report existing findings and
+exit non-zero, and most API integration tests fail because the database
+module requires SSL, which the local test Postgres does not offer.
+
+## Dependencies are frozen for now
+
+`package-lock.json` was assembled from the lockfiles of the two old
+repositories so that every package kept its exact version: the web tree sits
+in the root `node_modules`, the API tree in `apps/api/node_modules`.
+
+Until the lockfile is regenerated in the planned dependency refresh, **do not
+run `npm install <package>`, `npm update` or `npm dedupe`**. npm would move
+part of the API tree to the root and split packages that must stay together
+(for example `@nestjs/common` and `class-validator`). `npm ci` is safe.
+
 ## Conventions
 
-- Branches: work goes to `dev`; `main` is what runs in production.
+- Branches: work goes to `dev` and is released to `main`. Until deployment
+  moves to this repository, production still runs from the old repositories.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
   and are checked by commitlint. Suggested scopes: `api`, `web`, `repo`,
   `deps`.
-- A pre-commit hook formats staged JS/TS files with Biome.
+- A pre-commit hook runs `biome check --write` on staged JS/TS files
+  (format, safe lint fixes, import order).
