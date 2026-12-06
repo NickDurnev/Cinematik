@@ -42,4 +42,4 @@ The code mixes MUI components with Tailwind CSS 4 classes. Follow this split:
 ## react-doctor
 
 - react-doctor scans React code for correctness and performance problems. CI runs it on PRs to `dev`. Run `make doctor` for the files you changed; `make doctor-score` shows the score of the whole app.
-- Biome owns the a11y rules that `apps/web/doctor.config.jsonc` lists under `ignore`; react-doctor skips them. An inline disable comment does not silence react-doctor: fix the cause.
+- Biome owns the rules that `apps/web/doctor.config.jsonc` lists under `ignore`; react-doctor skips them. An inline disable comment does not silence react-doctor: fix the cause.

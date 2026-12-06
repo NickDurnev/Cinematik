@@ -29,7 +29,7 @@ app structure.
 
 ## Commands
 
-Run `make help` for every target. The three everyday commands, from the
+Run `make help` for every target. The everyday commands, from the
 repository root:
 
 | Command | What it does |

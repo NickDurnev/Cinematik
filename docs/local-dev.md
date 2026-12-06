@@ -110,7 +110,7 @@ The pre-commit hook runs `biome check --write` on staged JS and TS files; the co
 
 ### What CI runs
 
-The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job reads which paths the PR changed. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/` and `scripts/`.
+The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/` and `scripts/`.
 
 | Job | When it runs | What it runs |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` a
 | `react-doctor` | PRs to `dev` only, `web` or `shared` paths changed | react-doctor on the changed web files, with the score floor |
 | `checks` | Always | Reads the other jobs. `changes`, `lint` and `repo` must pass; `api`, `web` and `react-doctor` may be skipped; any failure fails it |
 
-`checks` is the one status that gates a merge. Read the log of a failing job to find the cause.
+`checks` is the single status that summarises the CI run. Read the log of a failing job to find the cause.
 
 ### react-doctor
 

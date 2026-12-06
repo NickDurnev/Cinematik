@@ -52,7 +52,7 @@ Things in this repo that surprise a developer or an agent. Each entry says what 
 
 **The react-doctor score may be unavailable.** The score comes from the react-doctor service. When the service does not answer, the gate prints a warning and passes the score check; the error gate still applies.
 
-**CI skips jobs for unrelated changes.** The `api` and `web` jobs run only when their paths, or a shared path, changed. `checks` counts a skipped job as passed, and it is the only required status.
+**CI skips jobs for unrelated changes.** The `api` and `web` jobs run only when their paths, or a shared path, changed. `checks` is the single status that summarises the run. It accepts a skipped `api`, `web` or `react-doctor`; a skipped `changes`, `lint` or `repo` fails it.
 
 ## Shell scripts and commits
 
