@@ -27,3 +27,4 @@ Terms used in the code and in these docs. Code names are in backticks.
 | Stage | The `STAGE` variable that selects the API env file. Local work uses `local` and `test` only |
 | Guard | 1) A Nest guard such as `AuthGuard()`. 2) `scripts/assert-local-db.sh`, which stops `make` targets when `DB_HOST` is not local |
 | Seeded users | Alice and Bob, created in the local database by `make db-seed` |
+
