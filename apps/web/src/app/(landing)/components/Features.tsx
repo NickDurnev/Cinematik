@@ -1,9 +1,9 @@
 "use client";
 
+import type { SvgIconComponent } from "@mui/icons-material";
 import CollectionsBookmarkIcon from "@mui/icons-material/CollectionsBookmark";
 import DevicesIcon from "@mui/icons-material/Devices";
 import FavoriteIcon from "@mui/icons-material/Favorite";
-import type { SvgIconComponent } from "@mui/icons-material";
 
 import { Reveal } from "./Reveal";
 

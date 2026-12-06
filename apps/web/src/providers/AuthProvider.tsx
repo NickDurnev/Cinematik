@@ -1,12 +1,12 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
 import React, { createContext, useEffect, useMemo, useState } from "react";
 
 import { UserStore, useUserStore } from "@/hooks/stores";
 import { getUserProfile } from "@/services/user/service";
-import { usePathname, useRouter } from "next/navigation";
 
 export const OAuthDataContext = createContext({
   oAuthData: {} as Session,

@@ -1,11 +1,11 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
+  ArrayMinSize,
   IsArray,
   IsInt,
   IsOptional,
-  Min,
   Max,
-  ArrayMinSize,
+  Min,
 } from "class-validator";
 
 export class ProposeFiltersDto {

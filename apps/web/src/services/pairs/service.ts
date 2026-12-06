@@ -1,22 +1,22 @@
 import { apiClient } from "@/libs/axios";
 import type {
   APIResponse,
-  SendPairRequestDto,
-  RespondPairRequestDto,
+  Content,
   CreateSessionDto,
-  ProposeFiltersDto,
-  RecordSwipeDto,
   GetMatchesDto,
+  Pair,
+  PairMatch,
   PairRequest,
   PairRequestWithRequester,
-  Pair,
-  PairWithOtherUser,
   PairSession,
+  PairWithOtherUser,
+  ProposeFiltersDto,
+  RecordSwipeDto,
+  RespondPairRequestDto,
+  SendPairRequestDto,
   SessionFilter,
   SessionWithFilters,
-  Content,
   SwipeResponse,
-  PairMatch,
 } from "@/types/pairs";
 
 class PairsService {

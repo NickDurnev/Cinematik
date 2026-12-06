@@ -1,4 +1,5 @@
 import { pgTable, text, uuid, varchar } from "drizzle-orm/pg-core";
+
 import { users } from "@/auth/schema";
 import { timestamps } from "@/utils/columns";
 

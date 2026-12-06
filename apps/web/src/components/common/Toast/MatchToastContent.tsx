@@ -1,8 +1,8 @@
 "use client";
 
+import Close from "@mui/icons-material/Close";
 import { Box, IconButton, Typography } from "@mui/material";
 import type { ToastContentProps } from "react-toastify";
-import Close from "@mui/icons-material/Close";
 
 export interface MatchToastData {
   title: string;

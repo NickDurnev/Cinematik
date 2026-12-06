@@ -15,7 +15,10 @@
       "!**/coverage/**",
       "!local/**",
       "!.superpowers/**",
-      "!apps/generated/**"
+      "!apps/generated/**",
+      "!apps/api/generated/**",
+      "!apps/api/drizzle/meta/**",
+      "!apps/web/graphify-out/**"
     ]
   },
   "assist": {

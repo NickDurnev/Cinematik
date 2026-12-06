@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2024",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -18,39 +14,17 @@
     "jsx": "react-jsx",
     "incremental": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@/components/*": [
-        "./src/components/*"
-      ],
-      "@/providers/*": [
-        "./src/providers/*"
-      ],
-      "@/hooks/*": [
-        "./src/hooks/*"
-      ],
-      "@/services/*": [
-        "./src/services/*"
-      ],
-      "@/middlewares/*": [
-        "./src/middlewares/*"
-      ],
-      "@/types/*": [
-        "./src/types/*"
-      ],
-      "@/db/*": [
-        "./src/db/*"
-      ],
-      "@/utils/*": [
-        "./src/utils/*"
-      ],
-      "@/public/*": [
-        "./public/*"
-      ],
-      "react": [
-        "./node_modules/@types/react"
-      ]
+      "@/*": ["./src/*"],
+      "@/components/*": ["./src/components/*"],
+      "@/providers/*": ["./src/providers/*"],
+      "@/hooks/*": ["./src/hooks/*"],
+      "@/services/*": ["./src/services/*"],
+      "@/middlewares/*": ["./src/middlewares/*"],
+      "@/types/*": ["./src/types/*"],
+      "@/db/*": ["./src/db/*"],
+      "@/utils/*": ["./src/utils/*"],
+      "@/public/*": ["./public/*"],
+      "react": ["./node_modules/@types/react"]
     },
     "plugins": [
       {
@@ -66,7 +40,5 @@
     ".next/dev/types/**/*.ts",
     "src/types/**/*.d.ts"
   ],
-  "exclude": [
-    "node_modules"
-  ]
+  "exclude": ["node_modules"]
 }

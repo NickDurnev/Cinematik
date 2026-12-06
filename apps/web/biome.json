@@ -3,20 +3,16 @@
   "root": false,
   "extends": "//",
   "files": {
-    "includes": [
-      "**",
-      "!**/.next/**"
-    ]
+    "includes": ["**", "!**/.next/**", "!**/graphify-out/**"]
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   },
   "overrides": [
     {
-      "includes": [
-        "**/*.js",
-        "**/*.mjs",
-        "**/*.jsx",
-        "**/*.ts",
-        "**/*.tsx"
-      ]
+      "includes": ["**/*.js", "**/*.mjs", "**/*.jsx", "**/*.ts", "**/*.tsx"]
     }
   ]
 }

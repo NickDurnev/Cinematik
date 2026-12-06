@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsEnum, IsOptional, IsBoolean } from "class-validator";
 import { Transform } from "class-transformer";
+import { IsBoolean, IsEnum, IsOptional } from "class-validator";
 
 import { MediaType } from "./media-type.enum";
 

@@ -1,32 +1,32 @@
 import {
   BadRequestException,
-  NotFoundException,
   ForbiddenException,
+  NotFoundException,
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 
 import { User } from "@/auth/schema";
 import { TMDBService } from "@/common/services/tmdb.service";
 
-import { PairsService } from "./pairs.service";
-import { PairsRepository } from "./pairs.repository";
-import { PairsGateway } from "./pairs.gateway";
 import {
-  SendPairRequestDto,
-  PairRequestAction,
   CreateSessionDto,
+  MediaType,
+  PairRequestAction,
   ProposeFiltersDto,
   RecordSwipeDto,
+  SendPairRequestDto,
   SwipeDirection,
-  MediaType,
 } from "./dto";
+import { PairsGateway } from "./pairs.gateway";
+import { PairsRepository } from "./pairs.repository";
+import { PairsService } from "./pairs.service";
 import {
-  PairRequest,
   Pair,
+  PairMatch,
+  PairRequest,
   PairSession,
   SessionFilter,
   Swipe,
-  PairMatch,
 } from "./schema";
 
 // Mock data

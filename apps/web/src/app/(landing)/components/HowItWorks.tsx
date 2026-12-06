@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useInView } from "react-intersection-observer";
 
-import { Reveal } from "./Reveal";
 import { PhoneMock } from "./PhoneMock";
+import { Reveal } from "./Reveal";
 
 const STEPS = [
   {
