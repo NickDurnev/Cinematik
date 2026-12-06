@@ -1,13 +1,14 @@
 # Pull request conventions
 
 - The base branch is `dev`. Branch from `origin/dev` as `type/short-name` (for example `feat/pair-history`).
+- After you change the base branch of a PR, close and reopen the PR so CI runs against the new base. A base change alone does not start a new run.
 - One PR per change set; API and web changes for one feature go in the same PR.
-- Run `make ci` and get it green before you open the PR.
+- Run `make ci` and get it green before you open the PR. For a change under `apps/web`, also run `make doctor`.
 - Write the title as a Conventional Commit header (`commit-conventions` rule).
 - Write the title and body as the developer. Keep them short and reviewer-oriented; follow the style of recent PRs.
-- The repository has no PR template yet. The body contains:
+- The repository has a PR template (`.github/pull_request_template.md`). The body contains:
   - **What and why**: the change and the problem it solves.
-  - **How it was verified**: `make ci`, the tests you added, and the `run-local` result (what you did as Alice and Bob, what you saw). If you could not verify in the app, say so.
+  - **How it was verified**: `make ci` (and `make doctor` for web changes), the tests you added, and the `run-local` result (what you did as Alice and Bob, what you saw). If you could not verify in the app, say so.
   - **Contract changes**: REST routes, socket events or tables that changed, and the docs you updated.
   - **Deferred findings**: review findings you did not fix, and the GitHub issues you opened for faults outside the scope.
 - Link related issues. Do not paste env values, tokens or logs that contain them.

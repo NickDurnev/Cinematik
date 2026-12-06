@@ -26,17 +26,19 @@ app structure.
 - Node.js 22.14.0 (`nvm use` reads `.nvmrc`)
 - npm (workspaces; one `package-lock.json` at the root)
 - Docker, for the local and test Postgres
+- `jq`, for `make ci`
 
 ## Commands
 
-Run `make help` for every target. The three everyday commands, from the
+Run `make help` for every target. The everyday commands, from the
 repository root:
 
 | Command | What it does |
 |---------|--------------|
 | `make setup` | Install dependencies, create the local env files, start Postgres, migrate, seed two users |
 | `make dev` | Start Postgres, the API on port 8080 and the web app on port 3000 |
-| `make ci` | Socket contract check, typecheck, build and API unit tests (run before a PR) |
+| `make ci` | Lint, script tests, typecheck, build and API unit tests, the same checks as CI (run before a PR) |
+| `make doctor` | react-doctor on the changed web files against `origin/dev` (run for web changes) |
 
 The API runs only against the local Docker database (stage `local`). Details,
 seeded users and local limits are in [docs/local-dev.md](docs/local-dev.md).

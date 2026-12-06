@@ -39,9 +39,13 @@ Run `make help` to list them.
 | `make dev` | Postgres, API and web together (does not migrate) |
 | `make openapi` | Regenerate `docs/openapi.json` from the running API |
 | `make test-integration` | API integration tests on the test database, after the `DB_HOST` guard |
-| `make ci` | Socket contract check, typecheck, build, API unit tests. Required before a PR |
+| `make ci` | Lint (`biome ci`), script tests, typecheck, build, API unit tests. The same checks as CI. Required before a PR |
+| `make doctor` | react-doctor on the web files changed against `origin/dev` (fetches it first). Run it for web changes |
+| `make doctor-score` | react-doctor score of the whole web app. Informational |
 | `make browsers` / `make browsers-down` | Start / close the two Chrome windows (debug ports 9225, 9226) for `run-local` |
 | `make browsers-reset` | Close the windows and delete both `run-local` profiles |
+
+CI (`.github/workflows/ci.yml`) runs the same checks as `make ci`. `checks` is the single status that summarises the CI run. Details: [docs/local-dev.md](docs/local-dev.md#tests-and-checks).
 
 Seeded users: `alice@example.com` and `bob@example.com`; the password is in `docs/local-dev.md`.
 

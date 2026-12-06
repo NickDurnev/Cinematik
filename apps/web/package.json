@@ -13,7 +13,12 @@
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "lint": "biome lint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "doctor": "node ../../scripts/doctor.mjs",
+    "doctor:score": "REACT_DOCTOR_NO_TELEMETRY=1 npx -y react-doctor@0.9.18 . --scope full --blocking none --score"
+  },
+  "config": {
+    "doctorMinScore": 85
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",

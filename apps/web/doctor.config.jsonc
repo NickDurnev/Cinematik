@@ -1,0 +1,47 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "scope": "changed",
+  "base": "origin/dev",
+  "blocking": "error",
+  "supplyChain": { "enabled": false },
+  "respectInlineDisables": false,
+  "ignore": {
+    "rules": [
+      // Biome a11y rules (useAltText, useAnchorContent, useValidAnchor, useAriaActivedescendantWithTabindex, useValidAriaProps, useValidAriaValues, useValidAriaRole, noAriaUnsupportedElements, useAriaPropsForRole) own these
+      "react-doctor/alt-text",
+      "react-doctor/anchor-has-content",
+      "react-doctor/anchor-is-valid",
+      "react-doctor/aria-activedescendant-has-tabindex",
+      "react-doctor/aria-props",
+      "react-doctor/aria-proptypes",
+      "react-doctor/aria-role",
+      "react-doctor/aria-unsupported-elements",
+      "react-doctor/role-has-required-aria-props",
+      // Biome useKeyWithClickEvents and useKeyWithMouseEvents own these
+      "react-doctor/click-events-have-key-events",
+      "react-doctor/mouse-events-have-key-events",
+      // Biome useHeadingContent, useHtmlLang, useIframeTitle, useMediaCaption, noHeaderScope own these
+      "react-doctor/heading-has-content",
+      "react-doctor/html-has-lang",
+      "react-doctor/iframe-has-title",
+      "react-doctor/media-has-caption",
+      "react-doctor/scope",
+      // Biome noRedundantAlt, noRedundantRoles, noAccessKey, noAutofocus, noDistractingElements, noPositiveTabindex, noNoninteractiveTabindex own these
+      "react-doctor/img-redundant-alt",
+      "react-doctor/no-redundant-roles",
+      "react-doctor/no-access-key",
+      "react-doctor/no-autofocus",
+      "react-doctor/no-distracting-elements",
+      "react-doctor/tabindex-no-positive",
+      "react-doctor/no-noninteractive-tabindex",
+      // Biome noInteractiveElementToNoninteractiveRole and noNoninteractiveElementToInteractiveRole own these
+      "react-doctor/no-interactive-element-to-noninteractive-role",
+      "react-doctor/no-noninteractive-element-to-interactive-role",
+      // Biome useJsxKeyInIterable, noDangerouslySetInnerHtmlWithChildren, noBlankTarget and noGlobalEval own these
+      "react-doctor/jsx-key",
+      "react-doctor/no-danger-with-children",
+      "react-doctor/jsx-no-target-blank",
+      "react-doctor/no-eval"
+    ]
+  }
+}

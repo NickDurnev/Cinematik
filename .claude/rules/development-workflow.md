@@ -10,7 +10,7 @@ How to take any change in Cinematik from request to PR. The skills named here (`
   - New feature, new route, new socket event, new table, or a change across both apps: superpowers flow, `brainstorming` → `writing-plans` → `subagent-driven-development`. Specs and plans go in `local/specs/` and `local/plans/` (gitignored). Never commit them.
 - **Pick the skill.** New API module: `add-api-module`. New web component: `add-web-component`. Socket event: `socket-event`. Table or column: `db-migration`.
 - **Decide deliberately.** When more than one approach works, state the options and pick one before you write code.
-- **Do not overengineer.** Search for an existing helper, hook or component before you add one. Match the surrounding code. Change only what the task needs: no drive-by reformatting or renaming (the lint clean-up is planned separately).
+- **Do not overengineer.** Search for an existing helper, hook or component before you add one. Match the surrounding code. Change only what the task needs: no drive-by reformatting or renaming.
 - **Faults.** Use `superpowers:systematic-debugging`. Find the root cause before you change code; read [docs/known-traps.md](../../docs/known-traps.md) first. If your fix for a small fault grows past about 20 lines, you have probably not found the cause yet.
 
 ## Environment
@@ -33,8 +33,8 @@ How to take any change in Cinematik from request to PR. The skills named here (`
 
 Never skip a step. Never commit with a failing check.
 
-1. **Checks.** `make ci` must pass: socket contract check, typecheck, build, API unit tests. While you work, run the narrower commands in [docs/local-dev.md › Tests and checks](../../docs/local-dev.md#tests-and-checks).
-2. **Lint.** Lint is not in `make ci` yet. Run `npx biome check --write <changed files>` on the files you changed only. Never run `--write` on files you did not change.
+1. **Checks.** `make ci` must pass: lint (`npx biome ci .`), the script tests, typecheck, build, API unit tests. While you work, run the narrower commands in [docs/local-dev.md › Tests and checks](../../docs/local-dev.md#tests-and-checks).
+2. **Lint.** Lint is part of `make ci`. To fix a finding, run `npx biome check --write <changed files>` on the files you changed only. Never run `--write` on files you did not change. For a change under `apps/web`, also run `make doctor` and fix new react-doctor errors before the PR.
 3. **Generated files.** Restore `apps/api/generated/i18n.generated.ts` (`git checkout apps/api/generated/i18n.generated.ts`) if running the API rewrote it.
 4. **Verify in the app.** For any user-visible, REST or socket change, run the `run-local` skill: `make dev`, two browser windows, Alice and Bob. State what you did and what you saw. If you could not verify, say so in the PR.
 5. **Docs.** Run `sync-docs`: update `docs/` for anything the change made untrue. After a REST change, run `make openapi`. Docs describe how the product works now; they never list bugs or link issues.
@@ -50,6 +50,7 @@ Never skip a step. Never commit with a failing check.
 ## Commit and PR
 
 - Commits: `commit-conventions` rule. PRs: `pr-conventions` rule.
+- CI runs the same checks as `make ci`. Never ask for a merge with a red `checks`: read the log of the failing job and fix the cause. Never weaken a check to get green.
 - One PR to `dev`. The agent never merges, never pushes to `dev` or `main`, never force-pushes a PR branch.
 - To review someone else's PR, use `pr-review`.
 

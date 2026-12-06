@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup db db-down db-migrate db-seed db-reset api web dev openapi ci \
-	test-integration browsers browsers-down browsers-reset
+	test-integration browsers browsers-down browsers-reset doctor doctor-score
 
 # The guard always checks the env file the API reads. GUARD_TEST_ENV_FILE is only for testing
 # the guard: it names one more file to check, in addition to the real one, never instead of it.
@@ -62,12 +62,24 @@ test-integration: ## Run the API integration tests against the test database (po
 	@$(TEST_GUARD)
 	npm run test:integration -w cinematik-api
 
-# The same checks as CI: socket contract, types, build, unit tests.
-ci: ## Run the socket contract check, typecheck, build and tests (required before a PR)
+# The same checks as CI: lint, script tests, types, build, unit tests.
+ci: ## Run lint, script tests, typecheck, build and unit tests (required before a PR)
+	npx biome ci .
 	scripts/check-socket-contract.sh
+	scripts/test-assert-local-db.sh
+	scripts/test-ci-changed-paths.sh
+	scripts/test-ci-gate.sh
+	node --test scripts/test-doctor-gates.mjs
 	npm run typecheck
 	npm run build
 	npm test
+
+doctor: ## Run react-doctor on the web files changed against origin/dev (the CI gate)
+	git fetch origin dev
+	npm run doctor -w cinematik-web
+
+doctor-score: ## Show the react-doctor score of the whole web app (no gate)
+	npm run doctor:score -w cinematik-web
 
 # Two normal Chrome windows for the run-local skill, one profile per user:
 # user1 (Alice) on debug port 9225, user2 (Bob) on 9226. Profiles are in local/ (gitignored).
