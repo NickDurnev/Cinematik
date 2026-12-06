@@ -4,6 +4,8 @@
 #   web=true|false
 #   shared=true|false
 # Callers must pass unquoted names (git -c core.quotePath=false diff --no-renames --name-only).
+# Git still quotes a name with a double quote, backslash, tab or newline; a line that starts
+# with a double quote sets every group to true.
 # Used by the `changes` job in .github/workflows/ci.yml. Tested by test-ci-changed-paths.sh.
 set -euo pipefail
 
@@ -13,6 +15,7 @@ shared=false
 
 while IFS= read -r path || [ -n "$path" ]; do
   case "$path" in
+    \"*) api=true web=true shared=true ;;
     apps/api/*) api=true ;;
     apps/web/*) web=true ;;
     package.json | package-lock.json | biome.json | .nvmrc | Makefile) shared=true ;;
