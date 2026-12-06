@@ -19,7 +19,7 @@ while IFS= read -r path || [ -n "$path" ]; do
     apps/api/*) api=true ;;
     apps/web/*) web=true ;;
     package.json | package-lock.json | biome.json | .nvmrc | Makefile) shared=true ;;
-    .github/workflows/* | scripts/*) shared=true ;;
+    .github/workflows/* | scripts/* | packages/*) shared=true ;;
   esac
 done
 

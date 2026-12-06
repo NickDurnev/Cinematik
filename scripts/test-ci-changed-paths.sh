@@ -24,6 +24,8 @@ check "claude rules only" "api=false web=false shared=false" $'.claude/rules/x.m
 check "lockfile is shared" "api=false web=false shared=true" $'package-lock.json\n'
 check "workflow is shared" "api=false web=false shared=true" $'.github/workflows/ci.yml\n'
 check "scripts are shared" "api=false web=false shared=true" $'scripts/foo.sh\n'
+check "packages are shared" "api=false web=false shared=true" $'packages/contract/x.ts\n'
+check "packages as a file name is none" "api=false web=false shared=false" $'packages\n'
 check "api and web" "api=true web=true shared=false" $'apps/api/a.ts\napps/web/b.ts\n'
 check "empty input" "api=false web=false shared=false" ''
 check "path with spaces" "api=true web=false shared=false" $'apps/api/my file.ts\n'

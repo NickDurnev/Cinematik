@@ -112,7 +112,7 @@ The pre-commit hook runs `biome check --write` on staged JS and TS files; the co
 
 ### What CI runs
 
-The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/` and `scripts/`.
+The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/`, `scripts/` and `packages/`.
 
 | Job | When it runs | What it runs |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` a
 
 ### react-doctor
 
-react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. react-doctor is a dev dependency of `apps/web`; its version is in `apps/web/package.json`. `make doctor` and `make doctor-score` run the installed copy (`npx --no-install react-doctor`). If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
+react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. react-doctor is a dev dependency of `apps/web`; its version is in `apps/web/package.json`. `make doctor` and `make doctor-score` run the installed copy (`npx --no-install react-doctor`), and the CI `react-doctor` job uses the same installed version. If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
 
 ## Stopping
 
