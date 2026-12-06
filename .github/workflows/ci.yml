@@ -127,6 +127,8 @@ jobs:
       - run: ./scripts/test-ci-changed-paths.sh
       - run: ./scripts/test-ci-gate.sh
       - run: node --test scripts/test-doctor-gates.mjs
+      - run: ./scripts/test-check-single-copy.sh
+      - run: ./scripts/check-single-copy.sh
 
   react-doctor:
     needs: changes
