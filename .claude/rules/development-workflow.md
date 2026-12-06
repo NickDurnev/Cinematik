@@ -19,11 +19,12 @@ How to take any change in Cinematik from request to PR. The skills named here (`
 - **Stages `local` and `test` only.** Never pass `STAGE=dev` or `STAGE=prod`, never run the API scripts `start` or `start:prod`, never bypass `scripts/assert-local-db.sh`.
 - **Never print env files** other than `*.example`. Do not `cat`, `grep` or echo `apps/api/.env.stage.*` or `apps/web/.env*` (the `*.example` templates are the exception: you may read them); copy a value with a tool that does not show it.
 - **Dependencies.** Install with `npm ci`. Add a package only when the task needs it:
-  - `npm install <pkg> -w cinematik-api` or `-w cinematik-web` (`-D` for a dev dependency). Never edit `package.json` by hand. Say why in the PR.
+  - `npm install <pkg> -w cinematik-api` or `-w cinematik-web` (`-D` for a dev dependency). Say why in the PR. A repo-wide dev tool goes to the root with `npm install -D <pkg>` (no `-w`). A new workspace lives under `apps/*` or `packages/*` (the root `workspaces` globs) and gets its packages with `-w <its name>`.
+  - Never edit the dependency fields (`dependencies`, `devDependencies`, `overrides`) by hand; scripts and config in `package.json` are edited normally. The one exception is a root `overrides` entry: write it by hand only to make a package that must exist once resolve to one copy, give the reason in the PR, then run `npm install`.
   - Commit `package.json` and `package-lock.json` together, in a `build(deps)` commit separate from the feature.
   - Never use `--force` or `--legacy-peer-deps`. If npm reports a peer conflict, stop and ask.
   - `make ci` runs the single-copy check (`scripts/check-single-copy.sh`). Fix a failure; never bypass it.
-  - Version updates come from Dependabot. Do not run `npm update` as a side effect of a task. A package that is `0.x` or listed as held in `.github/dependabot.yml` is not updated as part of a task. No new major without the maintainer's decision.
+  - Version updates come from Dependabot. Do not run `npm update` as a side effect of a task. What `.github/dependabot.yml` holds is not updated as part of a task: the listed majors, the minors of the listed `0.x` packages, all updates of `@biomejs/biome`, `react-doctor`, `socket.io`, `socket.io-client` and `dotenv`, and the `millionco/react-doctor` action. No new major without the maintainer's decision.
 - Run API commands from `apps/api`, through `npm run <script> -w cinematik-api`, or through `make`: the env file path is relative to `apps/api`.
 - In a sandboxed shell, `next build`, the dev servers and Chrome need the sandbox disabled.
 
@@ -63,7 +64,7 @@ Never skip a step. Never commit with a failing check.
 
 - Use stage `dev` or `prod`, or point any command at a database that is not local.
 - Print or commit env files or secrets.
-- Add a dependency the task does not need, update a dependency as a side effect of a task, or edit `package.json` by hand.
+- Add a dependency the task does not need, update a dependency as a side effect of a task, or edit the dependency fields of a `package.json` by hand (a root `overrides` entry is the one exception, see Environment).
 - Commit `local/`, `.superpowers/`, specs or plans.
 - Describe a fault in `docs/`, or a security weakness anywhere public.
 - Merge a PR.

@@ -105,7 +105,11 @@ npm install <package> -w cinematik-web   # or -w cinematik-api; add -D for a dev
 make ci                                  # includes the single-copy check
 ```
 
-Commit `package.json` and `package-lock.json` together in a `build(deps)` commit. Never edit `package.json` by hand, and never use `--force` or `--legacy-peer-deps`. Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and patch updates in one group per dependency type, and GitHub Actions updates in one group. The packages it holds (new majors, minors of `0.x` packages, Biome, react-doctor, `socket.io`, `socket.io-client`, `dotenv`) move only by the maintainer's decision.
+A repo-wide dev tool goes to the root with `npm install -D <package>` (no `-w`). A new workspace lives under `apps/*` or `packages/*` (the root `workspaces` globs) and gets its packages with `-w <its name>`.
+
+Commit `package.json` and `package-lock.json` together in a `build(deps)` commit. The dependency fields (`dependencies`, `devDependencies`, `overrides`) are never edited by hand; scripts and config in `package.json` are. The one exception is a root `overrides` entry, written by hand only to make a package that must exist once resolve to one copy, with the reason in the PR, followed by `npm install`. Never use `--force` or `--legacy-peer-deps`.
+
+Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and patch updates in one group per dependency type, and GitHub Actions updates in one group. It holds the listed majors, the minors of the listed `0.x` packages, all updates of `@biomejs/biome`, `react-doctor`, `socket.io`, `socket.io-client` and `dotenv`, and the `millionco/react-doctor` action. These move only by the maintainer's decision.
 
 ## Tests and checks
 

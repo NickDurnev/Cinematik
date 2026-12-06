@@ -27,9 +27,9 @@ Conventions are in the `web/structure`, `web/components`, `web/data`, `web/forms
 
 - The component renders in both themes (light and dark) and both locales (`en`, `ua`) without hard-coded text or colours.
 - Typecheck and Biome pass on the changed files; `make ci` passes before the PR.
-- `run-local`: open the page that uses the component as Alice and record what you saw. `apps/web` has no test runner; do not add one.
+- `run-local`: open the page that uses the component as Alice and record what you saw. `apps/web` has no test runner yet.
 
 ## Never
 
-- Add a package, an Emotion `styled()` component, CSS modules or SCSS.
+- Add a package the component does not need, an Emotion `styled()` component, CSS modules or SCSS.
 - Use the Tailwind `dark:` variant (see the `web/components` rule).
