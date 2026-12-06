@@ -70,6 +70,8 @@ ci: ## Run lint, script tests, typecheck, build and unit tests (required before 
 	scripts/test-ci-changed-paths.sh
 	scripts/test-ci-gate.sh
 	node --test scripts/test-doctor-gates.mjs
+	scripts/test-check-single-copy.sh
+	scripts/check-single-copy.sh
 	npm run typecheck
 	npm run build
 	npm test
