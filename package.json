@@ -26,10 +26,6 @@
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0"
   },
-  "overrides": {
-    "motion-dom": "12.23.23",
-    "motion-utils": "12.23.6"
-  },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
       "biome check --write --no-errors-on-unmatched"
