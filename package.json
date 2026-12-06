@@ -28,7 +28,9 @@
   },
   "overrides": {
     "motion-dom": "12.23.23",
-    "motion-utils": "12.23.6"
+    "motion-utils": "12.23.6",
+    "next-intl-swc-plugin-extractor": "4.5.8",
+    "use-intl": "4.5.8"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
