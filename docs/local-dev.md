@@ -96,6 +96,17 @@ To use both at the same time (pair mode), sign them in from two browser profiles
 - **TMDB.** Catalogue pages in the web app need `NEXT_PUBLIC_IMDB_API_KEY`. The pair mode needs `TMDB_API_KEY` in the API env file; without it `GET /pairs/sessions/:sessionId/next` returns `null` and the swipe screen shows "no more content".
 - **Google sign-in.** It needs Google OAuth values in the web env; `apps/web/.env.local.example` has none.
 
+## Dependencies
+
+`make setup` installs with `npm ci` from the root `package-lock.json`. To add a package:
+
+```bash
+npm install <package> -w cinematik-web   # or -w cinematik-api; add -D for a dev dependency
+make ci                                  # includes the single-copy check
+```
+
+Commit `package.json` and `package-lock.json` together in a `build(deps)` commit. Never edit `package.json` by hand, and never use `--force` or `--legacy-peer-deps`. Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and patch updates in one group per dependency type, and GitHub Actions updates in one group. The packages it holds (new majors, minors of `0.x` packages, Biome, react-doctor, `socket.io`, `socket.io-client`, `dotenv`) move only by the maintainer's decision.
+
 ## Tests and checks
 
 | Command | What it runs |

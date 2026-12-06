@@ -18,7 +18,12 @@ How to take any change in Cinematik from request to PR. The skills named here (`
 - Node 22.14.0 (`.nvmrc`). Set up once with `make setup`; run the stack with `make dev`. Details: [docs/local-dev.md](../../docs/local-dev.md).
 - **Stages `local` and `test` only.** Never pass `STAGE=dev` or `STAGE=prod`, never run the API scripts `start` or `start:prod`, never bypass `scripts/assert-local-db.sh`.
 - **Never print env files** other than `*.example`. Do not `cat`, `grep` or echo `apps/api/.env.stage.*` or `apps/web/.env*` (the `*.example` templates are the exception: you may read them); copy a value with a tool that does not show it.
-- **Dependencies are frozen.** Install with `npm ci` only. No `npm install <pkg>`, `npm update` or `npm dedupe`; `package-lock.json` must not change. If a task seems to need a new package, stop and ask.
+- **Dependencies.** Install with `npm ci`. Add a package only when the task needs it:
+  - `npm install <pkg> -w cinematik-api` or `-w cinematik-web` (`-D` for a dev dependency). Never edit `package.json` by hand. Say why in the PR.
+  - Commit `package.json` and `package-lock.json` together, in a `build(deps)` commit separate from the feature.
+  - Never use `--force` or `--legacy-peer-deps`. If npm reports a peer conflict, stop and ask.
+  - `make ci` runs the single-copy check (`scripts/check-single-copy.sh`). Fix a failure; never bypass it.
+  - Version updates come from Dependabot. Do not run `npm update` as a side effect of a task. A package that is `0.x` or listed as held in `.github/dependabot.yml` is not updated as part of a task. No new major without the maintainer's decision.
 - Run API commands from `apps/api`, through `npm run <script> -w cinematik-api`, or through `make`: the env file path is relative to `apps/api`.
 - In a sandboxed shell, `next build`, the dev servers and Chrome need the sandbox disabled.
 
@@ -58,7 +63,7 @@ Never skip a step. Never commit with a failing check.
 
 - Use stage `dev` or `prod`, or point any command at a database that is not local.
 - Print or commit env files or secrets.
-- Add, remove or update a dependency.
+- Add a dependency the task does not need, update a dependency as a side effect of a task, or edit `package.json` by hand.
 - Commit `local/`, `.superpowers/`, specs or plans.
 - Describe a fault in `docs/`, or a security weakness anywhere public.
 - Merge a PR.

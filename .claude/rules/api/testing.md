@@ -10,7 +10,7 @@ Applies to `apps/api`. Commands are in [docs/local-dev.md › Tests and checks](
 ## What to test
 
 - A change to API behaviour (a route, a service rule, a repository query, a socket notification) adds or updates a unit test in the same PR. Write the failing test first when you fix a fault or add a rule.
-- `apps/web` has no test runner. Do not add one: dependencies are frozen. Verify web changes with `make ci` and the `run-local` skill.
+- `apps/web` has no test runner yet. Verify web changes with `make ci` and the `run-local` skill.
 
 ## Unit tests
 
