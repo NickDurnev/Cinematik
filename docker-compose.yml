@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cinematik-local-db
+    environment:
+      POSTGRES_USER: cinematik
+      POSTGRES_PASSWORD: cinematik_local
+      POSTGRES_DB: cinematik_local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - cinematik_local_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinematik -d cinematik_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  cinematik_local_data:
