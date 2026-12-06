@@ -125,6 +125,14 @@ The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` a
 
 `checks` is the single status that summarises the CI run. Read the log of a failing job to find the cause.
 
+### Branch rules
+
+`dev` and `main` are protected:
+
+- Every change lands through a pull request. Direct pushes, force pushes and branch deletion are refused.
+- A merge needs the `checks` status to be green.
+- A merge needs one approval from a code owner (`.github/CODEOWNERS`); a new push dismisses earlier approvals. Repository admins can merge without the approval.
+
 ### react-doctor
 
 react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. It runs through `npx -y react-doctor@0.9.18`, which downloads the tool when it runs. If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
