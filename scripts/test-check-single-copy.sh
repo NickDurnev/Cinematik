@@ -162,6 +162,25 @@ check "second socket.io nested under the Nest adapter" 1 layout-nested.json \
   "socket.io" "apps/api/node_modules/socket.io" \
   "apps/api/node_modules/@nestjs/platform-socket.io/node_modules/socket.io"
 
+# @nestjs/config pins dotenv exactly; the API must load the copy that @nestjs/config loads.
+config="$P[\"apps/api\"].dependencies[\"@nestjs/config\"] = \"^4.0.0\"
+   | $P[\"apps/api/node_modules/@nestjs/config\"] = {version: \"4.0.3\",
+       dependencies: {dotenv: \"17.4.1\"}}"
+check "one dotenv, shared by the API and @nestjs/config" 0 layout-nested.json "$config"
+check "API and @nestjs/config on different dotenv copies" 1 layout-nested.json \
+  "$config
+   | $P[\"apps/api/node_modules/dotenv\"].version = \"17.4.2\"
+   | $P[\"apps/api/node_modules/@nestjs/config/node_modules/dotenv\"] = {version: \"17.4.1\"}" \
+  "dotenv" "apps/api/node_modules/dotenv (17.4.2)" \
+  "apps/api/node_modules/@nestjs/config/node_modules/dotenv (17.4.1)"
+check "dotenv-expand with its own nested dotenv" 0 layout-hoisted.json \
+  "$P[\"apps/api\"].dependencies[\"@nestjs/config\"] = \"^4.0.0\"
+   | $P[\"node_modules/@nestjs/config\"] = {version: \"4.0.3\",
+       dependencies: {dotenv: \"17.4.1\", \"dotenv-expand\": \"12.0.3\"}}
+   | $P[\"node_modules/dotenv-expand\"] = {version: \"12.0.3\", dependencies: {dotenv: \"^16.4.5\"}}
+   | $P[\"node_modules/dotenv-expand/node_modules/dotenv\"] = {version: \"16.6.1\"}"
+check "API dotenv absent" 1 layout-nested.json "del($P[\"apps/api/node_modules/dotenv\"])" "dotenv"
+
 # Lockfile shapes that the walk must handle.
 check "second react reached only through peerDependencies" 1 layout-nested.json \
   "$P[\"apps/web\"].dependencies.x = \"^1.0.0\"

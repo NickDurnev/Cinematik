@@ -24,6 +24,10 @@
 #   every package that resolves it is @angular-devkit/core or @angular-devkit/schematics, itself
 #   marked `dev` or `devOptional`. These are the Nest CLI code generators: they pin rxjs exactly
 #   and run only in the CLI process, never in the API process.
+# - API scope: exactly one path for dotenv among the paths that the API workspace entry or
+#   @nestjs/config resolve. @nestjs/config pins dotenv exactly and the API reads the same env
+#   files, so both must load one copy. Copies that other packages resolve are not counted
+#   (dotenv-expand brings its own dotenv on an older major).
 # - In the web scope, react and react-dom have the same version.
 # - In the web scope, motion-dom and motion-utils match the ranges in the `dependencies` of
 #   framer-motion: same major and minor as the range minimum, and not lower than the minimum.
@@ -114,6 +118,15 @@ if ! violations="$(jq -r '
             "FAIL \($pkg): \($c | length) copies in the \($scope) scope: \(listing($c))"
           else empty end;
 
+      # The single rule, counting only the copies that the packages named $from resolve.
+      def single_from($scope; $edges; $pkg; $from):
+        [$edges[] | select((.[0] | name) as $n | $from | index($n)) | .[1] | select(name == $pkg)]
+        | unique
+        | if length == 0 then "FAIL \($pkg): absent from the \($scope) scope"
+          elif length > 1 then
+            "FAIL \($pkg): \(length) copies resolved by \($from | join(" or ")): \(listing(.))"
+          else empty end;
+
       def only($edges; $pkg): copies($edges; $pkg) | if length == 1 then .[0] else null end;
 
       def caret($pkg; $range; $path):
@@ -134,6 +147,7 @@ if ! violations="$(jq -r '
           "motion-utils", "@tanstack/react-query", "zustand", "next"]),
         single("API"; $api; ["@nestjs/common", "@nestjs/core", "class-validator",
           "class-transformer", "reflect-metadata", "rxjs", "socket.io"]),
+        single_from("API"; $api; "dotenv"; ["apps/api", "@nestjs/config"]),
 
         (only($web; "react") as $r | only($web; "react-dom") as $d
           | if $r != null and $d != null and ver($r) != ver($d) then
