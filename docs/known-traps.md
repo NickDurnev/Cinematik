@@ -46,6 +46,14 @@ Things in this repo that surprise a developer or an agent. Each entry says what 
 
 **The socket keeps its first token.** `useWebSocket` connects once per tab with the access token it reads at that moment; the server verifies the token in `handleConnection`. Reload the tab after you switch users.
 
+## Checks and CI
+
+**react-doctor compares with `origin/dev`.** `make doctor` runs `git fetch origin dev` first; without a fresh `origin/dev` the changed-files list is wrong.
+
+**The react-doctor score may be unavailable.** The score comes from the react-doctor service. When the service does not answer, the gate prints a warning and passes the score check; the error gate still applies.
+
+**CI skips jobs for unrelated changes.** The `api` and `web` jobs run only when their paths, or a shared path, changed. `checks` counts a skipped job as passed, and it is the only required status.
+
 ## Shell scripts and commits
 
 **zsh modifiers after `$1`.** In zsh, `$1:path` applies the `:a` modifier (absolute path) instead of printing `:path`. Write `"${1}:path"` in zsh scripts and commands.

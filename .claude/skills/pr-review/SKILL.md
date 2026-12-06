@@ -202,7 +202,8 @@ Cleanup (every mode, also after a failure):
 cd - && git worktree remove --force "$wt" && rm -rf "$(dirname "$wt")" && git worktree prune
 ```
 
-- Biome reports findings in files the PR did not change (the lint clean-up is planned separately). Report only findings on lines the PR changed: an error there is an Issue with `file:line` and the rule.
+- Report Biome findings only on lines the PR changed: an error there is an Issue with `file:line` and the rule.
+- CI reports the `checks` status for the PR head. You may rely on `checks` for lint, types, build and tests instead of re-running the suite. If a job is red, read that job's log and quote the cause.
 - A `tsc`, contract-script, build or test failure is an Issue. Say whether it is in a file the PR changed.
 - If a step cannot run, put it under Unverified with the error. Never claim a check passed that you did not run.
 

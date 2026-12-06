@@ -38,3 +38,8 @@ The code mixes MUI components with Tailwind CSS 4 classes. Follow this split:
 
 - The Biome a11y rules in `biome.json` run on every commit (`useAltText`, valid ARIA props and roles, ...). Give images `alt` and icon-only buttons an `aria-label`.
 - Keep interactive targets at least 44×44 px, as `Button` does for icon buttons.
+
+## react-doctor
+
+- react-doctor scans React code for correctness and performance problems. CI runs it on PRs to `dev`. Run `make doctor` for the files you changed; `make doctor-score` shows the score of the whole app.
+- Biome owns the a11y rules that `apps/web/doctor.config.jsonc` lists under `ignore`; react-doctor skips them. An inline disable comment does not silence react-doctor: fix the cause.

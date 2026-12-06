@@ -33,7 +33,9 @@ Run `make help` for the list. From the root `Makefile`:
 | `make dev` | `db`, then `api` and `web` in parallel. It does not migrate: run `make setup` or `make db-migrate` first |
 | `make openapi` | Writes `docs/openapi.json` from the running API ([api-contract.md](api-contract.md)) |
 | `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, then `npm run test:integration -w cinematik-api` (stage `test`, Postgres on port 5432) |
-| `make ci` | `scripts/check-socket-contract.sh`, `npm run typecheck`, `npm run build`, `npm test` (API unit tests). Run it before a PR |
+| `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests). The same checks as CI. Run it before a PR |
+| `make doctor` | Fetches `origin/dev`, then runs react-doctor on the web files changed against it |
+| `make doctor-score` | Shows the react-doctor score of the whole web app. No gate |
 | `make browsers` | Opens two Chrome windows on `/login` with debug ports 9225 (`user1`) and 9226 (`user2`) and profiles in `local/browser-profiles/`; skips a port already in use |
 | `make browsers-down` / `make browsers-reset` | Closes only those two windows / also deletes both profiles |
 
@@ -97,13 +99,34 @@ To use both at the same time (pair mode), sign them in from two browser profiles
 
 | Command | What it runs |
 | --- | --- |
-| `make ci` | Contract check, typecheck, build, API unit tests |
+| `make ci` | Lint, script tests, typecheck, build, API unit tests (what CI runs) |
+| `make doctor` | react-doctor on the web files changed against `origin/dev`: fails on a new error or a PR score below 85 |
 | `npm test` | API unit tests (`*.spec.ts` next to the code, `STAGE=test`) |
 | `npm run db:test:start -w cinematik-api`, then `make test-integration` | API integration tests in `apps/api/test/`; needs `apps/api/.env.stage.test` |
 | `scripts/check-socket-contract.sh` | Socket event names in [socket-contract.md](socket-contract.md) against the code |
 | `npm run lint`, `npm run format` | Biome lint and format check |
 
 The pre-commit hook runs `biome check --write` on staged JS and TS files; the commit-msg hook runs commitlint.
+
+### What CI runs
+
+The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job reads which paths the PR changed. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/` and `scripts/`.
+
+| Job | When it runs | What it runs |
+| --- | --- | --- |
+| `changes` | Always | Sorts the changed paths into `api`, `web` and `shared` |
+| `lint` | Always | `npx biome ci .` |
+| `api` | `api` or `shared` paths changed | API typecheck, API build, `npm test` |
+| `web` | `web` or `shared` paths changed | Web typecheck, web build |
+| `repo` | Always | The script tests listed under `make ci` |
+| `react-doctor` | PRs to `dev` only, `web` or `shared` paths changed | react-doctor on the changed web files, with the score floor |
+| `checks` | Always | Reads the other jobs. `changes`, `lint` and `repo` must pass; `api`, `web` and `react-doctor` may be skipped; any failure fails it |
+
+`checks` is the one status that gates a merge. Read the log of a failing job to find the cause.
+
+### react-doctor
+
+react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. It runs through `npx -y react-doctor@0.9.18`, which downloads the tool when it runs. If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
 
 ## Stopping
 
