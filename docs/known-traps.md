@@ -26,6 +26,8 @@ Things in this repo that surprise a developer or an agent. Each entry says what 
 
 **Translations are read from `dist/i18n`.** The API loads messages from `apps/api/dist/i18n` (`loaderOptions.path`). `nest start` copies `src/i18n/**` there (assets in `apps/api/nest-cli.json`, with watch). A new translation file appears only after the copy.
 
+**Next.js does not write agent files here.** Next's own agent files (`AGENTS.md` from `next dev`, upgrade reminders) are turned off in `apps/web/next.config.ts` (`agentRules: false`, `experimental.agentUpgrade: false`); the agent rules live in `CLAUDE.md` and `.claude/`.
+
 **`docs/openapi.json` is generated.** Do not edit it by hand; run `make openapi` with the API running.
 
 **`apps/api/drizzle/schema.ts` is not the schema.** It is an older introspection output. The schema is in `apps/api/src/*/schema.ts` ([data-model.md](data-model.md#migrations)). Migrations run in the order of `apps/api/drizzle/meta/_journal.json`, not by file name; do not rename or renumber them.
