@@ -126,9 +126,54 @@ jobs:
       - run: ./scripts/test-assert-local-db.sh
       - run: ./scripts/test-ci-changed-paths.sh
       - run: ./scripts/test-ci-gate.sh
+      - run: node --test scripts/test-doctor-gates.mjs
+
+  react-doctor:
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+      (needs.changes.outputs.web == 'true' || needs.changes.outputs.shared == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    env:
+      REACT_DOCTOR_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: React Doctor
+        id: doctor
+        uses: millionco/react-doctor@v2
+        with:
+          directory: apps/web
+          version: 0.9.18
+          node-version: 22.14.0
+          blocking: error
+          scope: changed
+          comment: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+          review-comments: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+          commit-status: false
+      - name: PR score floor
+        if: ${{ !cancelled() && steps.doctor.outcome != 'skipped' }}
+        env:
+          DOCTOR_SCORE: ${{ steps.doctor.outputs.score }}
+          DOCTOR_ERRORS: ${{ steps.doctor.outputs.error-count }}
+          DOCTOR_OUTCOME: ${{ steps.doctor.outcome }}
+        run: >-
+          node scripts/doctor.mjs --check-score "$DOCTOR_SCORE"
+          --errors "$DOCTOR_ERRORS" --scan-outcome "$DOCTOR_OUTCOME"
 
   checks:
-    needs: [changes, lint, api, web, repo]
+    needs: [changes, lint, api, web, repo, react-doctor]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

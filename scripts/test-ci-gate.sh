@@ -38,6 +38,9 @@ check "web cancelled" 1 "$(json changes=success lint=success api=success web=can
 check "api failure" 1 "$(json changes=success lint=success api=failure web=success repo=success)" "${req[@]}"
 check "repo failure" 1 "$(json changes=success lint=success api=success web=success repo=failure)" "${req[@]}"
 check "required job missing" 1 "$(json changes=success lint=success api=success web=success)" "${req[@]}"
+check "react-doctor skipped" 0 "$(json changes=success lint=success api=success web=success repo=success react-doctor=skipped)" "${req[@]}"
+check "react-doctor success" 0 "$(json changes=success lint=success api=skipped web=success repo=success react-doctor=success)" "${req[@]}"
+check "react-doctor failure" 1 "$(json changes=success lint=success api=success web=success repo=success react-doctor=failure)" "${req[@]}"
 check "malformed JSON" 1 'not json' "${req[@]}"
 check "empty input" 1 '' "${req[@]}"
 
