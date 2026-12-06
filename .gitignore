@@ -1,0 +1,17 @@
+node_modules/
+local/
+.env
+.env.*
+!.env.example
+dist/
+build/
+coverage/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.vercel
+.playwright-mcp/
+.superpowers/
+*.log
