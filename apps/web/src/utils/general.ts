@@ -12,10 +12,7 @@ export const stringAvatar = (name: string): { children: string } => {
   };
 };
 
-export const deepEqual = (
-  obj1: Record<string, any>,
-  obj2: Record<string, any>,
-) => {
+export const deepEqual = (obj1: unknown, obj2: unknown): boolean => {
   if (obj1 === obj2) {
     return true;
   } // Handles primitives and same object reference
@@ -37,7 +34,13 @@ export const deepEqual = (
   }
 
   for (const key of keys1) {
-    if (!keys2.includes(key) || !deepEqual(obj1[key], obj2[key])) {
+    if (
+      !keys2.includes(key) ||
+      !deepEqual(
+        (obj1 as Record<string, unknown>)[key],
+        (obj2 as Record<string, unknown>)[key],
+      )
+    ) {
       return false;
     }
   }
