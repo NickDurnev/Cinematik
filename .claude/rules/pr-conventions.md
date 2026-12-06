@@ -1,6 +1,7 @@
 # Pull request conventions
 
 - The base branch is `dev`. Branch from `origin/dev` as `type/short-name` (for example `feat/pair-history`).
+- After you change the base branch of a PR, close and reopen the PR so CI runs against the new base. A base change alone does not start a new run.
 - One PR per change set; API and web changes for one feature go in the same PR.
 - Run `make ci` and get it green before you open the PR. For a change under `apps/web`, also run `make doctor`.
 - Write the title as a Conventional Commit header (`commit-conventions` rule).

@@ -26,6 +26,7 @@ app structure.
 - Node.js 22.14.0 (`nvm use` reads `.nvmrc`)
 - npm (workspaces; one `package-lock.json` at the root)
 - Docker, for the local and test Postgres
+- `jq`, for `make ci`
 
 ## Commands
 

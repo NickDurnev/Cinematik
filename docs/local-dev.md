@@ -6,6 +6,7 @@ Everything runs on your machine: Postgres in Docker, the API and the web app as 
 
 - Node.js 22.14.0 (`nvm use` reads `.nvmrc`) and npm.
 - Docker with Compose.
+- `jq`, for `make ci`.
 
 ## First run
 

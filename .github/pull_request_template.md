@@ -4,7 +4,7 @@
 
 ## How it was verified
 
-<!-- `make ci`, the tests you added, and what you did in the app (as Alice and Bob). Say so if you could not verify in the app. -->
+<!-- `make ci` (and `make doctor` for web changes), the tests you added, and what you did in the app (as Alice and Bob). Say so if you could not verify in the app. -->
 
 ## Contract changes
 
