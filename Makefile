@@ -62,9 +62,14 @@ test-integration: ## Run the API integration tests against the test database (po
 	@$(TEST_GUARD)
 	npm run test:integration -w cinematik-api
 
-# The same checks as CI: socket contract, types, build, unit tests.
-ci: ## Run the socket contract check, typecheck, build and tests (required before a PR)
+# The same checks as CI: lint, script tests, types, build, unit tests.
+ci: ## Run lint, script tests, typecheck, build and unit tests (required before a PR)
+	npx biome ci .
 	scripts/check-socket-contract.sh
+	scripts/test-assert-local-db.sh
+	scripts/test-ci-changed-paths.sh
+	scripts/test-ci-gate.sh
+	node --test scripts/test-doctor-gates.mjs
 	npm run typecheck
 	npm run build
 	npm test
