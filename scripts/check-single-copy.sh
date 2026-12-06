@@ -3,7 +3,8 @@
 # Usage: scripts/check-single-copy.sh [lockfile]   (default: package-lock.json)
 # Reads the `packages` map of the lockfile with jq; no install is needed.
 # Exits 0 when every rule passes, 1 on a violation (one line per violation, naming the package and
-# every path), 2 when the lockfile is missing, unreadable or malformed.
+# every path), 2 when jq is not installed, or the lockfile is missing, unreadable, malformed or not
+# lockfileVersion 2 or 3.
 # Tested by test-check-single-copy.sh.
 #
 # Rules:
@@ -17,10 +18,16 @@
 #   @emotion/cache, @mui/material, @mui/system, framer-motion, motion-dom, motion-utils,
 #   @tanstack/react-query, zustand, next.
 # - API scope: exactly one path each for @nestjs/common, @nestjs/core, class-validator,
-#   class-transformer, reflect-metadata, rxjs.
-#   Exception: a copy of rxjs is not counted when its entry is marked `dev` and every package that
-#   resolves it is @angular-devkit/core or @angular-devkit/schematics. These are the Nest CLI code
-#   generators: they pin rxjs exactly and run only in the CLI process, never in the API process.
+#   class-transformer, reflect-metadata, rxjs, socket.io. (@nestjs/platform-socket.io pins
+#   socket.io exactly, so a refresh can install a second copy.)
+#   Exception: a copy of rxjs is not counted when its entry is marked `dev` or `devOptional` and
+#   every package that resolves it is @angular-devkit/core or @angular-devkit/schematics, itself
+#   marked `dev` or `devOptional`. These are the Nest CLI code generators: they pin rxjs exactly
+#   and run only in the CLI process, never in the API process.
+# - API scope: exactly one path for dotenv among the paths that the API workspace entry or
+#   @nestjs/config resolve. @nestjs/config pins dotenv exactly and the API reads the same env
+#   files, so both must load one copy. Copies that other packages resolve are not counted
+#   (dotenv-expand brings its own dotenv on an older major).
 # - In the web scope, react and react-dom have the same version.
 # - In the web scope, motion-dom and motion-utils match the ranges in the `dependencies` of
 #   framer-motion: same major and minor as the range minimum, and not lower than the minimum.
@@ -30,12 +37,21 @@ set -euo pipefail
 
 lock="${1:-package-lock.json}"
 
+if ! command -v jq >/dev/null 2>&1; then
+  echo "ERROR jq not found; install jq to run this check"
+  exit 2
+fi
+
 if [ ! -r "$lock" ] || [ ! -f "$lock" ]; then
   echo "ERROR cannot read lockfile: $lock"
   exit 2
 fi
 if ! jq -e '(.packages | type) == "object"' "$lock" >/dev/null 2>&1; then
   echo "ERROR lockfile is malformed or has no packages map: $lock"
+  exit 2
+fi
+if ! jq -e '.lockfileVersion == 2 or .lockfileVersion == 3' "$lock" >/dev/null 2>&1; then
+  echo "ERROR lockfileVersion must be 2 or 3: $lock"
   exit 2
 fi
 
@@ -76,6 +92,7 @@ if ! violations="$(jq -r '
 
     def name: sub("^.*node_modules/"; "");
     def ver($k): $pk[$k].version // "?";
+    def devonly($k): $pk[$k].dev == true or $pk[$k].devOptional == true;
     def nums: split("-")[0] | split(".") | map(tonumber? // 0);
     def listing($paths): $paths | map("\(.) (\(ver(.)))") | join(", ");
 
@@ -87,9 +104,11 @@ if ! violations="$(jq -r '
         | map(. as $p
             | select(
                 ($allow[$pkg] == null)
-                or ($pk[$p].dev != true)
-                or ([$edges[] | select(.[1] == $p) | .[0] | name]
-                    | any(. as $n | $allow[$pkg] | index($n) | not))));
+                or (devonly($p) | not)
+                or ([$edges[] | select(.[1] == $p) | .[0]]
+                    | any(. as $from
+                      | (devonly($from) | not)
+                        or (($from | name) as $n | $allow[$pkg] | index($n) | not)))));
 
       def single($scope; $edges; $pkgs):
         $pkgs[] as $pkg
@@ -97,6 +116,15 @@ if ! violations="$(jq -r '
         | if ($c | length) == 0 then "FAIL \($pkg): absent from the \($scope) scope"
           elif ($c | length) > 1 then
             "FAIL \($pkg): \($c | length) copies in the \($scope) scope: \(listing($c))"
+          else empty end;
+
+      # The single rule, counting only the copies that the packages named $from resolve.
+      def single_from($scope; $edges; $pkg; $from):
+        [$edges[] | select((.[0] | name) as $n | $from | index($n)) | .[1] | select(name == $pkg)]
+        | unique
+        | if length == 0 then "FAIL \($pkg): absent from the \($scope) scope"
+          elif length > 1 then
+            "FAIL \($pkg): \(length) copies resolved by \($from | join(" or ")): \(listing(.))"
           else empty end;
 
       def only($edges; $pkg): copies($edges; $pkg) | if length == 1 then .[0] else null end;
@@ -118,7 +146,8 @@ if ! violations="$(jq -r '
           "@emotion/cache", "@mui/material", "@mui/system", "framer-motion", "motion-dom",
           "motion-utils", "@tanstack/react-query", "zustand", "next"]),
         single("API"; $api; ["@nestjs/common", "@nestjs/core", "class-validator",
-          "class-transformer", "reflect-metadata", "rxjs"]),
+          "class-transformer", "reflect-metadata", "rxjs", "socket.io"]),
+        single_from("API"; $api; "dotenv"; ["apps/api", "@nestjs/config"]),
 
         (only($web; "react") as $r | only($web; "react-dom") as $d
           | if $r != null and $d != null and ver($r) != ver($d) then
@@ -146,6 +175,10 @@ fi
 
 if [ -n "$violations" ]; then
   printf '%s\n' "$violations"
+  echo "Fix the cause: align the ranges, or reinstall the package in its workspace so that npm"
+  echo "places one copy. A root overrides entry needs its reason in the PR. A dev-only tool with"
+  echo "its own private copy gets a narrow, commented exception in this script (like rxjs), not"
+  echo "an override. Never bypass this check."
   exit 1
 fi
 echo "ok   single-copy check passed: $lock"

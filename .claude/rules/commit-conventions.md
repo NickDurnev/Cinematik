@@ -14,7 +14,7 @@
 - `local/` (specs, plans, browser profiles) or `.superpowers/`.
 - Env files (`.env`, `.env.*`), except the `*.example` templates. No secret value in any tracked file.
 - The rewrite of `apps/api/generated/i18n.generated.ts` that running the API produces. Restore it: `git checkout apps/api/generated/i18n.generated.ts`.
-- A change to `package-lock.json` or a new dependency. Dependencies are frozen: no `npm install <pkg>`, `npm update` or `npm dedupe`.
+- A dependency change inside a feature commit. `package.json` and `package-lock.json` change together, in their own `build(deps)` commit (`development-workflow` rule, Environment).
 - Security details. A commit message never describes a vulnerability or how to exploit it; the repository is public. Report such findings to the maintainer privately.
 
 ## No AI attribution

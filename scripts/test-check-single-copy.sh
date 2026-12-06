@@ -141,6 +141,91 @@ check "rxjs copy used by another dev package" 1 layout-nested.json \
    | $P[\"apps/api/node_modules/z/node_modules/rxjs\"] = {version: \"7.8.1\", dev: true}" \
   "apps/api/node_modules/z/node_modules/rxjs"
 
+check "rxjs copy reached through a code generator that is not marked dev" 1 layout-nested.json \
+  "$devkit | del($P[\"apps/api/node_modules/@angular-devkit/core\"].dev)" \
+  "apps/api/node_modules/@angular-devkit/core/node_modules/rxjs"
+check "rxjs copy of the code generators marked devOptional" 0 layout-nested.json \
+  "$devkit | $P[\"apps/api/node_modules/@angular-devkit/core\"] |= (del(.dev) | .devOptional = true)
+   | $P[\"apps/api/node_modules/@angular-devkit/core/node_modules/rxjs\"]
+       |= (del(.dev) | .devOptional = true)"
+
+# @nestjs/platform-socket.io pins socket.io exactly; a refresh can install a second copy.
+platform="$P[\"apps/api\"].dependencies[\"@nestjs/platform-socket.io\"] = \"^11.1.3\"
+   | $P[\"apps/api/node_modules/@nestjs/platform-socket.io\"] = {version: \"11.1.3\",
+       dependencies: {\"socket.io\": \"4.8.1\"}}"
+check "one socket.io, also resolved by the Nest adapter" 0 layout-nested.json "$platform"
+check "second socket.io nested under the Nest adapter" 1 layout-nested.json \
+  "$platform
+   | $P[\"apps/api/node_modules/@nestjs/platform-socket.io\"].dependencies[\"socket.io\"] = \"4.8.3\"
+   | $P[\"apps/api/node_modules/@nestjs/platform-socket.io/node_modules/socket.io\"] =
+       {version: \"4.8.3\"}" \
+  "socket.io" "apps/api/node_modules/socket.io" \
+  "apps/api/node_modules/@nestjs/platform-socket.io/node_modules/socket.io"
+
+# @nestjs/config pins dotenv exactly; the API must load the copy that @nestjs/config loads.
+config="$P[\"apps/api\"].dependencies[\"@nestjs/config\"] = \"^4.0.0\"
+   | $P[\"apps/api/node_modules/@nestjs/config\"] = {version: \"4.0.3\",
+       dependencies: {dotenv: \"17.4.1\"}}"
+check "one dotenv, shared by the API and @nestjs/config" 0 layout-nested.json "$config"
+check "API and @nestjs/config on different dotenv copies" 1 layout-nested.json \
+  "$config
+   | $P[\"apps/api/node_modules/dotenv\"].version = \"17.4.2\"
+   | $P[\"apps/api/node_modules/@nestjs/config/node_modules/dotenv\"] = {version: \"17.4.1\"}" \
+  "dotenv" "apps/api/node_modules/dotenv (17.4.2)" \
+  "apps/api/node_modules/@nestjs/config/node_modules/dotenv (17.4.1)"
+check "dotenv-expand with its own nested dotenv" 0 layout-hoisted.json \
+  "$P[\"apps/api\"].dependencies[\"@nestjs/config\"] = \"^4.0.0\"
+   | $P[\"node_modules/@nestjs/config\"] = {version: \"4.0.3\",
+       dependencies: {dotenv: \"17.4.1\", \"dotenv-expand\": \"12.0.3\"}}
+   | $P[\"node_modules/dotenv-expand\"] = {version: \"12.0.3\", dependencies: {dotenv: \"^16.4.5\"}}
+   | $P[\"node_modules/dotenv-expand/node_modules/dotenv\"] = {version: \"16.6.1\"}"
+check "API dotenv absent" 1 layout-nested.json "del($P[\"apps/api/node_modules/dotenv\"])" "dotenv"
+
+# Lockfile shapes that the walk must handle.
+check "second react reached only through peerDependencies" 1 layout-nested.json \
+  "$P[\"apps/web\"].dependencies.x = \"^1.0.0\"
+   | $P[\"node_modules/x\"] = {version: \"1.0.0\", peerDependencies: {react: \"^18.0.0\"}}
+   | $P[\"node_modules/x/node_modules/react\"] = {version: \"18.3.1\"}" \
+  "node_modules/react" "node_modules/x/node_modules/react"
+check "second react reached only through optionalDependencies" 1 layout-nested.json \
+  "$P[\"apps/web\"].dependencies.x = \"^1.0.0\"
+   | $P[\"node_modules/x\"] = {version: \"1.0.0\", optionalDependencies: {react: \"^18.0.0\"}}
+   | $P[\"node_modules/x/node_modules/react\"] = {version: \"18.3.1\"}" \
+  "node_modules/react" "node_modules/x/node_modules/react"
+check "second react reached only through a web devDependency" 1 layout-nested.json \
+  "$P[\"apps/web\"].devDependencies.x = \"^1.0.0\"
+   | $P[\"node_modules/x\"] = {version: \"1.0.0\", dev: true, dependencies: {react: \"^18.0.0\"}}
+   | $P[\"node_modules/x/node_modules/react\"] = {version: \"18.3.1\", dev: true}" \
+  "node_modules/react" "node_modules/x/node_modules/react"
+check "second react reached through a workspace link entry" 1 layout-nested.json \
+  "$P[\"apps/web\"].dependencies.lib = \"*\"
+   | $P[\"node_modules/lib\"] = {resolved: \"packages/lib\", link: true}
+   | $P[\"packages/lib\"] = {name: \"lib\", version: \"1.0.0\", dependencies: {react: \"^18.0.0\"}}
+   | $P[\"packages/lib/node_modules/react\"] = {version: \"18.3.1\"}" \
+  "node_modules/react" "packages/lib/node_modules/react"
+check "nested copy of a scoped package" 1 layout-nested.json \
+  "$P[\"apps/web\"].dependencies.x = \"^1.0.0\"
+   | $P[\"node_modules/x\"] = {version: \"1.0.0\", dependencies: {\"@mui/material\": \"^7.0.0\"}}
+   | $P[\"node_modules/x/node_modules/@mui/material\"] = {version: \"7.0.0\"}" \
+  "@mui/material" "node_modules/@mui/material" "node_modules/x/node_modules/@mui/material"
+check "dependency cycle" 0 layout-nested.json \
+  "$P[\"apps/web\"].dependencies.a = \"^1.0.0\"
+   | $P[\"node_modules/a\"] = {version: \"1.0.0\", dependencies: {b: \"^1.0.0\", react: \"*\"}}
+   | $P[\"node_modules/b\"] = {version: \"1.0.0\", dependencies: {a: \"^1.0.0\"}}"
+
+check "lockfile version 2" 0 layout-nested.json '.lockfileVersion = 2'
+check "lockfile version 99" 2 layout-nested.json '.lockfileVersion = 99' "lockfileVersion"
+check "lockfile version 1" 2 layout-nested.json '.lockfileVersion = 1' "lockfileVersion"
+check "lockfile version missing" 2 layout-nested.json 'del(.lockfileVersion)' "lockfileVersion"
+
+# Without jq on PATH the check exits 2. bash stays reachable for the shebang.
+nojq="$tmp/nojq"
+mkdir -p "$nojq"
+ln -s "$(command -v bash)" "$nojq/bash"
+jq '.' "$fixtures/layout-nested.json" >"$tmp/lock.json"
+out="$(PATH="$nojq" "$script" "$tmp/lock.json" 2>&1)"
+report "jq not on PATH" 2 "$?" "$out" "jq not found"
+
 printf '{"packages": {' >"$tmp/malformed.json"
 check_file "malformed JSON" 2 "$tmp/malformed.json"
 printf '{"name": "x"}' >"$tmp/no-packages.json"

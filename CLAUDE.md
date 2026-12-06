@@ -52,7 +52,7 @@ Seeded users: `alice@example.com` and `bob@example.com`; the password is in `doc
 ## Hard rules
 
 - **Stages `local` and `test` only.** Never use `STAGE=dev` or `STAGE=prod`; their env files can name shared databases.
-- **Dependencies are frozen.** `npm ci` only. No `npm install <pkg>`, `npm update` or `npm dedupe`; `package-lock.json` must not change.
+- **Dependencies change only when the task needs it.** Install with `npm ci`. Add a package with `npm install <pkg> -w cinematik-api|cinematik-web` (`-D` for dev). Never edit the dependency fields (`dependencies`, `devDependencies`, `overrides`) by hand, except a root `overrides` entry for a package that must exist once; never use `--force` or `--legacy-peer-deps`. Version updates come from Dependabot: no `npm update` in a task, no new major without the maintainer's decision. Details: `development-workflow` › Environment.
 - **Never print or commit env files** (other than `*.example`) or any secret.
 - **Docs describe how the product works.** They never list bugs or link issues. Faults go to GitHub issues; anything security-relevant goes to the maintainer privately, never into a public issue, doc, commit or PR.
 - **No AI attribution** in commits or PRs.

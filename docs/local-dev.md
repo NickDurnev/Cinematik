@@ -96,6 +96,21 @@ To use both at the same time (pair mode), sign them in from two browser profiles
 - **TMDB.** Catalogue pages in the web app need `NEXT_PUBLIC_IMDB_API_KEY`. The pair mode needs `TMDB_API_KEY` in the API env file; without it `GET /pairs/sessions/:sessionId/next` returns `null` and the swipe screen shows "no more content".
 - **Google sign-in.** It needs Google OAuth values in the web env; `apps/web/.env.local.example` has none.
 
+## Dependencies
+
+`make setup` installs with `npm ci` from the root `package-lock.json`. To add a package:
+
+```bash
+npm install <package> -w cinematik-web   # or -w cinematik-api; add -D for a dev dependency
+make ci                                  # includes the single-copy check
+```
+
+A repo-wide dev tool goes to the root with `npm install -D <package>` (no `-w`). A new workspace lives under `apps/*` or `packages/*` (the root `workspaces` globs) and gets its packages with `-w <its name>`.
+
+Commit `package.json` and `package-lock.json` together in a `build(deps)` commit. The dependency fields (`dependencies`, `devDependencies`, `overrides`) are never edited by hand; scripts and config in `package.json` are. The one exception is a root `overrides` entry, written by hand only to make a package that must exist once resolve to one copy, with the reason in the PR, followed by `npm install`. Never use `--force` or `--legacy-peer-deps`.
+
+Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and patch updates in one group per dependency type, and GitHub Actions updates in one group. It holds the listed majors, the minors of the listed `0.x` packages, all updates of `@biomejs/biome`, `react-doctor`, `socket.io`, `socket.io-client` and `dotenv`, and the `millionco/react-doctor` action. These move only by the maintainer's decision.
+
 ## Tests and checks
 
 | Command | What it runs |
@@ -112,7 +127,7 @@ The pre-commit hook runs `biome check --write` on staged JS and TS files; the co
 
 ### What CI runs
 
-The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/` and `scripts/`.
+The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/`, `scripts/` and `packages/`.
 
 | Job | When it runs | What it runs |
 | --- | --- | --- |
@@ -136,7 +151,7 @@ The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` a
 
 ### react-doctor
 
-react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. It runs through `npx -y react-doctor@0.9.18`, which downloads the tool when it runs. If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
+react-doctor scans the web app for React problems. `make doctor` compares with `origin/dev`, fails on new errors, and fails when the PR score is below `config.doctorMinScore` (85) in `apps/web/package.json`. react-doctor is a dev dependency of `apps/web`; its version is in `apps/web/package.json`. `make doctor` and `make doctor-score` run the installed copy (`npx --no-install react-doctor`), and the CI `react-doctor` job uses the same installed version. If no React file changed, or the score is unavailable, `make doctor` passes and prints a warning.
 
 ## Stopping
 
