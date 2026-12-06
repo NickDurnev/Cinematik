@@ -5,7 +5,7 @@
 - Run `make ci` and get it green before you open the PR.
 - Write the title as a Conventional Commit header (`commit-conventions` rule).
 - Write the title and body as the developer. Keep them short and reviewer-oriented; follow the style of recent PRs.
-- The repository has no PR template yet. The body contains:
+- The repository has a PR template (`.github/pull_request_template.md`). The body contains:
   - **What and why**: the change and the problem it solves.
   - **How it was verified**: `make ci`, the tests you added, and the `run-local` result (what you did as Alice and Bob, what you saw). If you could not verify in the app, say so.
   - **Contract changes**: REST routes, socket events or tables that changed, and the docs you updated.
