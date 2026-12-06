@@ -2,12 +2,19 @@
 
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import { motion } from "framer-motion";
+import { useEffect } from "react";
 
 import { Show } from "@/components/common";
 import { IReview } from "@/types/general";
 
 export const ReviewCard = ({ data }: { data: IReview }) => {
   const { id, formattedPath, avatar_path, author, content, created_at } = data;
+
+  useEffect(() => {
+    window.addEventListener("resize", () => {
+      document.title = String(window.innerWidth);
+    });
+  }, []);
 
   return (
     <motion.li
