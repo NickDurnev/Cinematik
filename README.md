@@ -15,51 +15,31 @@ It replaces the separate `Cinematik-API` and `Cinematik-SSR` repositories;
 their full history lives on under `apps/api` and `apps/web`. Tags from the
 old repositories carry a prefix (`api-v0.1.1`, `web-v0.1.1`).
 
+## Docs
+
+Start at [docs/README.md](docs/README.md): architecture, local development,
+data model, auth, the REST and socket contracts, the pair mode and the web
+app structure.
+
 ## Requirements
 
 - Node.js 22.14.0 (`nvm use` reads `.nvmrc`)
 - npm (workspaces; one `package-lock.json` at the root)
-- Docker, for the API integration tests
-
-## Setup
-
-```bash
-npm ci
-```
-
-Environment files are not tracked. Create them from the examples:
-
-| File | Based on | Used by |
-|------|----------|---------|
-| `apps/api/.env.stage.dev` | `apps/api/.env.example` | API, `STAGE=dev` |
-| `apps/api/.env.stage.test` | `apps/api/.env.example` | API tests, `STAGE=test` |
-| `apps/web/.env` | `apps/web/.env.example` | web app |
-
-> **Do not point `apps/api/.env.stage.dev` at a shared or production
-> database.** `npm run dev:api` connects to whatever that file names. Use a
-> database of your own.
+- Docker, for the local and test Postgres
 
 ## Commands
 
-Run these from the repository root.
+Run `make help` for every target. The three everyday commands, from the
+repository root:
 
 | Command | What it does |
 |---------|--------------|
-| `npm run dev:web` | Start the web app in development mode |
-| `npm run dev:api` | Start the API in watch mode (`STAGE=dev`) |
-| `npm run build` | Build both apps |
-| `npm run lint` | Biome lint in both apps |
-| `npm run format` | Biome format check for the whole repo |
-| `npm run typecheck` | TypeScript check in both apps |
-| `npm test` | API unit tests |
-| `npm run test:integration -w cinematik-api` | API integration tests (start Postgres first with `npm run db:test:start -w cinematik-api`) |
+| `make setup` | Install dependencies, create the local env files, start Postgres, migrate, seed two users |
+| `make dev` | Start Postgres, the API on port 8080 and the web app on port 3000 |
+| `make ci` | Socket contract check, typecheck, build and API unit tests (run before a PR) |
 
-Any workspace script can be run with `-w`, for example
-`npm run build -w cinematik-web`.
-
-Known state: `npm run lint` and `npm run format` report existing findings and
-exit non-zero, and most API integration tests fail because the database
-module requires SSL, which the local test Postgres does not offer.
+The API runs only against the local Docker database (stage `local`). Details,
+seeded users and local limits are in [docs/local-dev.md](docs/local-dev.md).
 
 ## Dependencies are frozen for now
 
@@ -77,7 +57,7 @@ part of the API tree to the root and split packages that must stay together
 - Branches: work goes to `dev` and is released to `main`. Until deployment
   moves to this repository, production still runs from the old repositories.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
-  and are checked by commitlint. Suggested scopes: `api`, `web`, `repo`,
-  `deps`.
+  and are checked by commitlint (header and body lines up to 100
+  characters). Scopes: `api`, `web`, `repo`, `deps`, `docs`.
 - A pre-commit hook runs `biome check --write` on staged JS/TS files
   (format, safe lint fixes, import order).

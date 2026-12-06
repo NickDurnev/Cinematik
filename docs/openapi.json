@@ -1,0 +1,2290 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getHealthCheck",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["App"]
+      }
+    },
+    "/reviews": {
+      "get": {
+        "operationId": "ReviewsController_getReviews",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Page number",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "rating": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get all reviews",
+        "tags": ["Reviews"]
+      },
+      "post": {
+        "operationId": "ReviewsController_createReview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Review data to create",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "user_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "rating": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid review data"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new review",
+        "tags": ["Reviews"]
+      },
+      "patch": {
+        "operationId": "ReviewsController_updateReviewById",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Review data to update",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "user_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "rating": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Review not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a review",
+        "tags": ["Reviews"]
+      },
+      "delete": {
+        "operationId": "ReviewsController_deleteReviewById",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Review deleted successfully"
+          },
+          "404": {
+            "description": "Review not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a review",
+        "tags": ["Reviews"]
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "operationId": "AuthController_signUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "User registration data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthCredentialsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User signed up successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "picture": {
+                              "type": "string"
+                            },
+                            "email_confirmed": {
+                              "type": "boolean"
+                            },
+                            "is_left_review": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "tokens": {
+                          "type": "object",
+                          "properties": {
+                            "access_token": {
+                              "type": "string"
+                            },
+                            "access_token_expires": {
+                              "type": "string"
+                            },
+                            "refresh_token": {
+                              "type": "string"
+                            },
+                            "refresh_token_expires": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid data"
+          },
+          "409": {
+            "description": "Conflict - user already exists"
+          }
+        },
+        "summary": "Sign up new user",
+        "tags": ["Authentication"]
+      }
+    },
+    "/auth/signin": {
+      "post": {
+        "operationId": "AuthController_signIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "User login credentials",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthSignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User signed in successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "picture": {
+                              "type": "string"
+                            },
+                            "email_confirmed": {
+                              "type": "boolean"
+                            },
+                            "is_left_review": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "tokens": {
+                          "type": "object",
+                          "properties": {
+                            "access_token": {
+                              "type": "string"
+                            },
+                            "access_token_expires": {
+                              "type": "string"
+                            },
+                            "refresh_token": {
+                              "type": "string"
+                            },
+                            "refresh_token_expires": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid credentials"
+          },
+          "401": {
+            "description": "Unauthorized - invalid credentials"
+          }
+        },
+        "summary": "Sign in existing user",
+        "tags": ["Authentication"]
+      }
+    },
+    "/auth/social": {
+      "post": {
+        "operationId": "AuthController_socialLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Social login data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthSocialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User signed up successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "picture": {
+                              "type": "string"
+                            },
+                            "email_confirmed": {
+                              "type": "boolean"
+                            },
+                            "is_left_review": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "tokens": {
+                          "type": "object",
+                          "properties": {
+                            "access_token": {
+                              "type": "string"
+                            },
+                            "access_token_expires": {
+                              "type": "string"
+                            },
+                            "refresh_token": {
+                              "type": "string"
+                            },
+                            "refresh_token_expires": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid data"
+          }
+        },
+        "summary": "Social login (Google, Facebook, etc.)",
+        "tags": ["Authentication"]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Refresh token data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "description": "Refresh token to generate new access token"
+                  }
+                },
+                "required": ["refresh_token"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Access token refreshed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "access_token": {
+                          "type": "string"
+                        },
+                        "access_token_expires": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid refresh token"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or expired refresh token"
+          }
+        },
+        "summary": "Refresh access token",
+        "tags": ["Authentication"]
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "User email address",
+                    "example": "user@example.com"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset email sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid email"
+          }
+        },
+        "summary": "Request password reset email",
+        "tags": ["Authentication"]
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Password reset token from email",
+                    "example": "abc123def456..."
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "description": "New password (must be strong)",
+                    "example": "NewStrongPass123!",
+                    "minLength": 8,
+                    "maxLength": 32
+                  }
+                },
+                "required": ["token", "newPassword"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid data"
+          },
+          "404": {
+            "description": "Not found - invalid or expired token"
+          }
+        },
+        "summary": "Reset password using token",
+        "tags": ["Authentication"]
+      }
+    },
+    "/auth/confirm-email": {
+      "get": {
+        "operationId": "AuthController_confirmEmail",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "description": "Email confirmation token from email",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email confirmed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid data"
+          },
+          "404": {
+            "description": "Not found - invalid or expired token"
+          }
+        },
+        "summary": "Confirm email using token",
+        "tags": ["Authentication"]
+      }
+    },
+    "/movies": {
+      "get": {
+        "operationId": "MoviesController_getMovies",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Page number",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "description": "Movie category",
+            "schema": {
+              "example": "favorites",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Movies retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "idb_id": {
+                            "type": "integer"
+                          },
+                          "poster_path": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": ["favorites", "watched"]
+                          },
+                          "title": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "vote_average": {
+                            "type": "number"
+                          },
+                          "genres": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "release_date": {
+                            "type": "string",
+                            "maxLength": 10
+                          },
+                          "tagline": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "runtime": {
+                            "type": "integer"
+                          },
+                          "budget": {
+                            "type": "integer"
+                          },
+                          "overview": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "user_id",
+                          "idb_id",
+                          "category",
+                          "title",
+                          "vote_average",
+                          "genres",
+                          "release_date",
+                          "overview",
+                          "created_at",
+                          "updated_at"
+                        ]
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get all movies",
+        "tags": ["Movies"]
+      },
+      "post": {
+        "operationId": "MoviesController_createMovie",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Movie data to create",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMovieDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Movie created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "user_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "idb_id": {
+                          "type": "integer"
+                        },
+                        "poster_path": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": ["favorites", "watched"]
+                        },
+                        "title": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "vote_average": {
+                          "type": "number"
+                        },
+                        "genres": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "release_date": {
+                          "type": "string",
+                          "maxLength": 10
+                        },
+                        "tagline": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "runtime": {
+                          "type": "integer"
+                        },
+                        "budget": {
+                          "type": "integer"
+                        },
+                        "overview": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "user_id",
+                        "idb_id",
+                        "category",
+                        "title",
+                        "vote_average",
+                        "genres",
+                        "release_date",
+                        "overview",
+                        "created_at",
+                        "updated_at"
+                      ]
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - invalid movie data"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new movie",
+        "tags": ["Movies"]
+      }
+    },
+    "/movies/{id}": {
+      "patch": {
+        "operationId": "MoviesController_updateMovieById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Movie data to update",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMovieDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Movie updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "user_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "idb_id": {
+                          "type": "integer"
+                        },
+                        "poster_path": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": ["favorites", "watched"]
+                        },
+                        "title": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "vote_average": {
+                          "type": "number"
+                        },
+                        "genres": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "release_date": {
+                          "type": "string",
+                          "maxLength": 10
+                        },
+                        "tagline": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "runtime": {
+                          "type": "integer"
+                        },
+                        "budget": {
+                          "type": "integer"
+                        },
+                        "overview": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "user_id",
+                        "idb_id",
+                        "category",
+                        "title",
+                        "vote_average",
+                        "genres",
+                        "release_date",
+                        "overview",
+                        "created_at",
+                        "updated_at"
+                      ]
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a movie",
+        "tags": ["Movies"]
+      },
+      "delete": {
+        "operationId": "MoviesController_deleteMovieById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Movie deleted successfully"
+          },
+          "404": {
+            "description": "Movie not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a movie",
+        "tags": ["Movies"]
+      }
+    },
+    "/movies/ids": {
+      "get": {
+        "operationId": "MoviesController_getUserMovieIds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "User's movie IDs retrieved successfully"
+          }
+        },
+        "summary": "Get all user's movie IDB ids",
+        "tags": ["Movies"]
+      }
+    },
+    "/profile": {
+      "get": {
+        "operationId": "ProfileController_getReviews",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Profile retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "picture": {
+                          "type": "string"
+                        },
+                        "email_confirmed": {
+                          "type": "boolean"
+                        },
+                        "is_left_review": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get profile",
+        "tags": ["Profile"]
+      },
+      "patch": {
+        "operationId": "ProfileController_updateReviewById",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Profile update data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "picture": {
+                          "type": "string"
+                        },
+                        "email_confirmed": {
+                          "type": "boolean"
+                        },
+                        "is_left_review": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a profile",
+        "tags": ["Profile"]
+      },
+      "delete": {
+        "operationId": "ProfileController_deleteReviewById",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Profile deleted successfully"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a profile",
+        "tags": ["Profile"]
+      }
+    },
+    "/users/search": {
+      "get": {
+        "operationId": "UsersController_searchUsers",
+        "parameters": [
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "description": "Search query string",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Users found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search users by name",
+        "tags": ["Users"]
+      }
+    },
+    "/pairs/requests": {
+      "post": {
+        "operationId": "PairsController_sendPairRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendPairRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pair request sent successfully"
+          },
+          "400": {
+            "description": "Bad request - validation error or duplicate request"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a pair request to another user",
+        "tags": ["Pairs"]
+      },
+      "get": {
+        "operationId": "PairsController_getPendingRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Pending requests retrieved successfully"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get pending incoming pair requests",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/requests/{id}": {
+      "patch": {
+        "operationId": "PairsController_respondToPairRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Pair request ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondPairRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request responded to successfully"
+          },
+          "400": {
+            "description": "Bad request - request already responded to or expired"
+          },
+          "403": {
+            "description": "Forbidden - not authorized to respond to this request"
+          },
+          "404": {
+            "description": "Request not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept or reject a pair request",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs": {
+      "get": {
+        "operationId": "PairsController_getUserPairs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Pairs retrieved successfully"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get all user pairs",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{id}": {
+      "delete": {
+        "operationId": "PairsController_deletePair",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pair removed successfully"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Pair not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a pair",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/sessions": {
+      "post": {
+        "operationId": "PairsController_createSession",
+        "parameters": [
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Session created successfully"
+          },
+          "400": {
+            "description": "Bad request - active session already exists"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Pair not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new swiping session",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/sessions/active": {
+      "get": {
+        "operationId": "PairsController_getActiveSession",
+        "parameters": [
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active session retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Pair not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get active session for a pair",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/sessions/{sessionId}/filters": {
+      "patch": {
+        "operationId": "PairsController_proposeFilters",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeFiltersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Filters proposed successfully"
+          },
+          "400": {
+            "description": "Bad request - invalid filters or session status"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Propose or accept filters for a session",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/sessions/{sessionId}/filters/accept": {
+      "post": {
+        "operationId": "PairsController_acceptFilters",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filters accepted, session is now active"
+          },
+          "400": {
+            "description": "Bad request - filters not proposed or invalid session status"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair or cannot accept own filters"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept proposed filters and start swiping",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/sessions/{sessionId}/end": {
+      "post": {
+        "operationId": "PairsController_endSession",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session ended successfully"
+          },
+          "400": {
+            "description": "Bad request - session already completed"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End a session manually",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/sessions/{sessionId}/next": {
+      "get": {
+        "operationId": "PairsController_getNextContent",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Next content retrieved successfully"
+          },
+          "400": {
+            "description": "Bad request - session not active"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get next content to swipe on",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/sessions/{sessionId}/swipe": {
+      "post": {
+        "operationId": "PairsController_recordSwipe",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSwipeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Swipe recorded successfully"
+          },
+          "400": {
+            "description": "Bad request - session not active"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a swipe",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/matches": {
+      "get": {
+        "operationId": "PairsController_getMatches",
+        "parameters": [
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaType",
+            "required": false,
+            "in": "query",
+            "description": "Filter by media type",
+            "schema": {
+              "enum": ["movie", "tv"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "markedWatched",
+            "required": false,
+            "in": "query",
+            "description": "Filter by watched status",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matches retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Pair not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get all matches for a pair",
+        "tags": ["Pairs"]
+      }
+    },
+    "/pairs/{pairId}/matches/{matchId}/watched": {
+      "patch": {
+        "operationId": "PairsController_markMatchAsWatched",
+        "parameters": [
+          {
+            "name": "matchId",
+            "required": true,
+            "in": "path",
+            "description": "Match ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pairId",
+            "required": true,
+            "in": "path",
+            "description": "Pair ID",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "watched": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["watched"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Match updated successfully"
+          },
+          "403": {
+            "description": "Forbidden - not part of this pair"
+          },
+          "404": {
+            "description": "Match not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a match as watched or unwatched",
+        "tags": ["Pairs"]
+      }
+    }
+  },
+  "info": {
+    "title": "Cinematik API",
+    "description": "Cinematik API - Movie management platform backend",
+    "version": "0.1.1",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": ""
+    },
+    {
+      "name": "Reviews",
+      "description": ""
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local API (make api)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CreateReviewDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Review text content",
+            "example": "This movie was absolutely fantastic! Great acting and storyline.",
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "rating": {
+            "type": "string",
+            "description": "Review rating (1-5 stars)",
+            "example": "5",
+            "maxLength": 5
+          }
+        },
+        "required": ["text", "rating"]
+      },
+      "UpdateReviewDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Review text content",
+            "example": "This movie was absolutely fantastic! Great acting and storyline.",
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "rating": {
+            "type": "string",
+            "description": "Review rating (1-5 stars)",
+            "example": "5",
+            "maxLength": 5
+          }
+        }
+      },
+      "AuthCredentialsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "User's full name",
+            "example": "John",
+            "minLength": 2,
+            "maxLength": 20
+          },
+          "password": {
+            "type": "string",
+            "description": "User's password (must be strong)",
+            "example": "StrongPass123!",
+            "minLength": 8,
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string",
+            "description": "User's email address",
+            "example": "john.doe@example.com"
+          }
+        },
+        "required": ["name", "password", "email"]
+      },
+      "AuthSignInDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "User's email address",
+            "example": "john.doe@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "User's password (must be strong)",
+            "example": "StrongPass123!",
+            "minLength": 8,
+            "maxLength": 32
+          }
+        },
+        "required": ["email", "password"]
+      },
+      "AuthSocialDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "User's full name",
+            "example": "John",
+            "minLength": 2,
+            "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "description": "User's email address",
+            "example": "john.doe@example.com"
+          },
+          "picture": {
+            "type": "string",
+            "description": "User's profile picture URL",
+            "example": "https://example.com/profile.jpg"
+          }
+        },
+        "required": ["name", "email", "picture"]
+      },
+      "CreateMovieDto": {
+        "type": "object",
+        "properties": {
+          "idb_id": {
+            "type": "number",
+            "description": "IDB Movie Identifier",
+            "example": 49046
+          },
+          "poster_path": {
+            "type": "string",
+            "description": "Movie poster image URL",
+            "example": "/hYqOjJ7Gh1fbqXrxlIao1g8ZehF.jpg"
+          },
+          "category": {
+            "type": "string",
+            "description": "Movie category",
+            "example": "favorites"
+          },
+          "title": {
+            "type": "string",
+            "description": "Movie title",
+            "example": "favorites"
+          },
+          "vote_average": {
+            "type": "number",
+            "description": "Movie title",
+            "example": "All Quiet on the Western Front"
+          },
+          "genres": {
+            "description": "Genres of the movie",
+            "example": "[{id: 28, name: 'Action'}, {id: 12, name: 'Adventure'}]",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "release_date": {
+            "type": "string",
+            "description": "Release date of the movie",
+            "example": "1939-03-28"
+          },
+          "tagline": {
+            "type": "string",
+            "description": "Tagline of the movie",
+            "example": "Friendship has evolved."
+          },
+          "runtime": {
+            "type": "number",
+            "description": "Runtime of the movie",
+            "example": 128
+          },
+          "budget": {
+            "type": "number",
+            "description": "Budget of the movie",
+            "example": 1000000
+          },
+          "overview": {
+            "type": "string",
+            "description": "Overview of the movie",
+            "example": "In the 1930s, the Grand Budapest Hotel is a popular European ski resort, presided over by concierge Gustave H. (Ralph Fiennes). Zero, a junior lobby boy, becomes Gustave's friend and protege."
+          }
+        },
+        "required": [
+          "idb_id",
+          "poster_path",
+          "category",
+          "title",
+          "vote_average",
+          "genres",
+          "release_date",
+          "tagline",
+          "runtime",
+          "budget",
+          "overview"
+        ]
+      },
+      "UpdateMovieDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Movie category",
+            "example": "favorites"
+          }
+        },
+        "required": ["category"]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "User's full name",
+            "example": "John",
+            "minLength": 2,
+            "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "description": "User's email address",
+            "example": "john.doe@example.com"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "User's password (must be strong)",
+            "example": "StrongPass123!",
+            "minLength": 8,
+            "maxLength": 32
+          }
+        },
+        "required": ["name", "email", "newPassword"]
+      },
+      "SendPairRequestDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Username of the user to invite (either username or email required)",
+            "example": "john_doe"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email of the user to invite (either username or email required)",
+            "example": "john@example.com"
+          }
+        }
+      },
+      "RespondPairRequestDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Action to take on the pair request",
+            "enum": ["accept", "reject"],
+            "example": "accept"
+          }
+        },
+        "required": ["action"]
+      },
+      "CreateSessionDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "description": "Type of media for this session",
+            "enum": ["movie", "tv"],
+            "example": "movie"
+          }
+        },
+        "required": ["mediaType"]
+      },
+      "ProposeFiltersDto": {
+        "type": "object",
+        "properties": {
+          "yearMin": {
+            "type": "number",
+            "description": "Minimum year for content release",
+            "example": 2000
+          },
+          "yearMax": {
+            "type": "number",
+            "description": "Maximum year for content release",
+            "example": 2024
+          },
+          "genreIds": {
+            "description": "Array of genre IDs to filter by",
+            "example": [28, 12, 878],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "RecordSwipeDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "description": "TMDB ID of the content being swiped",
+            "example": 550
+          },
+          "direction": {
+            "type": "string",
+            "description": "Direction of the swipe",
+            "enum": ["left", "right"],
+            "example": "right"
+          }
+        },
+        "required": ["tmdbId", "direction"]
+      }
+    }
+  }
+}

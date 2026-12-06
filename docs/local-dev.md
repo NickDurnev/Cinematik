@@ -1,0 +1,110 @@
+# Local development
+
+Everything runs on your machine: Postgres in Docker, the API and the web app as dev servers. The API never connects to a remote database in this setup.
+
+## Requirements
+
+- Node.js 22.14.0 (`nvm use` reads `.nvmrc`) and npm.
+- Docker with Compose.
+
+## First run
+
+```bash
+make setup   # npm ci, env files, start Postgres, migrate, seed Alice and Bob
+make dev     # Postgres + API (:8080) + web (:3000); Ctrl-C stops the servers
+```
+
+Then open `http://localhost:3000/login` and sign in as a seeded user.
+
+## Makefile targets
+
+Run `make help` for the list. From the root `Makefile`:
+
+| Target | What it does |
+| --- | --- |
+| `make setup` | `npm ci`, `scripts/setup-local-env.sh`, then `db`, `db-migrate`, `db-seed` |
+| `make db` | Starts Postgres (`docker-compose.yml`) and waits until it is healthy |
+| `make db-down` | Stops Postgres; the data volume stays |
+| `make db-migrate` | Applies the Drizzle migrations (`STAGE=local npm run db:migrate` in `apps/api`) |
+| `make db-seed` | Creates the confirmed users Alice and Bob; safe to repeat |
+| `make db-reset` | Deletes the data volume, then `db`, `db-migrate`, `db-seed` |
+| `make api` | API in watch mode (`npm run start:dev`, `STAGE=local`) on port 8080 |
+| `make web` | Web app (`next dev`) on port 3000 |
+| `make dev` | `db`, then `api` and `web` in parallel. It does not migrate: run `make setup` or `make db-migrate` first |
+| `make openapi` | Writes `docs/openapi.json` from the running API ([api-contract.md](api-contract.md)) |
+| `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, then `npm run test:integration -w cinematik-api` (stage `test`, Postgres on port 5432) |
+| `make ci` | `scripts/check-socket-contract.sh`, `npm run typecheck`, `npm run build`, `npm test` (API unit tests). Run it before a PR |
+| `make browsers` | Opens two Chrome windows on `/login` with debug ports 9225 (`user1`) and 9226 (`user2`) and profiles in `local/browser-profiles/`; skips a port already in use |
+| `make browsers-down` / `make browsers-reset` | Closes only those two windows / also deletes both profiles |
+
+`db-migrate`, `db-seed`, `db-reset`, `api` and `dev` first run the guard `scripts/assert-local-db.sh` on `apps/api/.env.stage.local`; `test-integration` runs it on `apps/api/.env.stage.test`. The guard resolves `DB_HOST` from the file with the same `dotenv` package the API uses, and also checks a `DB_HOST` set in your shell. Anything but `localhost` or `127.0.0.1` stops the target. The file names are fixed in the `Makefile`. `GUARD_TEST_ENV_FILE=<file>` (only to test the guard) adds one more file to check; the real file is always checked too.
+
+## Stages
+
+The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
+
+| Stage | Env file | Database | Used by |
+| --- | --- | --- | --- |
+| `local` | `apps/api/.env.stage.local` | Docker Postgres on port 5433 (`docker-compose.yml`) | the `make` targets `db-migrate`, `db-seed`, `db-reset`, `api` and `dev` (and `setup` through them); the default of `drizzle.config.ts` and of every API script that sets no other stage (`start:dev`, `start:debug`, `db:migrate`, `test:watch`, `test:cov`, `test:debug`, `test:e2e`) |
+| `test` | `apps/api/.env.stage.test` | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`) and `test:integration:watch` |
+
+**Never use the stages `dev` or `prod`.** They are not local stages, and their env files can name shared databases. The API scripts `start` and `start:prod` set `STAGE=prod`; do not run them locally.
+
+## Env files
+
+`scripts/setup-local-env.sh` (run by `make setup`) creates the two local files from the tracked templates. It never overwrites an existing file and never prints a value.
+
+| File | Template | Notes |
+| --- | --- | --- |
+| `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in |
+| `apps/web/.env.local` | `apps/web/.env.local.example` | API and app URLs on localhost. `NEXT_PUBLIC_IMDB_API_KEY` comes from `apps/web/.env` when it exists; otherwise the script writes the TMDB key it finds in the other env files, or an empty line to fill in |
+
+The env files are gitignored. Do not commit them and do not print them.
+
+`DATABASE_SSL_CA` is not needed locally. The API and drizzle-kit connect without SSL only when `DB_HOST` is `localhost` or `127.0.0.1` and `STAGE` is not `prod`. For any other target the CA is required: without it the config check fails at startup.
+
+## Ports and URLs
+
+| What | Where |
+| --- | --- |
+| Web app | `http://localhost:3000` |
+| API | `http://localhost:8080` |
+| Swagger UI | `http://localhost:8080/api` (JSON at `/api-json`) |
+| Socket namespace | `http://localhost:8080/pairs` |
+| Local Postgres | `localhost:5433`, container `cinematik-local-db`, database `cinematik_local`, user `cinematik` |
+| Test Postgres | `localhost:5432`, container `cinematik-test-db` |
+
+A SQL shell on the local database: `docker exec -it cinematik-local-db psql -U cinematik -d cinematik_local`.
+
+## Seeded users
+
+`make db-seed` runs `apps/api/scripts/seed-local.ts`. It refuses to run unless `STAGE` is `local`, `DB_HOST` is local and `DB_NAME` is `cinematik_local`. Both users have a confirmed e-mail. These credentials exist in the local database only.
+
+| Name | E-mail | Password |
+| --- | --- | --- |
+| Alice | `alice@example.com` | `Password123` |
+| Bob | `bob@example.com` | `Password123` |
+
+To use both at the same time (pair mode), sign them in from two browser profiles. The session lives in cookies on `localhost:3000`, so two tabs of one profile share one user.
+
+## Local limits
+
+- **E-mail.** `RESEND_API_KEY` in the local env file is a placeholder, so the Resend send step fails. Sign-up creates the user but no confirmation e-mail arrives; the account stays unconfirmed and `POST /auth/signin` refuses it. Forgot password and a profile e-mail change fail at the send step too. Use the seeded users.
+- **TMDB.** Catalogue pages in the web app need `NEXT_PUBLIC_IMDB_API_KEY`. The pair mode needs `TMDB_API_KEY` in the API env file; without it `GET /pairs/sessions/:sessionId/next` returns `null` and the swipe screen shows "no more content".
+- **Google sign-in.** It needs Google OAuth values in the web env; `apps/web/.env.local.example` has none.
+
+## Tests and checks
+
+| Command | What it runs |
+| --- | --- |
+| `make ci` | Contract check, typecheck, build, API unit tests |
+| `npm test` | API unit tests (`*.spec.ts` next to the code, `STAGE=test`) |
+| `npm run db:test:start -w cinematik-api`, then `make test-integration` | API integration tests in `apps/api/test/`; needs `apps/api/.env.stage.test` |
+| `scripts/check-socket-contract.sh` | Socket event names in [socket-contract.md](socket-contract.md) against the code |
+| `npm run lint`, `npm run format` | Biome lint and format check |
+
+The pre-commit hook runs `biome check --write` on staged JS and TS files; the commit-msg hook runs commitlint.
+
+## Stopping
+
+Ctrl-C stops `make dev`. `make db-down` stops Postgres and keeps the data. `make db-reset` starts from an empty database.

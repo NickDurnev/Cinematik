@@ -1,0 +1,47 @@
+# Auth
+
+The API issues its own JWTs. The web app keeps them in cookies and sends the access token as a Bearer header; the socket uses the same token. next-auth is used only to get a Google profile, which the web app then exchanges for API tokens.
+
+API code: `apps/api/src/auth/`. Web code: `apps/web/src/services/user/`, `apps/web/src/utils/cookies.ts`, `apps/web/src/libs/axios.ts`, `apps/web/src/proxy.ts`, `apps/web/src/providers/AuthProvider.tsx`.
+
+## Tokens
+
+| | Access token | Refresh token |
+| --- | --- | --- |
+| Used for | `Authorization: Bearer` on REST calls and the socket handshake | `POST /auth/refresh`, to get a new access token |
+| Lifetime | 60 min | 7 days |
+| Made by | `AuthService` (`apps/api/src/auth/auth.service.ts`) | `AuthService` |
+
+Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps/api/src/types.ts`). `tokens` is `{ access_token, refresh_token, access_token_expires: 3600, refresh_token_expires: 604800 }` (seconds). `user` is `UserData`: `id`, `name`, `email`, `picture`, `email_confirmed` and `is_left_review` (`FormatDataService`, `apps/api/src/common/services/format-data.service.ts`).
+
+## API flows
+
+| Flow | Route | What happens |
+| --- | --- | --- |
+| Sign-up | `POST /auth/signup` `{ name, email, password }` | Validation (`apps/api/src/common/decorators/dto.decorators.ts`): name 2–20 chars, password 8–32 chars with an upper-case letter, a lower-case letter and a digit or symbol. 409 when the e-mail exists. Creates the user (bcrypt hash, `email_confirmed: false`), stores an `email_confirmation` token in `user_tokens` (32 random bytes, hex, 24 h), sends the e-mail with the link `${CLIENT_APP_BASE_URL}/confirm-email?token=…`, returns tokens and user |
+| Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
+| Sign-in | `POST /auth/signin` `{ email, password }` | bcrypt compare (401 on mismatch); 401 when `email_confirmed` is false; returns tokens and user |
+| Social login | `POST /auth/social` | Exchanges the Google profile from next-auth for API tokens |
+| Refresh | `POST /auth/refresh` `{ refresh_token }` | Gives a new access token when the old one expires; 401 for an invalid refresh token |
+| Forgot password | `POST /auth/forgot-password` `{ email }` | 404 for an unknown e-mail; 409 when a valid reset token exists; stores a `reset_password` token (1 h), sends the link `${CLIENT_APP_BASE_URL}/reset-password?token=…` |
+| Reset password | `POST /auth/reset-password` `{ token, newPassword }` | Valid token (404 otherwise) → new bcrypt hash, token marked used |
+
+E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail.
+
+## Guards
+
+- `AuthModule` (`apps/api/src/auth/auth.module.ts`) registers Passport with the default strategy `jwt` and a `JwtModule` with `JWT_SECRET`. Other modules import `AuthModule` to use the guard and `JwtService`.
+- `AuthGuard()` runs `JwtStrategy` (`apps/api/src/auth/jwt.strategy.ts`): the token comes from `Authorization: Bearer`, is verified with `JWT_SECRET`, and `validate` loads the user row; no row: 401. The row becomes `req.user`.
+- `@GetUser()` (`apps/api/src/auth/get-user.decorator.ts`) reads `req.user` in a controller.
+- `OptionalAuthGuard` (`apps/api/src/auth/optional-auth-guard.ts`) runs the same strategy and sets `req.user` to `null` instead of failing. Only `GET /reviews` uses it.
+- The socket gateway checks the token itself at connect time (`jwtService.verifyAsync`, the `id` claim), not through Passport. See [socket-contract.md](socket-contract.md#authentication).
+
+## How the web app holds the session
+
+1. **Login.** `LoginForm` and `SignUpForm` (`apps/web/src/app/(auth)/components/`) call the mutations in `apps/web/src/services/user/query-hooks.ts`. On success, `setAuthTokens` writes two cookies with `document.cookie`, `SameSite=Strict`, `path=/`: `accessToken` (60 min) and `refreshToken` (7 days). The user goes into the Zustand `useUserStore` (`apps/web/src/hooks/stores.ts`), kept in `sessionStorage` under `user-storage`.
+2. **Requests.** `apiClient` (`apps/web/src/libs/axios.ts`) reads the cookies and sends `Authorization: Bearer <accessToken>` and `X-Accept-Language` from the `NEXT_LOCALE` cookie. `getCookie` (`apps/web/src/utils/cookies.ts`) uses `next/headers` on the server and `document.cookie` in the browser.
+3. **Refresh.** On a 401, the response interceptor posts the `refreshToken` cookie to `/auth/refresh`, writes the new `accessToken` cookie and retries the request once. If the refresh fails, it clears both cookies.
+4. **Route guard.** `apps/web/src/proxy.ts` (the Next 16 name for middleware) redirects `/app/*` to `/login` unless the `accessToken` cookie is present and not expired, or a `refreshToken` cookie is. It only decodes `exp`; the API verifies the token.
+5. **Profile.** `AuthProvider` (`apps/web/src/providers/AuthProvider.tsx`) calls `GET /profile` on every path change, puts the result in `useUserStore`, and sends the user to `/login` from `/app/*` when there is no profile.
+6. **Google.** `GoogleLogin` (`apps/web/src/components/landing/GoogleLogin.tsx`) calls next-auth `signIn("google")`. The next-auth options are in `apps/web/src/libs/auth.ts` (Google provider, JWT session strategy). When `useSession()` returns a session, the component exchanges the Google profile for API tokens at `POST /auth/social` and stores them as in step 1.
+7. **Logout.** `useLogout` (`apps/web/src/hooks/useLogout.ts`) clears the client session state and goes to `/`.
