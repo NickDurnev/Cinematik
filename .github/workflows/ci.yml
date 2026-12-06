@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.paths.outputs.api }}
+      web: ${{ steps.paths.outputs.web }}
+      shared: ${{ steps.paths.outputs.shared }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Compute changed path groups
+        id: paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          all_changed() {
+            {
+              echo "api=true"
+              echo "web=true"
+              echo "shared=true"
+            } >>"$GITHUB_OUTPUT"
+          }
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            diff_cmd=(git diff --name-only "origin/$BASE_REF...HEAD")
+          elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            all_changed
+            exit 0
+          else
+            diff_cmd=(git diff --name-only "$BEFORE" "$AFTER")
+          fi
+          if ! files="$("${diff_cmd[@]}")"; then
+            all_changed
+            exit 0
+          fi
+          printf '%s\n' "$files" | ./scripts/ci-changed-paths.sh >>"$GITHUB_OUTPUT"
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx biome ci .
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w cinematik-api
+      - run: npm run build -w cinematik-api
+      - run: npm test
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_BASE_URL: https://api.example.com
+      NEXT_PUBLIC_APP_BASE_URL: https://app.example.com
+      NEXT_PUBLIC_ENVIRONMENT: ci
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-placeholder
+      NEXT_PUBLIC_GOOGLE_CLIENT_SECRET: ci-placeholder
+      NEXT_PUBLIC_IMDB_API_KEY: ci-placeholder
+      NEXT_PUBLIC_NEXTAUTH_SECRET: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w cinematik-web
+      - run: npm run build -w cinematik-web
+
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: ./scripts/check-socket-contract.sh
+      - run: ./scripts/test-assert-local-db.sh
+      - run: ./scripts/test-ci-changed-paths.sh
+      - run: ./scripts/test-ci-gate.sh
+
+  checks:
+    needs: [changes, lint, api, web, repo]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Evaluate the required jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: printf '%s' "$RESULTS" | ./scripts/ci-gate.sh changes lint repo
