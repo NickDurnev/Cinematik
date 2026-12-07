@@ -63,7 +63,7 @@ export class AuthHelper {
     const response = await request(this.app.getHttpServer())
       .post("/auth/signin")
       .send({ email, password })
-      .expect(201);
+      .expect(200);
 
     return {
       accessToken: response.body.data.tokens.access_token,

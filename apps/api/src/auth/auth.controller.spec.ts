@@ -1,3 +1,5 @@
+import { HttpStatus } from "@nestjs/common";
+import { HTTP_CODE_METADATA } from "@nestjs/common/constants";
 import { Test, TestingModule } from "@nestjs/testing";
 import { I18nService } from "nestjs-i18n";
 
@@ -236,6 +238,34 @@ describe("AuthController", () => {
           message: "auth.resetPasswordSuccessMessage",
         }),
       );
+    });
+  });
+
+  describe("HTTP status", () => {
+    it.each([
+      "signIn",
+      "refresh",
+      "forgotPassword",
+      "resetPassword",
+    ] as const)("should answer 200 when %s succeeds", method => {
+      expect(
+        Reflect.getMetadata(
+          HTTP_CODE_METADATA,
+          AuthController.prototype[method],
+        ),
+      ).toBe(HttpStatus.OK);
+    });
+
+    it.each([
+      "signUp",
+      "socialLogin",
+    ] as const)("should keep the default 201 when %s succeeds", method => {
+      expect(
+        Reflect.getMetadata(
+          HTTP_CODE_METADATA,
+          AuthController.prototype[method],
+        ),
+      ).toBeUndefined();
     });
   });
 });
