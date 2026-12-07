@@ -203,6 +203,16 @@ describe("Pairs API (e2e)", () => {
         .send({ action: "accept" })
         .expect(404);
     });
+
+    it("should return 404 for a malformed request id", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .patch("/pairs/requests/non-existent-id")
+        .set(bearer(user))
+        .send({ action: "accept" })
+        .expect(404);
+    });
   });
 
   describe("GET /pairs", () => {
@@ -253,6 +263,15 @@ describe("Pairs API (e2e)", () => {
         .delete(`/pairs/${randomUUID()}`)
         .expect(401);
     });
+
+    it("should return 404 for a malformed pair id", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .delete("/pairs/non-existent-id")
+        .set(bearer(user))
+        .expect(404);
+    });
   });
 
   describe("POST /pairs/:pairId/sessions", () => {
@@ -282,6 +301,16 @@ describe("Pairs API (e2e)", () => {
         .post(`/pairs/${randomUUID()}/sessions`)
         .send({ mediaType: "movie" })
         .expect(401);
+    });
+
+    it("should return 404 for a malformed pair id", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/pairs/non-existent-id/sessions")
+        .set(bearer(user))
+        .send({ mediaType: "movie" })
+        .expect(404);
     });
   });
 });

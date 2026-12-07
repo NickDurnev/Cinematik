@@ -1,4 +1,3 @@
-import { INestApplication } from "@nestjs/common";
 import * as request from "supertest";
 
 import { TestApp } from "./app.helper";
@@ -14,17 +13,13 @@ export type ConfirmedUser = {
 };
 
 export class AuthHelper {
-  private readonly app: INestApplication;
-
-  constructor(private readonly testApp: TestApp) {
-    this.app = testApp.app;
-  }
+  constructor(private readonly testApp: TestApp) {}
 
   /** POST /auth/signup. The account is not confirmed yet. */
   async signUp(
     userData: Credentials,
   ): Promise<{ accessToken: string; refreshToken: string; user: any }> {
-    const response = await request(this.app.getHttpServer())
+    const response = await request(this.testApp.app.getHttpServer())
       .post("/auth/signup")
       .send(userData)
       .expect(201);
@@ -38,7 +33,7 @@ export class AuthHelper {
 
   /** GET /auth/confirm-email?token= */
   async confirmEmail(token: string): Promise<void> {
-    await request(this.app.getHttpServer())
+    await request(this.testApp.app.getHttpServer())
       .get("/auth/confirm-email")
       .query({ token })
       .expect(200);
@@ -49,7 +44,7 @@ export class AuthHelper {
     email: string,
     password: string,
   ): Promise<{ accessToken: string; refreshToken: string; user: any }> {
-    const response = await request(this.app.getHttpServer())
+    const response = await request(this.testApp.app.getHttpServer())
       .post("/auth/signin")
       .send({ email, password })
       .expect(200);
