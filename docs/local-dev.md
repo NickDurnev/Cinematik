@@ -33,7 +33,8 @@ Run `make help` for the list. From the root `Makefile`:
 | `make web` | Web app (`next dev`) on port 3000 |
 | `make dev` | `db`, then `api` and `web` in parallel. It does not migrate: run `make setup` or `make db-migrate` first |
 | `make openapi` | Writes `docs/openapi.json` from the running API ([api-contract.md](api-contract.md)) |
-| `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, then `npm run test:integration -w cinematik-api` (stage `test`, Postgres on port 5432) |
+| `make db-test` | Starts the test Postgres (`apps/api/docker-compose.test.yml`, port 5432) and waits until it is healthy |
+| `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, runs `make db-test`, builds the API, then runs `npm run test:integration -w cinematik-api` (stage `test`). The jest global setup applies the migrations to the test database |
 | `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`, `scripts/test-check-single-copy.sh`), the single-copy check (`scripts/check-single-copy.sh`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests). The same checks as CI. Run it before a PR |
 | `make doctor` | Fetches `origin/dev`, then runs react-doctor on the web files changed against it |
 | `make doctor-score` | Shows the react-doctor score of the whole web app. No gate |
@@ -49,20 +50,23 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 | Stage | Env file | Database | Used by |
 | --- | --- | --- | --- |
 | `local` | `apps/api/.env.stage.local` | Docker Postgres on port 5433 (`docker-compose.yml`) | the `make` targets `db-migrate`, `db-seed`, `db-reset`, `api` and `dev` (and `setup` through them); the default of `drizzle.config.ts` and of every API script that sets no other stage (`start:dev`, `start:debug`, `db:migrate`, `test:watch`, `test:cov`, `test:debug`, `test:e2e`) |
-| `test` | `apps/api/.env.stage.test` | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`) and `test:integration:watch` |
+| `test` | `apps/api/.env.stage.test` (created by `make setup` from the `.example` file) | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`) and `test:integration:watch` |
 
 **Never use the stages `dev` or `prod`.** They are not local stages, and their env files can name shared databases. The API scripts `start` and `start:prod` set `STAGE=prod`; do not run them locally.
 
 ## Env files
 
-`scripts/setup-local-env.sh` (run by `make setup`) creates the two local files from the tracked templates. It never overwrites an existing file and never prints a value.
+`scripts/setup-local-env.sh` (run by `make setup`) creates the three local env files from the tracked templates. It never overwrites an existing file and never prints a value.
 
 | File | Template | Notes |
 | --- | --- | --- |
 | `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in |
+| `apps/api/.env.stage.test` | `apps/api/.env.stage.test.example` | Points at the test Postgres on `127.0.0.1:5432`; `TMDB_API_KEY` is copied like for the local file. The jest global setup refuses to run unless `DB_HOST` is local and `DB_NAME` ends with `_test` |
 | `apps/web/.env.local` | `apps/web/.env.local.example` | API and app URLs on localhost. `NEXT_PUBLIC_IMDB_API_KEY` comes from `apps/web/.env` when it exists; otherwise the script writes the TMDB key it finds in the other env files, or an empty line to fill in |
 
 The env files are gitignored. Do not commit them and do not print them.
+
+The test database port is set twice: `DB_PORT` in `apps/api/.env.stage.test` and the port mapping in `apps/api/docker-compose.test.yml`. To change the port, edit both.
 
 `DATABASE_SSL_CA` is not needed locally. The API and drizzle-kit connect without SSL only when `DB_HOST` is `localhost` or `127.0.0.1` and `STAGE` is not `prod`. For any other target the CA is required: without it the config check fails at startup.
 
@@ -75,7 +79,7 @@ The env files are gitignored. Do not commit them and do not print them.
 | Swagger UI | `http://localhost:8080/api` (JSON at `/api-json`) |
 | Socket namespace | `http://localhost:8080/pairs` |
 | Local Postgres | `localhost:5433`, container `cinematik-local-db`, database `cinematik_local`, user `cinematik` |
-| Test Postgres | `localhost:5432`, container `cinematik-test-db` |
+| Test Postgres | `127.0.0.1:5432`, container `cinematik-test-db`, database `cinematik_test` |
 
 A SQL shell on the local database: `docker exec -it cinematik-local-db psql -U cinematik -d cinematik_local`.
 
@@ -118,7 +122,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and p
 | `make ci` | Lint, script tests, typecheck, build, API unit tests (what CI runs) |
 | `make doctor` | react-doctor on the web files changed against `origin/dev`: fails on a new error or a PR score below 85 |
 | `npm test` | API unit tests (`*.spec.ts` next to the code, `STAGE=test`) |
-| `npm run db:test:start -w cinematik-api`, then `make test-integration` | API integration tests in `apps/api/test/`; needs `apps/api/.env.stage.test` |
+| `make test-integration` | API integration tests in `apps/api/test/`: starts the test database, builds the API, runs the suite. `make ci` does not run them |
 | `scripts/check-socket-contract.sh` | Socket event names in [socket-contract.md](socket-contract.md) against the code |
 | `scripts/check-single-copy.sh` | Checks that packages that must exist once are installed once, from `package-lock.json` |
 | `npm run lint`, `npm run format` | Biome lint and format check |

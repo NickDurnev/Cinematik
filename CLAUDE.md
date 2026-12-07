@@ -38,7 +38,8 @@ Run `make help` to list them.
 | `make api` / `make web` | API on :8080 / web app on :3000, against the local stack |
 | `make dev` | Postgres, API and web together (does not migrate) |
 | `make openapi` | Regenerate `docs/openapi.json` from the running API |
-| `make test-integration` | API integration tests on the test database, after the `DB_HOST` guard |
+| `make db-test` | Start the test Postgres (port 5432) |
+| `make test-integration` | After the `DB_HOST` guard: start the test database, build the API, run the API integration tests. `make ci` does not run them |
 | `make ci` | Lint (`biome ci`), script tests, typecheck, build, API unit tests. The same checks as CI. Required before a PR |
 | `make doctor` | react-doctor on the web files changed against `origin/dev` (fetches it first). Run it for web changes |
 | `make doctor-score` | react-doctor score of the whole web app. Informational |
