@@ -1,155 +1,175 @@
-import { INestApplication, ValidationPipe } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
+import { randomUUID } from "node:crypto";
+
 import * as request from "supertest";
 
-import { AppModule } from "@/app.module";
+import { CreateMovieDto } from "@/movies/dto";
 
-import { AuthHelper } from "../helpers/auth.helper";
-import { DatabaseHelper } from "../helpers/database.helper";
+import { createTestApp, TestApp } from "../helpers/app.helper";
+import { AuthHelper, ConfirmedUser } from "../helpers/auth.helper";
+import { resetDatabase } from "../helpers/database.helper";
 import { TestDataFactory } from "../helpers/test-data.factory";
 
 describe("Movies API (e2e)", () => {
-  let app: INestApplication;
-  let databaseHelper: DatabaseHelper;
+  let t: TestApp;
   let authHelper: AuthHelper;
-  let testDataFactory: TestDataFactory;
-  let accessToken: string;
+  const factory = new TestDataFactory();
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-    await app.init();
-
-    databaseHelper = new DatabaseHelper();
-    authHelper = new AuthHelper(app);
-    testDataFactory = new TestDataFactory();
-
-    try {
-      await databaseHelper.setupDatabase();
-
-      // Create a test user and get access token
-      const { accessToken: token } = await authHelper.signUp(
-        testDataFactory.createTestUser(),
-      );
-      accessToken = token;
-    } catch (error) {
-      console.warn(
-        "Warning: Could not connect to test database. Integration tests will be skipped.",
-      );
-    }
+    await resetDatabase();
+    t = await createTestApp();
+    authHelper = new AuthHelper(t);
   });
 
   afterAll(async () => {
-    try {
-      await databaseHelper.cleanupDatabase();
-      await databaseHelper.close();
-    } catch (error) {
-      console.warn("Warning: Could not cleanup test database");
-    }
-    await app.close();
+    await t?.close();
   });
 
-  beforeEach(async () => {
-    try {
-      await databaseHelper.beginTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not begin transaction");
-    }
+  const bearer = (user: ConfirmedUser) => ({
+    Authorization: `Bearer ${user.accessToken}`,
   });
 
-  afterEach(async () => {
-    try {
-      await databaseHelper.rollbackTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not rollback transaction");
-    }
-  });
+  async function addMovie(
+    user: ConfirmedUser,
+    overrides?: Partial<CreateMovieDto>,
+  ): Promise<{ id: string; idb_id: number; category: string }> {
+    const response = await request(t.app.getHttpServer())
+      .post("/movies")
+      .set(bearer(user))
+      .send(factory.createTestMovie(overrides))
+      .expect(201);
+    return response.body.data;
+  }
 
   describe("GET /movies", () => {
     it("should return paginated movies", async () => {
-      const response = await request(app.getHttpServer())
+      const user = await authHelper.createConfirmedUser();
+      const movie = await addMovie(user);
+
+      const response = await request(t.app.getHttpServer())
         .get("/movies")
-        .set("Authorization", `Bearer ${accessToken}`)
+        .query({ page: "1", category: "favorites" })
+        .set(bearer(user))
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body).toHaveProperty("meta");
-      expect(Array.isArray(response.body.data)).toBe(true);
-      expect(response.body.meta).toHaveProperty("total");
-      expect(response.body.meta).toHaveProperty("page");
-      expect(response.body.meta).toHaveProperty("limit");
+      expect(response.body.data).toEqual([
+        expect.objectContaining({ id: movie.id, user_id: user.user.id }),
+      ]);
+      expect(response.body.meta).toEqual({
+        total: 1,
+        page: 1,
+        limit: 10,
+        total_pages: 1,
+      });
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).get("/movies").expect(401);
+      await request(t.app.getHttpServer())
+        .get("/movies")
+        .query({ page: "1", category: "favorites" })
+        .expect(401);
     });
 
     it("should support pagination parameters", async () => {
-      const response = await request(app.getHttpServer())
+      const user = await authHelper.createConfirmedUser();
+      for (let i = 0; i < 11; i++) {
+        await addMovie(user);
+      }
+
+      const response = await request(t.app.getHttpServer())
         .get("/movies")
-        .query({ page: "1", limit: "10" })
-        .set("Authorization", `Bearer ${accessToken}`)
+        .query({ page: "2", category: "favorites" })
+        .set(bearer(user))
         .expect(200);
 
-      expect(response.body).toHaveProperty("meta");
-      expect(response.body.meta.page).toBe(1);
+      expect(response.body.data).toHaveLength(1);
+      expect(response.body.meta).toEqual({
+        total: 11,
+        page: 2,
+        limit: 10,
+        total_pages: 2,
+      });
     });
 
-    it("should filter by category if supported", async () => {
-      const response = await request(app.getHttpServer())
+    it("should filter by category", async () => {
+      const user = await authHelper.createConfirmedUser();
+      await addMovie(user, { category: "favorites" });
+      const watched = await addMovie(user, { category: "watched" });
+
+      const response = await request(t.app.getHttpServer())
         .get("/movies")
-        .query({ category: "action" })
-        .set("Authorization", `Bearer ${accessToken}`)
+        .query({ page: "1", category: "watched" })
+        .set(bearer(user))
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
+      expect(response.body.data).toEqual([
+        expect.objectContaining({ id: watched.id, category: "watched" }),
+      ]);
+    });
+
+    it("should return only the caller's entries", async () => {
+      const owner = await authHelper.createConfirmedUser();
+      const other = await authHelper.createConfirmedUser();
+      await addMovie(owner);
+
+      const response = await request(t.app.getHttpServer())
+        .get("/movies")
+        .query({ page: "1", category: "favorites" })
+        .set(bearer(other))
+        .expect(200);
+
+      expect(response.body.data).toEqual([]);
+      expect(response.body.meta.total).toBe(0);
     });
   });
 
   describe("POST /movies", () => {
     it("should create a new movie", async () => {
-      const movieData = testDataFactory.createTestMovie();
+      const user = await authHelper.createConfirmedUser();
+      const movieData = factory.createTestMovie();
 
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .post("/movies")
-        .set("Authorization", `Bearer ${accessToken}`)
+        .set(bearer(user))
         .send(movieData)
         .expect(201);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data).toHaveProperty("id");
-      expect(response.body.data.title).toBe(movieData.title);
-      expect(response.body.data.category).toBe(movieData.category);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          user_id: user.user.id,
+          idb_id: movieData.idb_id,
+          title: movieData.title,
+          category: movieData.category,
+          genres: movieData.genres,
+          release_date: movieData.release_date,
+          overview: movieData.overview,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      const movieData = testDataFactory.createTestMovie();
-
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .post("/movies")
-        .send(movieData)
+        .send(factory.createTestMovie())
         .expect(401);
     });
 
     it("should return 400 for invalid data", async () => {
-      await request(app.getHttpServer())
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
         .post("/movies")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({
-          title: "", // Empty title
-        })
+        .set(bearer(user))
+        .send({ ...factory.createTestMovie(), idb_id: "not-a-number" })
         .expect(400);
     });
 
     it("should return 400 for missing required fields", async () => {
-      await request(app.getHttpServer())
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
         .post("/movies")
-        .set("Authorization", `Bearer ${accessToken}`)
+        .set(bearer(user))
         .send({})
         .expect(400);
     });
@@ -157,97 +177,143 @@ describe("Movies API (e2e)", () => {
 
   describe("PATCH /movies/:id", () => {
     it("should update a movie", async () => {
-      // First create a movie
-      const movieData = testDataFactory.createTestMovie();
-      const createResponse = await request(app.getHttpServer())
-        .post("/movies")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(movieData);
+      const user = await authHelper.createConfirmedUser();
+      const movie = await addMovie(user, { category: "favorites" });
 
-      const movieId = createResponse.body.data.id;
-
-      // Update the movie
-      const updateData = {
-        category: "comedy",
-      };
-
-      const response = await request(app.getHttpServer())
-        .patch(`/movies/${movieId}`)
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(updateData)
+      const response = await request(t.app.getHttpServer())
+        .patch(`/movies/${movie.id}`)
+        .set(bearer(user))
+        .send({ category: "watched" })
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data.category).toBe(updateData.category);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ id: movie.id, category: "watched" }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
-        .patch("/movies/some-id")
-        .send({ category: "comedy" })
+      await request(t.app.getHttpServer())
+        .patch(`/movies/${randomUUID()}`)
+        .send({ category: "watched" })
         .expect(401);
     });
 
     it("should return 404 for non-existent movie", async () => {
-      const response = await request(app.getHttpServer())
-        .patch("/movies/non-existent-id")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ category: "comedy" });
+      const user = await authHelper.createConfirmedUser();
 
-      expect([404, 400]).toContain(response.status);
+      await request(t.app.getHttpServer())
+        .patch(`/movies/${randomUUID()}`)
+        .set(bearer(user))
+        .send({ category: "watched" })
+        .expect(404);
+    });
+
+    it("should return 404 for a malformed id", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .patch("/movies/non-existent-id")
+        .set(bearer(user))
+        .send({ category: "watched" })
+        .expect(404);
+    });
+
+    it("should return 404 for an entry of another user", async () => {
+      const owner = await authHelper.createConfirmedUser();
+      const other = await authHelper.createConfirmedUser();
+      const movie = await addMovie(owner, { category: "favorites" });
+
+      await request(t.app.getHttpServer())
+        .patch(`/movies/${movie.id}`)
+        .set(bearer(other))
+        .send({ category: "watched" })
+        .expect(404);
+
+      const ids = await request(t.app.getHttpServer())
+        .get("/movies/ids")
+        .set(bearer(owner))
+        .expect(200);
+      expect(ids.body.data).toEqual([
+        { id: movie.id, idb_id: movie.idb_id, category: "favorites" },
+      ]);
     });
   });
 
   describe("DELETE /movies/:id", () => {
     it("should delete a movie", async () => {
-      // First create a movie
-      const movieData = testDataFactory.createTestMovie();
-      const createResponse = await request(app.getHttpServer())
-        .post("/movies")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(movieData);
+      const user = await authHelper.createConfirmedUser();
+      const movie = await addMovie(user);
 
-      const movieId = createResponse.body.data.id;
-
-      // Delete the movie
-      await request(app.getHttpServer())
-        .delete(`/movies/${movieId}`)
-        .set("Authorization", `Bearer ${accessToken}`)
+      const response = await request(t.app.getHttpServer())
+        .delete(`/movies/${movie.id}`)
+        .set(bearer(user))
         .expect(200);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ id: movie.id }),
+      );
 
-      // Verify movie is deleted
-      await request(app.getHttpServer())
-        .get(`/movies/${movieId}`)
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(404);
+      const ids = await request(t.app.getHttpServer())
+        .get("/movies/ids")
+        .set(bearer(user))
+        .expect(200);
+      expect(ids.body.data).toEqual([]);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).delete("/movies/some-id").expect(401);
+      await request(t.app.getHttpServer())
+        .delete(`/movies/${randomUUID()}`)
+        .expect(401);
     });
 
     it("should return 404 for non-existent movie", async () => {
-      const response = await request(app.getHttpServer())
-        .delete("/movies/non-existent-id")
-        .set("Authorization", `Bearer ${accessToken}`);
+      const user = await authHelper.createConfirmedUser();
 
-      expect([404, 200]).toContain(response.status);
+      await request(t.app.getHttpServer())
+        .delete(`/movies/${randomUUID()}`)
+        .set(bearer(user))
+        .expect(404);
+    });
+
+    it("should return 404 for an entry of another user", async () => {
+      const owner = await authHelper.createConfirmedUser();
+      const other = await authHelper.createConfirmedUser();
+      const movie = await addMovie(owner);
+
+      await request(t.app.getHttpServer())
+        .delete(`/movies/${movie.id}`)
+        .set(bearer(other))
+        .expect(404);
+
+      const ids = await request(t.app.getHttpServer())
+        .get("/movies/ids")
+        .set(bearer(owner))
+        .expect(200);
+      expect(ids.body.data).toHaveLength(1);
     });
   });
 
   describe("GET /movies/ids", () => {
     it("should return user movie IDs", async () => {
-      const response = await request(app.getHttpServer())
+      const user = await authHelper.createConfirmedUser();
+      const favorite = await addMovie(user, { category: "favorites" });
+      const watched = await addMovie(user, { category: "watched" });
+
+      const response = await request(t.app.getHttpServer())
         .get("/movies/ids")
-        .set("Authorization", `Bearer ${accessToken}`)
+        .set(bearer(user))
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
+      expect(response.body.data).toEqual(
+        expect.arrayContaining([
+          { id: favorite.id, idb_id: favorite.idb_id, category: "favorites" },
+          { id: watched.id, idb_id: watched.idb_id, category: "watched" },
+        ]),
+      );
+      expect(response.body.data).toHaveLength(2);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).get("/movies/ids").expect(401);
+      await request(t.app.getHttpServer()).get("/movies/ids").expect(401);
     });
   });
 });

@@ -1,251 +1,268 @@
-import { INestApplication, ValidationPipe } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
 import * as request from "supertest";
 
-import { AppModule } from "@/app.module";
+import { CreateReviewDto } from "@/reviews/dto";
 
-import { AuthHelper } from "../helpers/auth.helper";
-import { DatabaseHelper } from "../helpers/database.helper";
+import { createTestApp, TestApp } from "../helpers/app.helper";
+import { AuthHelper, ConfirmedUser } from "../helpers/auth.helper";
+import { resetDatabase } from "../helpers/database.helper";
 import { TestDataFactory } from "../helpers/test-data.factory";
 
 describe("Reviews API (e2e)", () => {
-  let app: INestApplication;
-  let databaseHelper: DatabaseHelper;
+  let t: TestApp;
   let authHelper: AuthHelper;
-  let testDataFactory: TestDataFactory;
-  let accessToken: string;
+  const factory = new TestDataFactory();
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-    await app.init();
-
-    databaseHelper = new DatabaseHelper();
-    authHelper = new AuthHelper(app);
-    testDataFactory = new TestDataFactory();
-
-    try {
-      await databaseHelper.setupDatabase();
-
-      // Create a test user and get access token
-      const { accessToken: token } = await authHelper.signUp(
-        testDataFactory.createTestUser(),
-      );
-      accessToken = token;
-    } catch (error) {
-      console.warn(
-        "Warning: Could not connect to test database. Integration tests will be skipped.",
-      );
-    }
+    await resetDatabase();
+    t = await createTestApp();
+    authHelper = new AuthHelper(t);
   });
 
   afterAll(async () => {
-    try {
-      await databaseHelper.cleanupDatabase();
-      await databaseHelper.close();
-    } catch (error) {
-      console.warn("Warning: Could not cleanup test database");
-    }
-    await app.close();
+    await t?.close();
   });
 
-  beforeEach(async () => {
-    try {
-      await databaseHelper.beginTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not begin transaction");
-    }
+  const bearer = (user: ConfirmedUser) => ({
+    Authorization: `Bearer ${user.accessToken}`,
   });
 
-  afterEach(async () => {
-    try {
-      await databaseHelper.rollbackTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not rollback transaction");
-    }
-  });
+  async function addReview(
+    user: ConfirmedUser,
+    overrides?: Partial<CreateReviewDto>,
+  ): Promise<{ id: string; text: string; rating: string }> {
+    const response = await request(t.app.getHttpServer())
+      .post("/reviews")
+      .set(bearer(user))
+      .send(factory.createTestReview(overrides))
+      .expect(201);
+    return response.body.data;
+  }
 
+  // Reviews are one per user, and GET /reviews lists the reviews of every user.
+  // The GET tests run first, each on an empty table.
   describe("GET /reviews", () => {
-    it("should return reviews for a movie", async () => {
-      const response = await request(app.getHttpServer())
+    beforeEach(async () => {
+      await resetDatabase();
+    });
+
+    it("should return paginated reviews with author name and picture", async () => {
+      const author = await authHelper.createConfirmedUser();
+      const review = await addReview(author);
+
+      const response = await request(t.app.getHttpServer())
         .get("/reviews")
-        .query({ movie_id: "test-movie-id" })
-        .set("Authorization", `Bearer ${accessToken}`)
+        .query({ page: "1" })
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
+      expect(response.body.data).toEqual([
+        expect.objectContaining({
+          id: review.id,
+          user_id: author.user.id,
+          text: review.text,
+          rating: review.rating,
+          name: author.user.name,
+          picture: expect.any(String),
+        }),
+      ]);
+      expect(response.body.meta).toEqual({
+        total: 1,
+        page: 1,
+        limit: 10,
+        total_pages: 1,
+      });
     });
 
-    it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
+    it("should return reviews when not authenticated", async () => {
+      const first = await authHelper.createConfirmedUser();
+      const second = await authHelper.createConfirmedUser();
+      await addReview(first);
+      await addReview(second);
+
+      const response = await request(t.app.getHttpServer())
         .get("/reviews")
-        .query({ movie_id: "test-movie-id" })
-        .expect(401);
+        .query({ page: "1" })
+        .expect(200);
+
+      expect(response.body.data).toHaveLength(2);
+      expect(response.body.meta.total).toBe(2);
     });
 
-    it("should require movie_id parameter", async () => {
-      const response = await request(app.getHttpServer())
-        .get("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`);
+    it("should put the caller's own review first on page 1", async () => {
+      const others = [
+        await authHelper.createConfirmedUser(),
+        await authHelper.createConfirmedUser(),
+      ];
+      for (const other of others) {
+        await addReview(other);
+      }
+      const caller = await authHelper.createConfirmedUser();
+      const own = await addReview(caller);
 
-      // Should either return 400 for missing parameter or empty array
-      expect([200, 400]).toContain(response.status);
+      const response = await request(t.app.getHttpServer())
+        .get("/reviews")
+        .query({ page: "1" })
+        .set(bearer(caller))
+        .expect(200);
+
+      expect(response.body.data).toHaveLength(3);
+      expect(response.body.data[0]).toEqual(
+        expect.objectContaining({ id: own.id, user_id: caller.user.id }),
+      );
+      expect(response.body.meta.total).toBe(3);
+    });
+
+    it("should require the page parameter", async () => {
+      await request(t.app.getHttpServer()).get("/reviews").expect(400);
     });
   });
 
   describe("POST /reviews", () => {
     it("should create a new review", async () => {
-      const reviewData = testDataFactory.createTestReview({
-        movieId: "test-movie-id",
-        rating: 8,
-        comment: "Great movie!",
+      const user = await authHelper.createConfirmedUser();
+      const reviewData = factory.createTestReview({
+        text: "Great movie!",
+        rating: "4",
       });
 
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .post("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`)
+        .set(bearer(user))
         .send(reviewData)
         .expect(201);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data).toHaveProperty("id");
-      expect(response.body.data.rating).toBe(reviewData.rating);
-      expect(response.body.data.comment).toBe(reviewData.comment);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          user_id: user.user.id,
+          text: reviewData.text,
+          rating: reviewData.rating,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      const reviewData = testDataFactory.createTestReview();
-
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .post("/reviews")
-        .send(reviewData)
+        .send(factory.createTestReview())
         .expect(401);
     });
 
-    it("should return 400 for invalid rating", async () => {
-      const reviewData = {
-        movie_id: "test-movie-id",
-        rating: 15, // Invalid rating > 10
-        comment: "Great movie!",
-      };
+    it("should return 400 for a rating longer than 5 characters", async () => {
+      const user = await authHelper.createConfirmedUser();
 
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .post("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(reviewData)
+        .set(bearer(user))
+        .send(factory.createTestReview({ rating: "123456" }))
         .expect(400);
     });
 
     it("should return 400 for missing required fields", async () => {
-      await request(app.getHttpServer())
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
         .post("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({
-          movie_id: "test-movie-id",
-          // Missing rating and comment
-        })
+        .set(bearer(user))
+        .send({ text: "Only the text, no rating." })
         .expect(400);
     });
 
-    it("should validate rating range (1-10)", async () => {
-      const reviewData = {
-        movie_id: "test-movie-id",
-        rating: 0, // Invalid rating < 1
-        comment: "Great movie!",
-      };
+    it("should return 400 for a rating that is not a string", async () => {
+      const user = await authHelper.createConfirmedUser();
 
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .post("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(reviewData)
+        .set(bearer(user))
+        .send({ text: "Great movie!", rating: 0 })
+        .expect(400);
+    });
+
+    it("should return 400 for text shorter than 5 or longer than 200 characters", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/reviews")
+        .set(bearer(user))
+        .send(factory.createTestReview({ text: "Good" }))
+        .expect(400);
+      await request(t.app.getHttpServer())
+        .post("/reviews")
+        .set(bearer(user))
+        .send(factory.createTestReview({ text: "a".repeat(201) }))
         .expect(400);
     });
   });
 
-  describe("PATCH /reviews/:id", () => {
-    it("should update a review", async () => {
-      // First create a review
-      const reviewData = testDataFactory.createTestReview();
-      const createResponse = await request(app.getHttpServer())
-        .post("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(reviewData);
+  describe("PATCH /reviews", () => {
+    it("should update the caller's review", async () => {
+      const user = await authHelper.createConfirmedUser();
+      const review = await addReview(user);
+      const updateData = { text: "Updated comment", rating: "3" };
 
-      const reviewId = createResponse.body.data.id;
-
-      // Update the review
-      const updateData = {
-        rating: 9,
-        comment: "Updated comment",
-      };
-
-      const response = await request(app.getHttpServer())
-        .patch(`/reviews/${reviewId}`)
-        .set("Authorization", `Bearer ${accessToken}`)
+      const response = await request(t.app.getHttpServer())
+        .patch("/reviews")
+        .set(bearer(user))
         .send(updateData)
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data.rating).toBe(updateData.rating);
-      expect(response.body.data.comment).toBe(updateData.comment);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          id: review.id,
+          user_id: user.user.id,
+          ...updateData,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
-        .patch("/reviews/some-id")
-        .send({ rating: 9 })
+      await request(t.app.getHttpServer())
+        .patch("/reviews")
+        .send(factory.createTestReview())
         .expect(401);
     });
 
-    it("should return 404 for non-existent review", async () => {
-      const response = await request(app.getHttpServer())
-        .patch("/reviews/non-existent-id")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ rating: 9 });
+    it("should return 404 when the caller has no review", async () => {
+      const user = await authHelper.createConfirmedUser();
 
-      expect([404, 400]).toContain(response.status);
+      await request(t.app.getHttpServer())
+        .patch("/reviews")
+        .set(bearer(user))
+        .send(factory.createTestReview())
+        .expect(404);
     });
   });
 
-  describe("DELETE /reviews/:id", () => {
-    it("should delete a review", async () => {
-      // First create a review
-      const reviewData = testDataFactory.createTestReview();
-      const createResponse = await request(app.getHttpServer())
-        .post("/reviews")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send(reviewData);
+  describe("DELETE /reviews", () => {
+    it("should delete the caller's review", async () => {
+      const user = await authHelper.createConfirmedUser();
+      const review = await addReview(user);
 
-      const reviewId = createResponse.body.data.id;
-
-      // Delete the review
-      await request(app.getHttpServer())
-        .delete(`/reviews/${reviewId}`)
-        .set("Authorization", `Bearer ${accessToken}`)
+      const response = await request(t.app.getHttpServer())
+        .delete("/reviews")
+        .set(bearer(user))
         .expect(200);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ id: review.id }),
+      );
 
-      // Verify review is deleted
-      await request(app.getHttpServer())
-        .get(`/reviews/${reviewId}`)
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(404);
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(bearer(user))
+        .expect(200);
+      expect(profile.body.data.is_left_review).toBe(false);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).delete("/reviews/some-id").expect(401);
+      await request(t.app.getHttpServer()).delete("/reviews").expect(401);
     });
 
-    it("should return 404 for non-existent review", async () => {
-      const response = await request(app.getHttpServer())
-        .delete("/reviews/non-existent-id")
-        .set("Authorization", `Bearer ${accessToken}`);
+    it("should return 404 when the caller has no review", async () => {
+      const user = await authHelper.createConfirmedUser();
 
-      expect([404, 200]).toContain(response.status);
+      await request(t.app.getHttpServer())
+        .delete("/reviews")
+        .set(bearer(user))
+        .expect(404);
     });
   });
 });
