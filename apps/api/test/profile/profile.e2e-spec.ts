@@ -3,21 +3,12 @@ import * as request from "supertest";
 import { createTestApp, TestApp } from "../helpers/app.helper";
 import { AuthHelper } from "../helpers/auth.helper";
 import { resetDatabase } from "../helpers/database.helper";
-
-const LIBRARY_MOVIE = {
-  idb_id: 1001,
-  poster_path: "/fake-movie-1.jpg",
-  category: "favorites",
-  title: "Fake Movie 1",
-  vote_average: 7,
-  genres: [{ id: 28, name: "Action" }],
-  release_date: "2020-01-01",
-  overview: "Overview of fake movie 1",
-};
+import { TestDataFactory } from "../helpers/test-data.factory";
 
 describe("Profile API (e2e)", () => {
   let t: TestApp;
   let authHelper: AuthHelper;
+  const factory = new TestDataFactory();
 
   beforeAll(async () => {
     await resetDatabase();
@@ -129,32 +120,39 @@ describe("Profile API (e2e)", () => {
         .expect(401);
     });
 
-    // https://github.com/NickDurnev/Cinematik/issues/12
-    it.failing("should delete a user who has a review and a library movie", async () => {
-      const { accessToken, credentials } =
-        await authHelper.createConfirmedUser();
-      const auth = { Authorization: `Bearer ${accessToken}` };
+    describe("a user who has a review and a library movie", () => {
+      let auth: { Authorization: string };
+      let credentials: { email: string; password: string };
 
-      await request(t.app.getHttpServer())
-        .post("/reviews")
-        .set(auth)
-        .send({ text: "A review long enough to pass.", rating: "5" })
-        .expect(201);
-      await request(t.app.getHttpServer())
-        .post("/movies")
-        .set(auth)
-        .send(LIBRARY_MOVIE)
-        .expect(201);
+      beforeAll(async () => {
+        const created = await authHelper.createConfirmedUser();
+        credentials = created.credentials;
+        auth = { Authorization: `Bearer ${created.accessToken}` };
 
-      await request(t.app.getHttpServer())
-        .delete("/profile")
-        .set(auth)
-        .expect(200);
+        await request(t.app.getHttpServer())
+          .post("/reviews")
+          .set(auth)
+          .send({ text: "A review long enough to pass.", rating: "5" })
+          .expect(201);
+        await request(t.app.getHttpServer())
+          .post("/movies")
+          .set(auth)
+          .send(factory.createTestMovie())
+          .expect(201);
+      });
 
-      await request(t.app.getHttpServer())
-        .post("/auth/signin")
-        .send(credentials)
-        .expect(401);
+      // https://github.com/NickDurnev/Cinematik/issues/12
+      it.failing("should be deleted", async () => {
+        await request(t.app.getHttpServer())
+          .delete("/profile")
+          .set(auth)
+          .expect(200);
+
+        await request(t.app.getHttpServer())
+          .post("/auth/signin")
+          .send(credentials)
+          .expect(401);
+      });
     });
 
     it("should return 401 when not authenticated", async () => {
