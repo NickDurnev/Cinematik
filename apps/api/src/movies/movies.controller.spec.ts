@@ -153,7 +153,11 @@ describe("MoviesController", () => {
 
       const result = await controller.updateMovieById("1", updateDto, mockUser);
 
-      expect(service.updateMovie).toHaveBeenCalledWith("1", updateDto);
+      expect(service.updateMovie).toHaveBeenCalledWith(
+        "1",
+        updateDto,
+        mockUser,
+      );
       expect(result).toEqual(mockMovie);
     });
   });
@@ -166,7 +170,7 @@ describe("MoviesController", () => {
 
       const result = await controller.deleteMovieById("1", mockUser);
 
-      expect(service.deleteMovie).toHaveBeenCalledWith("1");
+      expect(service.deleteMovie).toHaveBeenCalledWith("1", mockUser);
       expect(result).toEqual(mockMovie);
     });
   });

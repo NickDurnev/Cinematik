@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { User } from "@/auth/schema";
 import { PageMetaData } from "@/types";
@@ -9,7 +10,10 @@ import { Movie } from "./schema";
 
 @Injectable()
 class MoviesService {
-  constructor(private moviesRepository: MoviesRepository) {}
+  constructor(
+    private moviesRepository: MoviesRepository,
+    private readonly i18n: I18nService,
+  ) {}
 
   getMovies(
     getDto: GetMoviesDto,
@@ -22,18 +26,36 @@ class MoviesService {
     return this.moviesRepository.createMovie(createMovieDto, user);
   }
 
-  updateMovie(movieId: string, updateMovieDto: UpdateMovieDto): Promise<Movie> {
-    return this.moviesRepository.updateMovie(movieId, updateMovieDto);
+  async updateMovie(
+    movieId: string,
+    updateMovieDto: UpdateMovieDto,
+    user: User,
+  ): Promise<Movie> {
+    const movie = await this.moviesRepository.updateMovie(
+      movieId,
+      updateMovieDto,
+      user,
+    );
+    return movie ?? this.throwMovieNotFound();
   }
 
-  async deleteMovie(movieId: string): Promise<Movie> {
-    return await this.moviesRepository.deleteMovie(movieId);
+  async deleteMovie(movieId: string, user: User): Promise<Movie> {
+    const movie = await this.moviesRepository.deleteMovie(movieId, user);
+    return movie ?? this.throwMovieNotFound();
   }
 
   getUserMovieIds(
     user: User,
   ): Promise<Pick<Movie, "id" | "idb_id" | "category">[]> {
     return this.moviesRepository.getUserMovieIds(user);
+  }
+
+  private throwMovieNotFound(): never {
+    throw new NotFoundException(
+      this.i18n.t("content.movieNotFound", {
+        lang: I18nContext.current().lang,
+      }),
+    );
   }
 }
 

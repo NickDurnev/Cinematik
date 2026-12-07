@@ -6,7 +6,6 @@ import {
 } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { User } from "@/auth/schema";
 import { DATABASE_CONNECTION } from "@/database/database.connection";
@@ -20,7 +19,6 @@ class MoviesRepository {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly database: NodePgDatabase,
-    private readonly i18n: I18nService,
   ) {}
 
   private logger = new Logger("MoviesRepository");
@@ -94,7 +92,8 @@ class MoviesRepository {
   async updateMovie(
     movieId: string,
     updateMovieDto: UpdateMovieDto,
-  ): Promise<Movie> {
+    user: User,
+  ): Promise<Movie | undefined> {
     const { category } = updateMovieDto;
 
     try {
@@ -103,16 +102,8 @@ class MoviesRepository {
         .set({
           ...(category && { category }),
         })
-        .where(eq(movies.id, movieId))
+        .where(and(eq(movies.id, movieId), eq(movies.user_id, user.id)))
         .returning();
-
-      if (!updatedMovie) {
-        throw new Error(
-          this.i18n.t("content.movieNotFound", {
-            lang: I18nContext.current().lang,
-          }),
-        );
-      }
 
       return updatedMovie;
     } catch (error) {
@@ -124,20 +115,12 @@ class MoviesRepository {
     }
   }
 
-  async deleteMovie(movieId: string): Promise<Movie> {
+  async deleteMovie(movieId: string, user: User): Promise<Movie | undefined> {
     try {
       const [deletedMovie] = await this.database
         .delete(movies)
-        .where(eq(movies.id, movieId))
+        .where(and(eq(movies.id, movieId), eq(movies.user_id, user.id)))
         .returning();
-
-      if (!deletedMovie) {
-        throw new Error(
-          this.i18n.t("content.movieNotFound", {
-            lang: I18nContext.current().lang,
-          }),
-        );
-      }
 
       return deletedMovie;
     } catch (error) {

@@ -10,6 +10,13 @@ import MoviesRepository from "./movies.repository";
 import MoviesService from "./movies.service";
 import { Movie } from "./schema";
 
+jest.mock("nestjs-i18n", () => ({
+  I18nContext: {
+    current: jest.fn().mockReturnValue({ lang: "en" }),
+  },
+  I18nService: jest.fn(),
+}));
+
 // Mock data
 const mockMovie: Movie = {
   id: "1",
@@ -174,55 +181,52 @@ describe("MoviesService", () => {
   });
 
   describe("updateMovie", () => {
-    it("should update a movie", async () => {
+    it("should update the movie when the caller has the entry", async () => {
       const movieId = "1";
-      const updateDto: UpdateMovieDto = { category: "watched" }; // Using valid enum value
+      const updateDto: UpdateMovieDto = { category: "watched" };
       const updatedMovie = { ...mockMovie, id: movieId, category: "watched" };
 
       mockMoviesRepository.updateMovie.mockResolvedValue(updatedMovie);
 
-      const result = await service.updateMovie(movieId, updateDto);
+      const result = await service.updateMovie(movieId, updateDto, mockUser);
 
-      expect(repository.updateMovie).toHaveBeenCalledWith(movieId, updateDto);
+      expect(repository.updateMovie).toHaveBeenCalledWith(
+        movieId,
+        updateDto,
+        mockUser,
+      );
       expect(result).toEqual(updatedMovie);
     });
 
-    it("should handle movie not found", async () => {
-      const movieId = "999";
-      const updateDto: UpdateMovieDto = { category: "watched" }; // Using valid enum value
+    it("should throw NotFoundException when the caller has no such entry", async () => {
+      const updateDto: UpdateMovieDto = { category: "watched" };
 
-      mockMoviesRepository.updateMovie.mockRejectedValue(
-        new Error("Movie not found"),
-      );
+      mockMoviesRepository.updateMovie.mockResolvedValue(undefined);
 
-      await expect(service.updateMovie(movieId, updateDto)).rejects.toThrow(
-        "Movie not found",
-      );
+      await expect(
+        service.updateMovie("999", updateDto, mockUser),
+      ).rejects.toThrow(new NotFoundException("content.movieNotFound"));
     });
   });
 
   describe("deleteMovie", () => {
-    it("should delete a movie", async () => {
+    it("should delete the movie when the caller has the entry", async () => {
       const movieId = "1";
       const deletedMovie = { ...mockMovie, id: movieId };
 
       mockMoviesRepository.deleteMovie.mockResolvedValue(deletedMovie);
 
-      const result = await service.deleteMovie(movieId);
+      const result = await service.deleteMovie(movieId, mockUser);
 
-      expect(repository.deleteMovie).toHaveBeenCalledWith(movieId);
+      expect(repository.deleteMovie).toHaveBeenCalledWith(movieId, mockUser);
       expect(result).toEqual(deletedMovie);
     });
 
-    it("should handle movie not found during deletion", async () => {
-      const movieId = "999";
+    it("should throw NotFoundException when the caller has no such entry", async () => {
+      mockMoviesRepository.deleteMovie.mockResolvedValue(undefined);
 
-      mockMoviesRepository.deleteMovie.mockRejectedValue(
-        new Error("Movie not found"),
-      );
-
-      await expect(service.deleteMovie(movieId)).rejects.toThrow(
-        "Movie not found",
+      await expect(service.deleteMovie("999", mockUser)).rejects.toThrow(
+        new NotFoundException("content.movieNotFound"),
       );
     });
   });

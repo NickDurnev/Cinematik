@@ -3,8 +3,10 @@ import {
   Controller,
   Delete,
   Get,
+  HttpStatus,
   Logger,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -36,6 +38,11 @@ import {
 } from "./movies.docs";
 import MoviesService from "./movies.service";
 import { Movie } from "./schema";
+
+// A malformed id names no entry: answer 404, as for an unknown id.
+const ENTRY_ID_PIPE = new ParseUUIDPipe({
+  errorHttpStatusCode: HttpStatus.NOT_FOUND,
+});
 
 @ApiTags("Movies")
 @Controller("movies")
@@ -103,7 +110,7 @@ class MoviesController {
     description: "Movie not found",
   })
   updateMovieById(
-    @Param("id") id: string,
+    @Param("id", ENTRY_ID_PIPE) id: string,
     @Body() updateMovieDto: UpdateMovieDto,
     @GetUser() user: User,
   ): Promise<Movie> {
@@ -112,7 +119,7 @@ class MoviesController {
         updateMovieDto,
       )}`,
     );
-    return this.moviesService.updateMovie(id, updateMovieDto);
+    return this.moviesService.updateMovie(id, updateMovieDto, user);
   }
 
   @ApiBearerAuth()
@@ -127,11 +134,11 @@ class MoviesController {
     description: "Movie not found",
   })
   deleteMovieById(
-    @Param("id") id: string,
+    @Param("id", ENTRY_ID_PIPE) id: string,
     @GetUser() user: User,
   ): Promise<Movie> {
     this.logger.verbose(`User "${user.name}" deleting movie`);
-    return this.moviesService.deleteMovie(id);
+    return this.moviesService.deleteMovie(id, user);
   }
 
   @Get("ids")
