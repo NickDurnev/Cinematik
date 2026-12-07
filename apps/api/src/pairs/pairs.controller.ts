@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Logger,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -45,6 +46,11 @@ import {
   PairSession,
   SessionFilter,
 } from "./schema";
+
+// A malformed id names no row: answer 404, as for an unknown id.
+const ID_PIPE = new ParseUUIDPipe({
+  errorHttpStatusCode: HttpStatus.NOT_FOUND,
+});
 
 @ApiTags("Pairs")
 @Controller("pairs")
@@ -126,7 +132,7 @@ export class PairsController {
   })
   async respondToPairRequest(
     @GetUser() user: User,
-    @Param("id") requestId: string,
+    @Param("id", ID_PIPE) requestId: string,
     @Body() dto: RespondPairRequestDto,
   ): Promise<ResponseWrapper<{ request: PairRequest; pair?: Pair }>> {
     this.logger.verbose(
@@ -182,7 +188,7 @@ export class PairsController {
   })
   async deletePair(
     @GetUser() user: User,
-    @Param("id") pairId: string,
+    @Param("id", ID_PIPE) pairId: string,
   ): Promise<ResponseWrapper<Pair>> {
     this.logger.verbose(`User "${user.name}" deleting pair ${pairId}`);
     const data = await this.pairsService.deletePair(user, pairId);
@@ -216,7 +222,7 @@ export class PairsController {
   })
   async createSession(
     @GetUser() user: User,
-    @Param("pairId") pairId: string,
+    @Param("pairId", ID_PIPE) pairId: string,
     @Body() dto: CreateSessionDto,
   ): Promise<ResponseWrapper<PairSession>> {
     this.logger.verbose(
@@ -247,7 +253,7 @@ export class PairsController {
   })
   async getActiveSession(
     @GetUser() user: User,
-    @Param("pairId") pairId: string,
+    @Param("pairId", ID_PIPE) pairId: string,
   ): Promise<
     ResponseWrapper<
       | (PairSession & {
@@ -283,7 +289,7 @@ export class PairsController {
   })
   async proposeFilters(
     @GetUser() user: User,
-    @Param("sessionId") sessionId: string,
+    @Param("sessionId", ID_PIPE) sessionId: string,
     @Body() dto: ProposeFiltersDto,
   ): Promise<
     ResponseWrapper<{ session: PairSession; filters: SessionFilter }>
@@ -322,7 +328,7 @@ export class PairsController {
   })
   async acceptFilters(
     @GetUser() user: User,
-    @Param("sessionId") sessionId: string,
+    @Param("sessionId", ID_PIPE) sessionId: string,
   ): Promise<
     ResponseWrapper<{ session: PairSession; filters: SessionFilter }>
   > {
@@ -359,7 +365,7 @@ export class PairsController {
   })
   async endSession(
     @GetUser() user: User,
-    @Param("sessionId") sessionId: string,
+    @Param("sessionId", ID_PIPE) sessionId: string,
   ): Promise<ResponseWrapper<PairSession>> {
     this.logger.verbose(`User "${user.name}" ending session ${sessionId}`);
     const data = await this.pairsService.endSession(user, sessionId);
@@ -392,7 +398,7 @@ export class PairsController {
   })
   async getNextContent(
     @GetUser() user: User,
-    @Param("sessionId") sessionId: string,
+    @Param("sessionId", ID_PIPE) sessionId: string,
   ): Promise<
     ResponseWrapper<{
       id: number;
@@ -431,7 +437,7 @@ export class PairsController {
   })
   async recordSwipe(
     @GetUser() user: User,
-    @Param("sessionId") sessionId: string,
+    @Param("sessionId", ID_PIPE) sessionId: string,
     @Body() dto: RecordSwipeDto,
   ): Promise<ResponseWrapper<{ matched: boolean; match?: PairMatch }>> {
     this.logger.verbose(
@@ -475,7 +481,7 @@ export class PairsController {
   })
   async getMatches(
     @GetUser() user: User,
-    @Param("pairId") pairId: string,
+    @Param("pairId", ID_PIPE) pairId: string,
     @Query() dto: GetMatchesDto,
   ): Promise<ResponseWrapper<PairMatch[]>> {
     const data = await this.pairsService.getMatches(user, pairId, dto);
@@ -509,7 +515,7 @@ export class PairsController {
   })
   async markMatchAsWatched(
     @GetUser() user: User,
-    @Param("matchId") matchId: string,
+    @Param("matchId", ID_PIPE) matchId: string,
     @Body("watched") watched: boolean,
   ): Promise<ResponseWrapper<PairMatch>> {
     this.logger.verbose(
