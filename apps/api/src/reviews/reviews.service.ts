@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { User } from "@/auth/schema";
 import { PageMetaData, ReviewWithUser } from "@/types";
@@ -9,7 +10,10 @@ import { Review } from "./schema";
 
 @Injectable()
 class ReviewsService {
-  constructor(private reviewsRepository: ReviewsRepository) {}
+  constructor(
+    private reviewsRepository: ReviewsRepository,
+    private readonly i18n: I18nService,
+  ) {}
 
   getReviews(
     getDto: GetReviewsDto,
@@ -22,19 +26,32 @@ class ReviewsService {
     return this.reviewsRepository.createReview(createReviewDto, user);
   }
 
-  updateReview(
+  async updateReview(
     userId: string,
     updateReviewDto: UpdateReviewDto,
   ): Promise<Review> {
-    return this.reviewsRepository.updateReview(userId, updateReviewDto);
+    const review = await this.reviewsRepository.updateReview(
+      userId,
+      updateReviewDto,
+    );
+    return review ?? this.throwReviewNotFound();
   }
 
   async deleteReview(userId: string): Promise<Review> {
-    return await this.reviewsRepository.deleteReview(userId);
+    const review = await this.reviewsRepository.deleteReview(userId);
+    return review ?? this.throwReviewNotFound();
   }
 
   async getUserReviews(userId: string): Promise<Review> {
     return await this.reviewsRepository.getUserReviews(userId);
+  }
+
+  private throwReviewNotFound(): never {
+    throw new NotFoundException(
+      this.i18n.t("content.reviewNotFound", {
+        lang: I18nContext.current().lang,
+      }),
+    );
   }
 }
 
