@@ -39,7 +39,7 @@ describe("Reviews API (e2e)", () => {
   }
 
   // Reviews are one per user, and GET /reviews lists the reviews of every user.
-  // The GET tests run first, each on an empty table.
+  // Each GET test starts on an empty table.
   describe("GET /reviews", () => {
     beforeEach(async () => {
       await resetDatabase();

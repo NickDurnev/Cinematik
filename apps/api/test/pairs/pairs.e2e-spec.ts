@@ -1,340 +1,285 @@
-import { INestApplication, ValidationPipe } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
+import { randomUUID } from "node:crypto";
+
 import * as request from "supertest";
 
-import { AppModule } from "@/app.module";
-
-import { AuthHelper } from "../helpers/auth.helper";
-import { DatabaseHelper } from "../helpers/database.helper";
-import { TestDataFactory } from "../helpers/test-data.factory";
+import { createTestApp, TestApp } from "../helpers/app.helper";
+import { AuthHelper, ConfirmedUser } from "../helpers/auth.helper";
+import { resetDatabase } from "../helpers/database.helper";
 
 describe("Pairs API (e2e)", () => {
-  let app: INestApplication;
-  let databaseHelper: DatabaseHelper;
+  let t: TestApp;
   let authHelper: AuthHelper;
-  let testDataFactory: TestDataFactory;
-  let user1Token: string;
-  let user2Token: string;
-  let user1Data: any;
-  let user2Data: any;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-    await app.init();
-
-    databaseHelper = new DatabaseHelper();
-    authHelper = new AuthHelper(app);
-    testDataFactory = new TestDataFactory();
-
-    try {
-      await databaseHelper.setupDatabase();
-
-      // Create two test users
-      const user1 = await authHelper.signUp(testDataFactory.createTestUser());
-      user1Token = user1.accessToken;
-      user1Data = user1.user;
-
-      const user2 = await authHelper.signUp(testDataFactory.createTestUser());
-      user2Token = user2.accessToken;
-      user2Data = user2.user;
-    } catch (error) {
-      console.warn(
-        "Warning: Could not connect to test database. Integration tests will be skipped.",
-      );
-    }
+    await resetDatabase();
+    t = await createTestApp();
+    authHelper = new AuthHelper(t);
   });
 
   afterAll(async () => {
-    try {
-      await databaseHelper.cleanupDatabase();
-      await databaseHelper.close();
-    } catch (error) {
-      console.warn("Warning: Could not cleanup test database");
-    }
-    await app.close();
+    await t?.close();
   });
 
-  beforeEach(async () => {
-    try {
-      await databaseHelper.beginTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not begin transaction");
-    }
+  const bearer = (user: ConfirmedUser) => ({
+    Authorization: `Bearer ${user.accessToken}`,
   });
 
-  afterEach(async () => {
-    try {
-      await databaseHelper.rollbackTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not rollback transaction");
-    }
-  });
+  /** Two new confirmed users that have nothing to do with each other yet. */
+  async function twoUsers(): Promise<[ConfirmedUser, ConfirmedUser]> {
+    return [
+      await authHelper.createConfirmedUser(),
+      await authHelper.createConfirmedUser(),
+    ];
+  }
+
+  async function sendRequest(
+    from: ConfirmedUser,
+    to: ConfirmedUser,
+  ): Promise<{ id: string; requester_id: string; requested_id: string }> {
+    const response = await request(t.app.getHttpServer())
+      .post("/pairs/requests")
+      .set(bearer(from))
+      .send({ email: to.user.email })
+      .expect(201);
+    return response.body.data;
+  }
+
+  /** `from` sends a request, `to` accepts it; returns the new pair. */
+  async function pairUp(
+    from: ConfirmedUser,
+    to: ConfirmedUser,
+  ): Promise<{ id: string; user1_id: string; user2_id: string }> {
+    const pairRequest = await sendRequest(from, to);
+    const response = await request(t.app.getHttpServer())
+      .patch(`/pairs/requests/${pairRequest.id}`)
+      .set(bearer(to))
+      .send({ action: "accept" })
+      .expect(200);
+    return response.body.data.pair;
+  }
 
   describe("POST /pairs/requests", () => {
     it("should send a pair request successfully", async () => {
-      const response = await request(app.getHttpServer())
+      const [requester, requested] = await twoUsers();
+
+      const response = await request(t.app.getHttpServer())
         .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        })
+        .set(bearer(requester))
+        .send({ username: requested.user.name })
         .expect(201);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data).toHaveProperty("id");
-      expect(response.body.data.requester_id).toBe(user1Data.id);
-      expect(response.body.data.requested_id).toBe(user2Data.id);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          requester_id: requester.user.id,
+          requested_id: requested.user.id,
+          status: "pending",
+        }),
+      );
     });
 
     it("should send pair request by email", async () => {
-      const response = await request(app.getHttpServer())
+      const [requester, requested] = await twoUsers();
+
+      const response = await request(t.app.getHttpServer())
         .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          email: user2Data.email,
-        })
+        .set(bearer(requester))
+        .send({ email: requested.user.email })
         .expect(201);
 
-      expect(response.body).toHaveProperty("data");
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          requester_id: requester.user.id,
+          requested_id: requested.user.id,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
+      const requested = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
         .post("/pairs/requests")
-        .send({
-          username: user2Data.name,
-        })
+        .send({ username: requested.user.name })
         .expect(401);
     });
 
     it("should return 400 for missing username and email", async () => {
-      await request(app.getHttpServer())
+      const requester = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
         .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
+        .set(bearer(requester))
         .send({})
         .expect(400);
     });
 
     it("should return 404 for non-existent user", async () => {
-      const response = await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: "NonExistentUser123456",
-        });
+      const requester = await authHelper.createConfirmedUser();
 
-      expect([404, 400]).toContain(response.status);
+      await request(t.app.getHttpServer())
+        .post("/pairs/requests")
+        .set(bearer(requester))
+        .send({ username: "NonExistentUser123456" })
+        .expect(404);
     });
   });
 
   describe("GET /pairs/requests", () => {
     it("should get pending pair requests", async () => {
-      // Send a pair request first
-      await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        });
+      const [requester, requested] = await twoUsers();
+      const pairRequest = await sendRequest(requester, requested);
 
-      // Get pending requests for user2
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .get("/pairs/requests")
-        .set("Authorization", `Bearer ${user2Token}`)
+        .set(bearer(requested))
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
-      if (response.body.data.length > 0) {
-        expect(response.body.data[0].requester.id).toBe(user1Data.id);
-      }
+      expect(response.body.data).toEqual([
+        expect.objectContaining({
+          id: pairRequest.id,
+          status: "pending",
+          requester: expect.objectContaining({ id: requester.user.id }),
+        }),
+      ]);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).get("/pairs/requests").expect(401);
+      await request(t.app.getHttpServer()).get("/pairs/requests").expect(401);
     });
   });
 
-  describe("PATCH /pairs/requests/:id/respond", () => {
+  describe("PATCH /pairs/requests/:id", () => {
     it("should accept a pair request", async () => {
-      // Send a pair request
-      const createResponse = await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        });
+      const [requester, requested] = await twoUsers();
+      const pairRequest = await sendRequest(requester, requested);
 
-      const requestId = createResponse.body.data.id;
-
-      // Accept the request
-      const response = await request(app.getHttpServer())
-        .patch(`/pairs/requests/${requestId}/respond`)
-        .set("Authorization", `Bearer ${user2Token}`)
-        .send({
-          action: "accept",
-        })
+      const response = await request(t.app.getHttpServer())
+        .patch(`/pairs/requests/${pairRequest.id}`)
+        .set(bearer(requested))
+        .send({ action: "accept" })
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
+      expect(response.body.data.request).toEqual(
+        expect.objectContaining({ id: pairRequest.id, status: "accepted" }),
+      );
+      expect(
+        [
+          response.body.data.pair.user1_id,
+          response.body.data.pair.user2_id,
+        ].sort(),
+      ).toEqual([requester.user.id, requested.user.id].sort());
     });
 
     it("should reject a pair request", async () => {
-      // Send a pair request
-      const createResponse = await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        });
+      const [requester, requested] = await twoUsers();
+      const pairRequest = await sendRequest(requester, requested);
 
-      const requestId = createResponse.body.data.id;
-
-      // Reject the request
-      await request(app.getHttpServer())
-        .patch(`/pairs/requests/${requestId}/respond`)
-        .set("Authorization", `Bearer ${user2Token}`)
-        .send({
-          action: "reject",
-        })
+      const response = await request(t.app.getHttpServer())
+        .patch(`/pairs/requests/${pairRequest.id}`)
+        .set(bearer(requested))
+        .send({ action: "reject" })
         .expect(200);
+
+      expect(response.body.data.request).toEqual(
+        expect.objectContaining({ id: pairRequest.id, status: "rejected" }),
+      );
+      expect(response.body.data.pair).toBeUndefined();
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
-        .patch("/pairs/requests/some-id/respond")
+      await request(t.app.getHttpServer())
+        .patch(`/pairs/requests/${randomUUID()}`)
         .send({ action: "accept" })
         .expect(401);
     });
 
     it("should return 404 for non-existent request", async () => {
-      const response = await request(app.getHttpServer())
-        .patch("/pairs/requests/non-existent-id/respond")
-        .set("Authorization", `Bearer ${user2Token}`)
-        .send({ action: "accept" });
+      const user = await authHelper.createConfirmedUser();
 
-      expect([404, 400]).toContain(response.status);
+      await request(t.app.getHttpServer())
+        .patch(`/pairs/requests/${randomUUID()}`)
+        .set(bearer(user))
+        .send({ action: "accept" })
+        .expect(404);
     });
   });
 
   describe("GET /pairs", () => {
     it("should get all user pairs", async () => {
-      // Send and accept a pair request
-      const createResponse = await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        });
+      const [first, second] = await twoUsers();
+      const pair = await pairUp(first, second);
 
-      const requestId = createResponse.body.data.id;
-
-      await request(app.getHttpServer())
-        .patch(`/pairs/requests/${requestId}/respond`)
-        .set("Authorization", `Bearer ${user2Token}`)
-        .send({ action: "accept" });
-
-      // Get pairs
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .get("/pairs")
-        .set("Authorization", `Bearer ${user1Token}`)
+        .set(bearer(first))
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
+      expect(response.body.data).toEqual([
+        expect.objectContaining({
+          id: pair.id,
+          otherUser: expect.objectContaining({ id: second.user.id }),
+        }),
+      ]);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).get("/pairs").expect(401);
+      await request(t.app.getHttpServer()).get("/pairs").expect(401);
     });
   });
 
   describe("DELETE /pairs/:id", () => {
     it("should delete a pair", async () => {
-      // Send and accept a pair request
-      const createResponse = await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        });
+      const [first, second] = await twoUsers();
+      const pair = await pairUp(first, second);
 
-      const requestId = createResponse.body.data.id;
+      const response = await request(t.app.getHttpServer())
+        .delete(`/pairs/${pair.id}`)
+        .set(bearer(first))
+        .expect(200);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ id: pair.id }),
+      );
 
-      await request(app.getHttpServer())
-        .patch(`/pairs/requests/${requestId}/respond`)
-        .set("Authorization", `Bearer ${user2Token}`)
-        .send({ action: "accept" });
-
-      // Get the pair ID
-      const pairsResponse = await request(app.getHttpServer())
+      const pairs = await request(t.app.getHttpServer())
         .get("/pairs")
-        .set("Authorization", `Bearer ${user1Token}`);
-
-      if (pairsResponse.body.data.length > 0) {
-        const pairId = pairsResponse.body.data[0].id;
-
-        // Delete the pair
-        await request(app.getHttpServer())
-          .delete(`/pairs/${pairId}`)
-          .set("Authorization", `Bearer ${user1Token}`)
-          .expect(200);
-      }
+        .set(bearer(second))
+        .expect(200);
+      expect(pairs.body.data).toEqual([]);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).delete("/pairs/some-id").expect(401);
+      await request(t.app.getHttpServer())
+        .delete(`/pairs/${randomUUID()}`)
+        .expect(401);
     });
   });
 
   describe("POST /pairs/:pairId/sessions", () => {
     it("should create a swiping session", async () => {
-      // Send and accept a pair request
-      const createResponse = await request(app.getHttpServer())
-        .post("/pairs/requests")
-        .set("Authorization", `Bearer ${user1Token}`)
-        .send({
-          username: user2Data.name,
-        });
+      const [first, second] = await twoUsers();
+      const pair = await pairUp(first, second);
 
-      const requestId = createResponse.body.data.id;
+      const response = await request(t.app.getHttpServer())
+        .post(`/pairs/${pair.id}/sessions`)
+        .set(bearer(first))
+        .send({ mediaType: "movie" })
+        .expect(201);
 
-      await request(app.getHttpServer())
-        .patch(`/pairs/requests/${requestId}/respond`)
-        .set("Authorization", `Bearer ${user2Token}`)
-        .send({ action: "accept" });
-
-      // Get the pair ID
-      const pairsResponse = await request(app.getHttpServer())
-        .get("/pairs")
-        .set("Authorization", `Bearer ${user1Token}`);
-
-      if (pairsResponse.body.data.length > 0) {
-        const pairId = pairsResponse.body.data[0].id;
-
-        // Create a session
-        const response = await request(app.getHttpServer())
-          .post(`/pairs/${pairId}/sessions`)
-          .set("Authorization", `Bearer ${user1Token}`)
-          .send({
-            mediaType: "movie",
-          })
-          .expect(201);
-
-        expect(response.body).toHaveProperty("data");
-        expect(response.body.data).toHaveProperty("id");
-        expect(response.body.data.media_type).toBe("movie");
-      }
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          pair_id: pair.id,
+          media_type: "movie",
+          status: "filter_pending",
+          created_by_user_id: first.user.id,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
-        .post("/pairs/some-pair-id/sessions")
+      await request(t.app.getHttpServer())
+        .post(`/pairs/${randomUUID()}/sessions`)
         .send({ mediaType: "movie" })
         .expect(401);
     });

@@ -15,20 +15,9 @@ export type ConfirmedUser = {
 
 export class AuthHelper {
   private readonly app: INestApplication;
-  private readonly testApp: TestApp | null;
 
-  /**
-   * Takes a TestApp. The INestApplication form is temporary: only the old spec files under
-   * test/{auth,profile,movies,reviews,pairs} use it. Remove it in Phase 5a, Task 5.
-   */
-  constructor(testApp: TestApp | INestApplication) {
-    if ("email" in testApp && "tmdb" in testApp) {
-      this.testApp = testApp;
-      this.app = testApp.app;
-    } else {
-      this.testApp = null;
-      this.app = testApp as INestApplication;
-    }
+  constructor(private readonly testApp: TestApp) {
+    this.app = testApp.app;
   }
 
   /** POST /auth/signup. The account is not confirmed yet. */
@@ -79,9 +68,6 @@ export class AuthHelper {
   async createConfirmedUser(
     overrides?: Partial<Credentials>,
   ): Promise<ConfirmedUser> {
-    if (!this.testApp) {
-      throw new Error("AuthHelper.createConfirmedUser needs a TestApp");
-    }
     const { name, email, password } = new TestDataFactory().createTestUser(
       overrides,
     );
