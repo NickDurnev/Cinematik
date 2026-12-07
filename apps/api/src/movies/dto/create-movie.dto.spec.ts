@@ -1,0 +1,30 @@
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
+
+import CreateMovieDto from "./create-movie.dto";
+
+const validBody = {
+  idb_id: 49046,
+  poster_path: "/poster.jpg",
+  category: "favorites",
+  title: "All Quiet on the Western Front",
+  vote_average: 7.8,
+  genres: [{ id: "28", name: "Action" }],
+  release_date: "2022-10-07",
+  overview: "A young German soldier's terrifying experiences.",
+};
+
+const errorsFor = async (body: object) =>
+  (await validate(plainToInstance(CreateMovieDto, body))).map(e => e.property);
+
+describe("CreateMovieDto", () => {
+  it("should accept a numeric vote_average when the body is valid", async () => {
+    expect(await errorsFor(validBody)).toEqual([]);
+  });
+
+  it("should reject vote_average when it is a string", async () => {
+    expect(await errorsFor({ ...validBody, vote_average: "7.8" })).toEqual([
+      "vote_average",
+    ]);
+  });
+});

@@ -9,7 +9,7 @@ const LIBRARY_MOVIE = {
   poster_path: "/fake-movie-1.jpg",
   category: "favorites",
   title: "Fake Movie 1",
-  vote_average: "7",
+  vote_average: 7,
   genres: [{ id: 28, name: "Action" }],
   release_date: "2020-01-01",
   overview: "Overview of fake movie 1",
