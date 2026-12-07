@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Logger,
   Param,
   Patch,
@@ -297,6 +299,7 @@ export class PairsController {
   }
 
   @Post(":pairId/sessions/:sessionId/filters/accept")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Accept proposed filters and start swiping" })
   @ApiParam({ name: "pairId", description: "Pair ID" })
   @ApiParam({ name: "sessionId", description: "Session ID" })
@@ -334,6 +337,7 @@ export class PairsController {
   }
 
   @Post(":pairId/sessions/:sessionId/end")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "End a session manually" })
   @ApiParam({ name: "pairId", description: "Pair ID" })
   @ApiParam({ name: "sessionId", description: "Session ID" })
@@ -405,6 +409,7 @@ export class PairsController {
   }
 
   @Post("sessions/:sessionId/swipe")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Record a swipe" })
   @ApiParam({ name: "sessionId", description: "Session ID" })
   @ApiBody({ type: RecordSwipeDto })
