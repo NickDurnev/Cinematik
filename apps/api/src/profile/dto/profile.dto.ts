@@ -1,3 +1,4 @@
+import { ApiProperty } from "@nestjs/swagger";
 import { IsOptional } from "class-validator";
 
 import {
@@ -14,6 +15,7 @@ export class UpdateProfileDto {
   email: string;
 
   @IsPassword()
+  @ApiProperty({ required: false })
   @IsOptional()
   newPassword?: string;
 }

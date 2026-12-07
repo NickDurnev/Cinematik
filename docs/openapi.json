@@ -541,7 +541,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "refreshToken": {
+                  "refresh_token": {
                     "type": "string",
                     "description": "Refresh token to generate new access token"
                   }
@@ -2204,7 +2204,7 @@
             "maxLength": 32
           }
         },
-        "required": ["name", "email", "newPassword"]
+        "required": ["name", "email"]
       },
       "SendPairRequestDto": {
         "type": "object",
