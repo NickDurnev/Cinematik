@@ -1,92 +1,60 @@
-import { INestApplication, ValidationPipe } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
 import * as request from "supertest";
 
-import { AppModule } from "@/app.module";
-
+import { createTestApp, TestApp } from "../helpers/app.helper";
 import { AuthHelper } from "../helpers/auth.helper";
-import { DatabaseHelper } from "../helpers/database.helper";
-import { TestDataFactory } from "../helpers/test-data.factory";
+import { resetDatabase } from "../helpers/database.helper";
+
+const LIBRARY_MOVIE = {
+  idb_id: 1001,
+  poster_path: "/fake-movie-1.jpg",
+  category: "favorites",
+  title: "Fake Movie 1",
+  vote_average: "7",
+  genres: [{ id: 28, name: "Action" }],
+  release_date: "2020-01-01",
+  overview: "Overview of fake movie 1",
+};
 
 describe("Profile API (e2e)", () => {
-  let app: INestApplication;
-  let databaseHelper: DatabaseHelper;
+  let t: TestApp;
   let authHelper: AuthHelper;
-  let testDataFactory: TestDataFactory;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-    await app.init();
-
-    databaseHelper = new DatabaseHelper();
-    authHelper = new AuthHelper(app);
-    testDataFactory = new TestDataFactory();
-
-    try {
-      await databaseHelper.setupDatabase();
-    } catch (error) {
-      console.warn(
-        "Warning: Could not connect to test database. Integration tests will be skipped.",
-      );
-    }
+    await resetDatabase();
+    t = await createTestApp();
+    authHelper = new AuthHelper(t);
   });
 
   afterAll(async () => {
-    try {
-      await databaseHelper.cleanupDatabase();
-      await databaseHelper.close();
-    } catch (error) {
-      console.warn("Warning: Could not cleanup test database");
-    }
-    await app.close();
-  });
-
-  beforeEach(async () => {
-    try {
-      await databaseHelper.beginTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not begin transaction");
-    }
-  });
-
-  afterEach(async () => {
-    try {
-      await databaseHelper.rollbackTransaction();
-    } catch (error) {
-      console.warn("Warning: Could not rollback transaction");
-    }
+    await t?.close();
   });
 
   describe("GET /profile", () => {
     it("should return user profile when authenticated", async () => {
-      const userData = testDataFactory.createTestUser();
+      const { accessToken, user } = await authHelper.createConfirmedUser();
 
-      // Sign up and get token
-      const { accessToken, user } = await authHelper.signUp(userData);
-
-      // Get profile
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .get("/profile")
         .set("Authorization", `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data.id).toBe(user.id);
-      expect(response.body.data.email).toBe(userData.email);
-      expect(response.body.data.name).toBe(userData.name);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          email_confirmed: true,
+          is_left_review: false,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).get("/profile").expect(401);
+      await request(t.app.getHttpServer()).get("/profile").expect(401);
     });
 
     it("should return 401 with invalid token", async () => {
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .get("/profile")
         .set("Authorization", "Bearer invalid_token")
         .expect(401);
@@ -95,129 +63,138 @@ describe("Profile API (e2e)", () => {
 
   describe("PATCH /profile", () => {
     it("should update user profile successfully", async () => {
-      const userData = testDataFactory.createTestUser();
+      const { accessToken, user } = await authHelper.createConfirmedUser();
 
-      // Sign up and get token
-      const { accessToken } = await authHelper.signUp(userData);
-
-      // Update profile
-      const updateData = {
-        name: "Updated Name",
-      };
-
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .patch("/profile")
         .set("Authorization", `Bearer ${accessToken}`)
-        .send(updateData)
+        .send({ name: "Updated Name", email: user.email })
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(response.body.data.name).toBe(updateData.name);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({
+          name: "Updated Name",
+          email: user.email,
+          email_confirmed: true,
+        }),
+      );
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .patch("/profile")
-        .send({ name: "Updated Name" })
+        .send({ name: "Updated Name", email: "someone@example.com" })
         .expect(401);
     });
 
-    it("should not allow updating email without confirmation", async () => {
-      const userData = testDataFactory.createTestUser();
+    it("should reset email_confirmed and send a confirmation e-mail when the e-mail changes", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+      const newEmail = `new_${user.email}`;
 
-      // Sign up and get token
-      const { accessToken } = await authHelper.signUp(userData);
-
-      // Try to update email
-      const response = await request(app.getHttpServer())
+      const response = await request(t.app.getHttpServer())
         .patch("/profile")
         .set("Authorization", `Bearer ${accessToken}`)
-        .send({
-          email: "newemail@example.com",
-        });
+        .send({ name: user.name, email: newEmail })
+        .expect(200);
 
-      // Should either accept it or require confirmation
-      expect([200, 400]).toContain(response.status);
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ email: newEmail, email_confirmed: false }),
+      );
+      const token = t.email.lastToken(newEmail, "confirm");
+
+      await request(t.app.getHttpServer())
+        .post("/auth/signin")
+        .send({ email: newEmail, password: credentials.password })
+        .expect(401);
+
+      await authHelper.confirmEmail(token);
+      await authHelper.signIn(newEmail, credentials.password);
     });
   });
 
   describe("DELETE /profile", () => {
     it("should delete user profile successfully", async () => {
-      const userData = testDataFactory.createTestUser();
+      const { accessToken, credentials } =
+        await authHelper.createConfirmedUser();
 
-      // Sign up and get token
-      const { accessToken } = await authHelper.signUp(userData);
-
-      // Delete profile
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .delete("/profile")
         .set("Authorization", `Bearer ${accessToken}`)
         .expect(200);
 
-      // Verify user can no longer sign in
-      await request(app.getHttpServer())
+      await request(t.app.getHttpServer())
         .post("/auth/signin")
-        .send({
-          email: userData.email,
-          password: userData.password,
-        })
+        .send(credentials)
+        .expect(401);
+    });
+
+    // https://github.com/NickDurnev/Cinematik/issues/12
+    it.failing("should delete a user who has a review and a library movie", async () => {
+      const { accessToken, credentials } =
+        await authHelper.createConfirmedUser();
+      const auth = { Authorization: `Bearer ${accessToken}` };
+
+      await request(t.app.getHttpServer())
+        .post("/reviews")
+        .set(auth)
+        .send({ text: "A review long enough to pass.", rating: "5" })
+        .expect(201);
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(auth)
+        .send(LIBRARY_MOVIE)
+        .expect(201);
+
+      await request(t.app.getHttpServer())
+        .delete("/profile")
+        .set(auth)
+        .expect(200);
+
+      await request(t.app.getHttpServer())
+        .post("/auth/signin")
+        .send(credentials)
         .expect(401);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer()).delete("/profile").expect(401);
+      await request(t.app.getHttpServer()).delete("/profile").expect(401);
     });
   });
 
-  describe("GET /profile/search", () => {
+  describe("GET /users/search", () => {
     it("should search users by name", async () => {
-      const userData = testDataFactory.createTestUser({
-        name: "John Doe",
-      });
+      await authHelper.createConfirmedUser({ name: "John Doe" });
+      const { accessToken } = await authHelper.createConfirmedUser();
 
-      // Sign up user to search for
-      await authHelper.signUp(userData);
-
-      // Create another user to perform the search
-      const { accessToken } = await authHelper.signUp(
-        testDataFactory.createTestUser(),
-      );
-
-      // Search for users
-      const response = await request(app.getHttpServer())
-        .get("/profile/search")
-        .query({ q: "John" })
+      const response = await request(t.app.getHttpServer())
+        .get("/users/search")
+        .query({ query: "john" })
         .set("Authorization", `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
-      if (response.body.data.length > 0) {
-        expect(response.body.data[0].name).toContain("John");
-      }
+      expect(response.body.data).toEqual([
+        expect.objectContaining({ name: "John Doe" }),
+      ]);
     });
 
     it("should return 401 when not authenticated", async () => {
-      await request(app.getHttpServer())
-        .get("/profile/search")
-        .query({ q: "John" })
+      await request(t.app.getHttpServer())
+        .get("/users/search")
+        .query({ query: "John" })
         .expect(401);
     });
 
     it("should return empty array for non-matching query", async () => {
-      const { accessToken } = await authHelper.signUp(
-        testDataFactory.createTestUser(),
-      );
+      const { accessToken } = await authHelper.createConfirmedUser();
 
-      const response = await request(app.getHttpServer())
-        .get("/profile/search")
-        .query({ q: "NonExistentUser123456" })
+      const response = await request(t.app.getHttpServer())
+        .get("/users/search")
+        .query({ query: "NonExistentUser123456" })
         .set("Authorization", `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(response.body).toHaveProperty("data");
-      expect(Array.isArray(response.body.data)).toBe(true);
-      expect(response.body.data.length).toBe(0);
+      expect(response.body.data).toEqual([]);
     });
   });
 });
