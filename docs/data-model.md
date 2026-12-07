@@ -41,4 +41,4 @@ Each repository receives the Drizzle instance through the `DATABASE_CONNECTION` 
 - Apply them locally with `make db-migrate` (it runs `npm run db:migrate`, which is `drizzle-kit migrate`, with `STAGE=local`).
 - To change the schema: edit the module's `schema.ts`, then generate a migration from `apps/api` with `STAGE=local npx drizzle-kit generate`, review the SQL, apply it with `make db-migrate`. The API `package.json` has no script for `generate`.
 - `drizzle.config.ts` loads `.env.stage.${STAGE}` (default `local`) relative to the current directory, so run drizzle-kit from `apps/api`.
-- `apps/api/drizzle/schema.ts` and `apps/api/drizzle/relations.ts` are an older introspection output with only `reviews` and `users`. drizzle-kit does not read them. The integration test helper `apps/api/test/helpers/database.helper.ts` imports them.
+- `apps/api/drizzle/schema.ts` and `apps/api/drizzle/relations.ts` are an older introspection output with only `reviews` and `users`. drizzle-kit does not read them.

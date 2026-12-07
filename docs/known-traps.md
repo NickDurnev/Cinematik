@@ -8,7 +8,7 @@ Things in this repo that surprise a developer or an agent. Each entry says what 
 
 **The shell environment wins over the env file.** Neither Nest's config loader nor `dotenv` overwrites a variable that is already set. A `DB_HOST` or `STAGE` exported in your shell changes what the API uses. `scripts/assert-local-db.sh` refuses a non-local `DB_HOST` from the shell for this reason. Unset such variables before you run `make`.
 
-**`STAGE` defaults to `local`.** `start` and `start:prod` set `prod`. The `test`, `test:integration` and `test:integration:watch` scripts set `test`. All other scripts default to `local`, including `test:watch`, `test:cov`, `test:debug` and `test:e2e`. Never pass `dev` or `prod` ([local-dev.md](local-dev.md#stages)).
+**`STAGE` defaults to `local`.** `start` and `start:prod` set `prod`. The `test`, `test:integration` and `test:integration:watch` scripts set `test`. All other scripts default to `local`, including `test:watch`, `test:cov` and `test:debug`. The `test:e2e` script sets no stage: it runs the integration config, and the jest global setup refuses to run unless `STAGE` is `test`, so use `test:integration`. Never pass `dev` or `prod` ([local-dev.md](local-dev.md#stages)).
 
 **`PORT` must be in the env file.** `apps/api/src/main.ts` reads `process.env.PORT` directly. The default `8080` in `apps/api/src/config.schema.ts` applies only to `ConfigService`, not to `app.listen`.
 

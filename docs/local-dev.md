@@ -49,7 +49,7 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 
 | Stage | Env file | Database | Used by |
 | --- | --- | --- | --- |
-| `local` | `apps/api/.env.stage.local` | Docker Postgres on port 5433 (`docker-compose.yml`) | the `make` targets `db-migrate`, `db-seed`, `db-reset`, `api` and `dev` (and `setup` through them); the default of `drizzle.config.ts` and of every API script that sets no other stage (`start:dev`, `start:debug`, `db:migrate`, `test:watch`, `test:cov`, `test:debug`, `test:e2e`) |
+| `local` | `apps/api/.env.stage.local` | Docker Postgres on port 5433 (`docker-compose.yml`) | the `make` targets `db-migrate`, `db-seed`, `db-reset`, `api` and `dev` (and `setup` through them); the default of `drizzle.config.ts` and of every API script that sets no other stage (`start:dev`, `start:debug`, `db:migrate`, `test:watch`, `test:cov`, `test:debug`) |
 | `test` | `apps/api/.env.stage.test` (created by `make setup` from the `.example` file) | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`) and `test:integration:watch` |
 
 **Never use the stages `dev` or `prod`.** They are not local stages, and their env files can name shared databases. The API scripts `start` and `start:prod` set `STAGE=prod`; do not run them locally.
@@ -61,7 +61,7 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 | File | Template | Notes |
 | --- | --- | --- |
 | `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in |
-| `apps/api/.env.stage.test` | `apps/api/.env.stage.test.example` | Points at the test Postgres on `127.0.0.1:5432`; `TMDB_API_KEY` is copied like for the local file. The jest global setup refuses to run unless `DB_HOST` is local and `DB_NAME` ends with `_test` |
+| `apps/api/.env.stage.test` | `apps/api/.env.stage.test.example` | Points at the test Postgres on `127.0.0.1:5432`. The values are dummies: no real TMDB key is needed, because the integration tests use fakes for e-mail and TMDB. The jest global setup refuses to run unless `DB_HOST` is local and `DB_NAME` ends with `_test` |
 | `apps/web/.env.local` | `apps/web/.env.local.example` | API and app URLs on localhost. `NEXT_PUBLIC_IMDB_API_KEY` comes from `apps/web/.env` when it exists; otherwise the script writes the TMDB key it finds in the other env files, or an empty line to fill in |
 
 The env files are gitignored. Do not commit them and do not print them.
