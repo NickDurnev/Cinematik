@@ -34,10 +34,10 @@ set_value() {
 }
 
 # find_tmdb_key: print the first TMDB key found in the other env files, or nothing.
+# The stage test file is not a source: its template holds a dummy key.
 find_tmdb_key() {
   local src v
   for src in \
-    "$root/apps/api/.env.stage.test:TMDB_API_KEY" \
     "$root/apps/api/.env.stage.dev:TMDB_API_KEY" \
     "$root/apps/web/.env:NEXT_PUBLIC_IMDB_API_KEY" \
     "$api_env:TMDB_API_KEY"; do
