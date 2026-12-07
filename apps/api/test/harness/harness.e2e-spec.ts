@@ -51,7 +51,7 @@ describe("harness", () => {
   });
 
   afterAll(async () => {
-    await t.close();
+    await t?.close();
   });
 
   it("has the migrated schema", async () => {
@@ -85,9 +85,18 @@ describe("harness", () => {
   it("resetDatabase empties every table", async () => {
     await new AuthHelper(t).createConfirmedUser();
     await resetDatabase();
-    const [{ count }] = await query<{ count: string }>(
-      "SELECT count(*) AS count FROM users",
+    const tables = await query<{ tablename: string }>(
+      "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
     );
-    expect(Number(count)).toBe(0);
+    expect(tables.length).toBeGreaterThan(0);
+    for (const { tablename } of tables) {
+      const [{ count }] = await query<{ count: string }>(
+        `SELECT count(*) AS count FROM "public"."${tablename.replace(/"/g, '""')}"`,
+      );
+      expect({ table: tablename, count: Number(count) }).toEqual({
+        table: tablename,
+        count: 0,
+      });
+    }
   });
 });

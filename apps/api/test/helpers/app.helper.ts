@@ -52,8 +52,11 @@ export async function createTestApp(): Promise<TestApp> {
     email,
     tmdb,
     close: async () => {
-      await app.close();
-      await database.$client.end();
+      try {
+        await app.close();
+      } finally {
+        await database.$client.end();
+      }
     },
   };
 }
