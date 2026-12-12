@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import * as request from "supertest";
 
+import { DeckTitle, PairsRepository } from "@/pairs/pairs.repository";
 import { PairsService } from "@/pairs/pairs.service";
 
 import { createTestApp, TestApp } from "../helpers/app.helper";
@@ -390,6 +391,18 @@ describe("Pairs API (e2e)", () => {
       return rows;
     }
 
+    /** Deck titles with the tmdb ids from..to. */
+    function deckTitles(from: number, to: number): DeckTitle[] {
+      return Array.from({ length: to - from + 1 }, (_, i) => ({
+        tmdb_id: from + i,
+        title: `Title ${from + i}`,
+        poster_path: null,
+        overview: null,
+        vote_average: null,
+        release_date: null,
+      }));
+    }
+
     async function countRows(table: "swipes" | "pair_matches", id: string) {
       const { rows } = await pool.query<{ count: number }>(
         `SELECT count(*)::int AS count FROM ${table} WHERE session_id = $1`,
@@ -414,6 +427,43 @@ describe("Pairs API (e2e)", () => {
       expect(secondTitleA).not.toBeNull();
       expect(secondTitleA?.id).not.toBe(firstTitleA?.id);
       expect(secondTitleB?.id).toBe(secondTitleA?.id);
+    });
+
+    it("should serve both partners the same sequence across the page border", async () => {
+      const { first, second, sessionId } = await activeSession();
+
+      const walk = async (user: ConfirmedUser) => {
+        const ids: number[] = [];
+        for (let i = 0; i < 12; i++) {
+          const title = await next(user, sessionId);
+          expect(title).not.toBeNull();
+          ids.push(title!.id);
+          await swipe(user, sessionId, title!.id, "left").expect(200);
+        }
+        return ids;
+      };
+
+      const sequenceA = await walk(first);
+      const sequenceB = await walk(second);
+
+      expect(new Set(sequenceA).size).toBe(12);
+      expect(sequenceB).toEqual(sequenceA);
+    });
+
+    it("should append only new titles at continuous positions", async () => {
+      const { sessionId } = await activeSession();
+      const repository = t.app.get(PairsRepository);
+
+      expect(
+        await repository.appendDeckRows(sessionId, 1, deckTitles(1, 5), null),
+      ).toBe(5);
+      expect(
+        await repository.appendDeckRows(sessionId, 2, deckTitles(4, 8), 1),
+      ).toBe(3);
+
+      const rows = await deckRows(sessionId);
+      expect(rows.map(row => row.position)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(rows.map(row => row.tmdb_id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     });
 
     it("should answer the same title when next is called twice without a swipe", async () => {
