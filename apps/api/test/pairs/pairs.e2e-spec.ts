@@ -466,6 +466,21 @@ describe("Pairs API (e2e)", () => {
       expect(rows.map(row => row.tmdb_id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     });
 
+    it("should append nothing when the session is not active", async () => {
+      const { first, pairId, sessionId } = await activeSession();
+      await request(t.app.getHttpServer())
+        .post(`/pairs/${pairId}/sessions/${sessionId}/end`)
+        .set(bearer(first))
+        .expect(200);
+
+      const inserted = await t.app
+        .get(PairsRepository)
+        .appendDeckRows(sessionId, 1, deckTitles(1, 5), null);
+
+      expect(inserted).toBe(0);
+      expect(await deckRows(sessionId)).toEqual([]);
+    });
+
     it("should answer the same title when next is called twice without a swipe", async () => {
       const { first, sessionId } = await activeSession();
 

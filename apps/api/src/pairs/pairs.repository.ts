@@ -722,9 +722,9 @@ export class PairsRepository {
   /**
    * Appends the titles that are not in the deck yet, after the last position.
    * The session row lock makes parallel appends to one deck run one after
-   * the other. Inserts nothing when the source page of the last deck row is
-   * not `expectedLastPage` (null: the deck must be empty). Returns the number
-   * of rows inserted.
+   * the other. Inserts nothing when the session is not active, or when the
+   * source page of the last deck row is not `expectedLastPage` (null: the
+   * deck must be empty). Returns the number of rows inserted.
    */
   async appendDeckRows(
     sessionId: string,
@@ -738,11 +738,16 @@ export class PairsRepository {
 
     try {
       return await this.database.transaction(async tx => {
-        await tx
-          .select({ id: pairSessions.id })
+        const [session] = await tx
+          .select({ status: pairSessions.status })
           .from(pairSessions)
           .where(eq(pairSessions.id, sessionId))
           .for("update");
+
+        // An ended session gets no new deck rows
+        if (session?.status !== "active") {
+          return 0;
+        }
 
         const [last] = await tx
           .select({

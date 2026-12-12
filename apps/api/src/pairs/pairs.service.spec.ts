@@ -861,6 +861,28 @@ describe("PairsService", () => {
       expect(result?.id).toBe(550);
     });
 
+    it("should throw error when the session ended while the deck was extended", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0);
+      mockPairsRepository.findSessionById
+        .mockResolvedValueOnce(activeSession)
+        .mockResolvedValueOnce({ ...activeSession, status: "completed" });
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(
+        moviePage([1, 2], 4),
+      );
+      mockPairsRepository.appendDeckRows.mockResolvedValue(0);
+
+      await expect(
+        service.getNextContent(mockUser1, mockSession.id),
+      ).rejects.toThrow("Session must be active to get next content");
+      expect(repository.appendDeckRows).toHaveBeenCalledTimes(1);
+    });
+
     it("should stop after 5 pages when the added rows are all swiped by the user", async () => {
       mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
       mockPairsRepository.getDeckState.mockResolvedValue({

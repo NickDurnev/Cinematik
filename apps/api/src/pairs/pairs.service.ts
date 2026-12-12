@@ -592,6 +592,9 @@ export class PairsService {
           result.results,
           expectedLastPage,
         );
+        if (inserted === 0) {
+          await this.assertSessionStillActive(session.id);
+        }
         // Read again even when nothing was added: a parallel request may have extended the deck
         const row = await this.pairsRepository.getNextDeckRowForUser(
           session.id,
@@ -632,6 +635,16 @@ export class PairsService {
     }
 
     return null;
+  }
+
+  /** The same answer as the status check of getNextContent, for a session that ended meanwhile. */
+  private async assertSessionStillActive(sessionId: string): Promise<void> {
+    const current = await this.pairsRepository.findSessionById(sessionId);
+    if (current?.status !== "active") {
+      throw new BadRequestException(
+        "Session must be active to get next content",
+      );
+    }
   }
 
   /** The page after `page`, wrapping to 1 after the last TMDB page. */
