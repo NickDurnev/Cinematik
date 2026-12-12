@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ForbiddenException,
+  InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -506,6 +507,26 @@ describe("PairsService", () => {
         completed,
       );
       expect(result).toEqual(completed);
+    });
+
+    it("should end the session and notify when the deck delete fails", async () => {
+      const activeSession = { ...mockSession, status: "active" as const };
+      const completed = { ...activeSession, status: "completed" as const };
+
+      mockPairsRepository.findSessionById.mockResolvedValue(activeSession);
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      mockPairsRepository.updateSessionStatus.mockResolvedValue(completed);
+      mockPairsRepository.deleteDeck.mockRejectedValue(
+        new InternalServerErrorException(),
+      );
+
+      const result = await service.endSession(mockUser1, mockSession.id);
+
+      expect(result).toEqual(completed);
+      expect(gateway.notifySessionEnded).toHaveBeenCalledWith(
+        mockPair.id,
+        completed,
+      );
     });
 
     it("should throw error and keep the deck when the session is already completed", async () => {

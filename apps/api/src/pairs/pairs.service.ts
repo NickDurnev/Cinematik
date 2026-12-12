@@ -461,7 +461,15 @@ export class PairsService {
       },
     );
 
-    await this.pairsRepository.deleteDeck(sessionId);
+    // The deck is not needed any more; the daily job removes what a failed delete leaves
+    try {
+      await this.pairsRepository.deleteDeck(sessionId);
+    } catch (error) {
+      this.logger.error(
+        `Failed to delete the deck of session ${sessionId}`,
+        error.stack,
+      );
+    }
 
     // Emit real-time notification
     this.pairsGateway.notifySessionEnded(session.pair_id, completedSession);
