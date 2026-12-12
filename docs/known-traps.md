@@ -36,7 +36,7 @@ Things in this repo that surprise a developer or an agent. Each entry says what 
 
 ## API behaviour
 
-**Two CORS settings.** HTTP CORS origins are configured in `apps/api/src/main.ts` (locally `http://localhost:3000` is allowed). Socket CORS uses `CLIENT_APP_BASE_URL`. The web app on another port fails REST calls even when the socket connects.
+**Two CORS settings.** HTTP CORS origins are configured in `apps/api/src/main.ts` (locally `http://localhost:3000` is allowed, and so is the `CLIENT_APP_BASE_URL` origin). Socket CORS uses `CLIENT_APP_BASE_URL`. The web app on another port fails REST calls even when the socket connects.
 
 **The guard decides auth, not Swagger.** Whether a route needs a JWT is set by the guard in the controller, not by the Swagger lock icon ([api-contract.md](api-contract.md#conventions)).
 

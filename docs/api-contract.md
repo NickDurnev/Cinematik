@@ -15,7 +15,7 @@ The REST surface of the API, per module: method, path, auth and purpose. Request
 - **Language:** the `X-Accept-Language` header (`en` or `ua`) selects the language of translated messages (`nestjs-i18n`, `HeaderResolver` in `apps/api/src/app.module.ts`). Fallback `en`.
 - **Response envelope:** every success response is `{ data, code, message, status: "success", meta? }`. Controllers build it with `buildResponse` (`apps/api/src/utils/response/response-wrapper.ts`); `ResponseInterceptor` wraps a bare return value the same way. `meta` (`{ total, page, limit, total_pages }`) is set on the paged lists.
 - **Errors:** `ResponseExceptionFilter` (`apps/api/src/utils/response/response-exception.filter.ts`) returns `{ data: null, code, message, status: "error" }` with the HTTP status of the exception. Read the HTTP status, not the `code` field, to tell errors apart.
-- **CORS (HTTP):** the origins are configured in `apps/api/src/main.ts`; locally `http://localhost:3000` is allowed.
+- **CORS (HTTP):** the origins are configured in `apps/api/src/main.ts`; locally `http://localhost:3000` is allowed, and so is the `CLIENT_APP_BASE_URL` origin.
 
 ## Routes
 
@@ -81,8 +81,8 @@ Every pair route needs a JWT. The order of events and checks is in [pairs-flow.m
 | PATCH | `/pairs/:pairId/sessions/:sessionId/filters` | JWT | Propose filters (`yearMin`, `yearMax`, `genreIds`) | `filters-proposed` |
 | POST | `/pairs/:pairId/sessions/:sessionId/filters/accept` | JWT | The member who did not create the session accepts; status `active` | `filters-accepted` |
 | POST | `/pairs/:pairId/sessions/:sessionId/end` | JWT | End the session; status `completed` | `session-ended` |
-| GET | `/pairs/sessions/:sessionId/next` | JWT | Next random TMDB title to swipe, or `null` | — |
-| POST | `/pairs/sessions/:sessionId/swipe` | JWT | Record a swipe (`tmdbId`, `direction`); returns `{ matched, match? }` | `partner-swiped`, then `match-found` on a match |
+| GET | `/pairs/sessions/:sessionId/next` | JWT | Next title of the session deck that the caller has not swiped, or `null` | — |
+| POST | `/pairs/sessions/:sessionId/swipe` | JWT | Record a swipe (`tmdbId`, `direction`); 400 when `tmdbId` is not in the session deck; a repeated swipe answers 200 with the stored result; returns `{ matched, match? }` | `partner-swiped`, then `match-found` on a match |
 | GET | `/pairs/:pairId/matches` | JWT | Matches of the pair, `?mediaType=` and `?markedWatched=` optional | — |
 | PATCH | `/pairs/:pairId/matches/:matchId/watched` | JWT | Set `marked_watched` from `{ watched }` | `match-watched-updated` |
 
@@ -91,4 +91,4 @@ Every pair route needs a JWT. The order of events and checks is in [pairs-flow.m
 Movie, TV and actor data comes from TMDB (`https://api.themoviedb.org/3`):
 
 - The web app calls TMDB directly with `imdbApiClient` (`apps/web/src/libs/axios.ts`) and `NEXT_PUBLIC_IMDB_API_KEY`, for browsing, search and detail pages (`apps/web/src/services/movies/`, `apps/web/src/services/tv-shows/`, `apps/web/src/services/actors/`).
-- The API calls TMDB in `TMDBService` (`apps/api/src/common/services/tmdb.service.ts`) with `TMDB_API_KEY`, only for the pair mode.
+- The API calls TMDB in `TMDBService` (`apps/api/src/common/services/tmdb.service.ts`) with `TMDB_API_KEY`, only for the pair mode. `TMDB_BASE_URL` (optional) replaces the base URL.

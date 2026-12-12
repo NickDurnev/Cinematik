@@ -60,7 +60,7 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 
 | File | Template | Notes |
 | --- | --- | --- |
-| `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in |
+| `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in. `TMDB_BASE_URL` is optional and defaults to `https://api.themoviedb.org/3` |
 | `apps/api/.env.stage.test` | `apps/api/.env.stage.test.example` | Points at the test Postgres on `localhost:5432`. The values are dummies: no real TMDB key is needed, because the integration tests use fakes for e-mail and TMDB. The jest global setup refuses to run unless `DB_HOST` is local and `DB_NAME` ends with `_test` |
 | `apps/web/.env.local` | `apps/web/.env.local.example` | API and app URLs on localhost. `NEXT_PUBLIC_IMDB_API_KEY` comes from `apps/web/.env` when it exists; otherwise the script writes the TMDB key it finds in the other env files, or an empty line to fill in |
 

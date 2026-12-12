@@ -11,6 +11,7 @@ Terms used in the code and in these docs. Code names are in backticks.
 | Filters | The year range and genre ids of a session. Table `session_filters`, one row per session. One member proposes, the member who did not create the session accepts |
 | Swipe | One member's verdict on one title in a session: `direction` `left` (no) or `right` (yes). Table `swipes`; deleted after 30 days |
 | Match | A title that both members swiped right in the same session. Table `pair_matches` |
+| Deck | The stored title sequence of one session. Both members read it, each from their own position. Table `session_deck`; deleted when the session ends |
 | Watched (match) | `pair_matches.marked_watched`, set by either member |
 | Media type | `movie` or `tv` (`MediaType` enum on both sides). A session has one |
 | Content | Web term for a movie or TV show card, for example the `Content` type returned by `GET /pairs/sessions/:sessionId/next` |
