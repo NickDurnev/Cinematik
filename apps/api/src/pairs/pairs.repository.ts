@@ -846,22 +846,37 @@ export class PairsRepository {
     }
   }
 
-  /** Deletes the decks of sessions not updated for `daysOld` days. */
+  /**
+   * Deletes the decks of sessions not updated for `daysOld` days that also
+   * have no swipe from the last `daysOld` days.
+   */
   async deleteStaleDecks(daysOld: number): Promise<number> {
     try {
-      const result = await this.database
-        .delete(sessionDeck)
-        .where(
-          inArray(
-            sessionDeck.session_id,
-            this.database
-              .select({ id: pairSessions.id })
-              .from(pairSessions)
-              .where(
-                sql`${pairSessions.updated_at} < NOW() - make_interval(days => ${daysOld})`,
+      const cutoff = sql`NOW() - make_interval(days => ${daysOld})`;
+      const result = await this.database.delete(sessionDeck).where(
+        inArray(
+          sessionDeck.session_id,
+          this.database
+            .select({ id: pairSessions.id })
+            .from(pairSessions)
+            .where(
+              and(
+                sql`${pairSessions.updated_at} < ${cutoff}`,
+                notExists(
+                  this.database
+                    .select({ one: sql`1` })
+                    .from(swipes)
+                    .where(
+                      and(
+                        eq(swipes.session_id, pairSessions.id),
+                        sql`${swipes.created_at} >= ${cutoff}`,
+                      ),
+                    ),
+                ),
               ),
-          ),
-        );
+            ),
+        ),
+      );
 
       return result.rowCount || 0;
     } catch (error) {
