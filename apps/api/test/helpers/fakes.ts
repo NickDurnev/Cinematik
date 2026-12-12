@@ -2,7 +2,7 @@ import { CreateEmailResponse } from "resend";
 
 import { User } from "@/auth/schema";
 import EmailService from "@/common/services/email.service";
-import { TMDBService } from "@/common/services/tmdb.service";
+import { type DiscoverPage, TMDBService } from "@/common/services/tmdb.service";
 
 export type EmailKind = "confirm" | "forgot-password";
 
@@ -105,6 +105,19 @@ export const FAKE_TV_GENRES: Genres = [
   { id: 35, name: "Comedy" },
 ];
 
+const FAKE_PAGE_SIZE = 10;
+const FAKE_TOTAL_PAGES = 3;
+
+/** 10 titles per page, 3 pages; a page above 3 is empty. */
+function fakePage<T>(titles: readonly T[], page: number): DiscoverPage<T> {
+  const start = (page - 1) * FAKE_PAGE_SIZE;
+  const results =
+    page < 1 || page > FAKE_TOTAL_PAGES
+      ? []
+      : titles.slice(start, start + FAKE_PAGE_SIZE);
+  return { results, totalPages: FAKE_TOTAL_PAGES };
+}
+
 /**
  * Deterministic TMDB: ignores the filters and returns the first title of the
  * fixed list that is not in `excludeTmdbIds`, or null when all are excluded.
@@ -114,9 +127,28 @@ export class FakeTmdbService
   implements
     Pick<
       TMDBService,
-      "discoverMovies" | "discoverTVShows" | "getMovieGenres" | "getTVGenres"
+      | "discoverMovies"
+      | "discoverTVShows"
+      | "discoverMoviesPage"
+      | "discoverTVShowsPage"
+      | "getMovieGenres"
+      | "getTVGenres"
     >
 {
+  async discoverMoviesPage(
+    _filters: Parameters<TMDBService["discoverMoviesPage"]>[0],
+    page: number,
+  ): Promise<DiscoverPage<FakeMovie>> {
+    return fakePage(FAKE_MOVIES, page);
+  }
+
+  async discoverTVShowsPage(
+    _filters: Parameters<TMDBService["discoverTVShowsPage"]>[0],
+    page: number,
+  ): Promise<DiscoverPage<FakeTVShow>> {
+    return fakePage(FAKE_TV_SHOWS, page);
+  }
+
   async discoverMovies(
     _filters: Parameters<TMDBService["discoverMovies"]>[0],
     excludeTmdbIds: number[] = [],

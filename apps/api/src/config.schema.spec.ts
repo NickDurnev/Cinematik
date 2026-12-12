@@ -41,3 +41,17 @@ describe("configValidationSchema", () => {
     expect(result.error?.issues[0].path).toEqual(["DATABASE_SSL_CA"]);
   });
 });
+
+describe("configValidationSchema TMDB_BASE_URL", () => {
+  it("should accept a config without TMDB_BASE_URL", () => {
+    expect(configValidationSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("should accept a config with TMDB_BASE_URL", () => {
+    const result = configValidationSchema.safeParse({
+      ...base,
+      TMDB_BASE_URL: "http://localhost:8091",
+    });
+    expect(result.success).toBe(true);
+  });
+});
