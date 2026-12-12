@@ -548,6 +548,8 @@ export class PairsService {
     const state = await this.pairsRepository.getDeckState(session.id);
     let firstPage: number;
     let page: number;
+    // The source page of the last deck row as this request knows it; null: empty deck
+    let expectedLastPage: number | null = null;
     let prefetched: DiscoverPage<DeckTitle> | null = null;
 
     if (
@@ -566,6 +568,7 @@ export class PairsService {
       }
     } else {
       firstPage = state.firstPage;
+      expectedLastPage = state.lastPage;
       page = this.pageAfter(state.lastPage, null);
       if (page === firstPage) {
         return null;
@@ -587,6 +590,7 @@ export class PairsService {
           session.id,
           page,
           result.results,
+          expectedLastPage,
         );
         // Read again even when nothing was added: a parallel request may have extended the deck
         const row = await this.pairsRepository.getNextDeckRowForUser(
@@ -598,8 +602,25 @@ export class PairsService {
         }
       }
 
-      if (inserted === 0) {
+      if (inserted > 0) {
+        expectedLastPage = page;
+      } else {
         emptyPages++;
+        const current = await this.pairsRepository.getDeckState(session.id);
+        if (
+          current.lastPage !== expectedLastPage &&
+          current.firstPage !== null &&
+          current.lastPage !== null
+        ) {
+          // A parallel request extended the deck: continue after its last page
+          firstPage = current.firstPage;
+          expectedLastPage = current.lastPage;
+          page = this.pageAfter(current.lastPage, result.totalPages);
+          if (page === firstPage) {
+            return null;
+          }
+          continue;
+        }
       }
 
       page = this.pageAfter(page, result.totalPages);

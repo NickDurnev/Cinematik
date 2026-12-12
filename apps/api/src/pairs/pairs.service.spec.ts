@@ -611,6 +611,7 @@ describe("PairsService", () => {
           },
           expect.objectContaining({ tmdb_id: 32 }),
         ],
+        null,
       );
       expect(result?.id).toBe(550);
     });
@@ -637,6 +638,7 @@ describe("PairsService", () => {
         mockSession.id,
         1,
         expect.arrayContaining([expect.objectContaining({ tmdb_id: 1 })]),
+        null,
       );
     });
 
@@ -686,6 +688,7 @@ describe("PairsService", () => {
             release_date: null,
           },
         ],
+        null,
       );
     });
 
@@ -714,6 +717,7 @@ describe("PairsService", () => {
         mockSession.id,
         4,
         expect.any(Array),
+        3,
       );
     });
 
@@ -748,6 +752,7 @@ describe("PairsService", () => {
         mockSession.id,
         1,
         expect.any(Array),
+        3,
       );
       expect(result?.id).toBe(550);
     });
@@ -797,6 +802,63 @@ describe("PairsService", () => {
       expect(result).toBeNull();
       expect(tmdbService.discoverMoviesPage).toHaveBeenCalledTimes(1);
       expect(repository.appendDeckRows).not.toHaveBeenCalled();
+    });
+
+    it("should serve the row of a parallel request when the deck changed before the start append", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0.6);
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      mockTMDBService.discoverMoviesPage
+        .mockResolvedValueOnce(moviePage([1, 2], 4))
+        .mockResolvedValueOnce(moviePage([31, 32], 4));
+      mockPairsRepository.appendDeckRows.mockResolvedValue(0);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(repository.appendDeckRows).toHaveBeenCalledTimes(1);
+      expect(repository.appendDeckRows).toHaveBeenCalledWith(
+        mockSession.id,
+        3,
+        expect.any(Array),
+        null,
+      );
+      expect(result?.id).toBe(550);
+    });
+
+    it("should continue after the last page of a parallel request when the deck changed", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValueOnce(null);
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValueOnce(null);
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValueOnce(
+        mockDeckRow,
+      );
+      mockPairsRepository.getDeckState
+        .mockResolvedValueOnce({ firstPage: 1, lastPage: 1, count: 10 })
+        .mockResolvedValueOnce({ firstPage: 1, lastPage: 2, count: 20 });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(
+        moviePage([1, 2], 10),
+      );
+      mockPairsRepository.appendDeckRows
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(2);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(
+        mockPairsRepository.appendDeckRows.mock.calls.map(call => [
+          call[1],
+          call[3],
+        ]),
+      ).toEqual([
+        [2, 1],
+        [3, 2],
+      ]);
+      expect(result?.id).toBe(550);
     });
 
     it("should stop after 5 pages when no page adds a row", async () => {

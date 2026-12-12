@@ -249,7 +249,7 @@ describe("PairsRepository", () => {
 
   describe("appendDeckRows", () => {
     it("should return 0 without a transaction when there are no titles", async () => {
-      const result = await repository.appendDeckRows("session-1", 1, []);
+      const result = await repository.appendDeckRows("session-1", 1, [], null);
 
       expect(result).toBe(0);
       expect(mockDatabase.transaction).not.toHaveBeenCalled();
@@ -259,16 +259,21 @@ describe("PairsRepository", () => {
       mockDatabase.transaction.mockRejectedValue(new Error("db down"));
 
       await expect(
-        repository.appendDeckRows("session-1", 1, [
-          {
-            tmdb_id: 1,
-            title: "A",
-            poster_path: null,
-            overview: null,
-            vote_average: null,
-            release_date: null,
-          },
-        ]),
+        repository.appendDeckRows(
+          "session-1",
+          1,
+          [
+            {
+              tmdb_id: 1,
+              title: "A",
+              poster_path: null,
+              overview: null,
+              vote_average: null,
+              release_date: null,
+            },
+          ],
+          null,
+        ),
       ).rejects.toThrow("Internal Server Error");
     });
   });

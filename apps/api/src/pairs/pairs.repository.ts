@@ -4,7 +4,7 @@ import {
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
-import { and, asc, eq, inArray, notExists, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notExists, or, sql } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { User, users } from "@/auth/schema";
@@ -722,12 +722,15 @@ export class PairsRepository {
   /**
    * Appends the titles that are not in the deck yet, after the last position.
    * The session row lock makes parallel appends to one deck run one after
-   * the other. Returns the number of rows inserted.
+   * the other. Inserts nothing when the source page of the last deck row is
+   * not `expectedLastPage` (null: the deck must be empty). Returns the number
+   * of rows inserted.
    */
   async appendDeckRows(
     sessionId: string,
     sourcePage: number,
     titles: DeckTitle[],
+    expectedLastPage: number | null,
   ): Promise<number> {
     if (titles.length === 0) {
       return 0;
@@ -741,12 +744,21 @@ export class PairsRepository {
           .where(eq(pairSessions.id, sessionId))
           .for("update");
 
-        const [{ maxPosition }] = await tx
+        const [last] = await tx
           .select({
-            maxPosition: sql<number>`coalesce(max(${sessionDeck.position}), -1)::int`,
+            position: sessionDeck.position,
+            sourcePage: sessionDeck.source_page,
           })
           .from(sessionDeck)
-          .where(eq(sessionDeck.session_id, sessionId));
+          .where(eq(sessionDeck.session_id, sessionId))
+          .orderBy(desc(sessionDeck.position))
+          .limit(1);
+
+        // Another request extended the deck since the caller read it
+        if ((last?.sourcePage ?? null) !== expectedLastPage) {
+          return 0;
+        }
+        const maxPosition = last?.position ?? -1;
 
         const present = await tx
           .select({ tmdb_id: sessionDeck.tmdb_id })

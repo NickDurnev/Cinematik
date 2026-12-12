@@ -455,6 +455,33 @@ describe("Pairs API (e2e)", () => {
       expect(new Set(rows.map(row => row.tmdb_id)).size).toBe(rows.length);
     });
 
+    it("should serve every title once when parallel first calls pick different start pages", async () => {
+      const { first, second, sessionId } = await activeSession();
+      // The two parallel first calls pick start pages 1 and 3 of the 3 fake pages.
+      const realRandom = Math.random.bind(Math);
+      const picks = [0, 0.99];
+      const random = jest
+        .spyOn(Math, "random")
+        .mockImplementation(() => picks.shift() ?? realRandom());
+      try {
+        await Promise.all([next(first, sessionId), next(second, sessionId)]);
+      } finally {
+        random.mockRestore();
+      }
+
+      const served: number[] = [];
+      for (let title = await next(first, sessionId); title; ) {
+        served.push(title.id);
+        await swipe(first, sessionId, title.id, "left").expect(200);
+        title = await next(first, sessionId);
+        expect(served.length).toBeLessThanOrEqual(25);
+      }
+
+      expect([...served].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: 25 }, (_, i) => 1001 + i),
+      );
+    });
+
     it("should answer null when the user has swiped every title", async () => {
       const { first, sessionId } = await activeSession();
       const seen = new Set<number>();
