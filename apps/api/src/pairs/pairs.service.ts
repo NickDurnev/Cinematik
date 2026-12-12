@@ -784,7 +784,8 @@ export class PairsService {
           session.media_type,
           deckRow.title,
           deckRow.poster_path,
-          deckRow.overview,
+          // The match payload carries overview as a string
+          deckRow.overview ?? "",
         );
 
         // null: the partner's parallel request created the match and notified

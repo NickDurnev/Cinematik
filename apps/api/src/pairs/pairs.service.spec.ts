@@ -1081,6 +1081,32 @@ describe("PairsService", () => {
       expect(result).toEqual({ matched: true, match: mockMatch });
     });
 
+    it("should store an empty overview in the match when the deck row has none", async () => {
+      mockPairsRepository.findDeckRow.mockResolvedValue({
+        ...mockDeckRow,
+        overview: null,
+      });
+      mockPairsRepository.createSwipe.mockResolvedValue(mockSwipe);
+      mockPairsRepository.findOppositeUserSwipe.mockResolvedValue({
+        ...mockSwipe,
+        user_id: mockUser2.id,
+        direction: "right",
+      });
+      mockPairsRepository.createMatch.mockResolvedValue(mockMatch);
+
+      await service.recordSwipe(mockUser1, mockSession.id, rightSwipe);
+
+      expect(repository.createMatch).toHaveBeenCalledWith(
+        mockPair.id,
+        mockSession.id,
+        550,
+        "movie",
+        mockDeckRow.title,
+        mockDeckRow.poster_path,
+        "",
+      );
+    });
+
     it("should record swipe without match if opposite user swiped left", async () => {
       mockPairsRepository.createSwipe.mockResolvedValue(mockSwipe);
       mockPairsRepository.findOppositeUserSwipe.mockResolvedValue({
