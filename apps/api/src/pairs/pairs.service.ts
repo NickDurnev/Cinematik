@@ -40,6 +40,9 @@ import {
 /** Pages in one deck extension that may add no row before the API gives up. */
 const MAX_EMPTY_DECK_PAGES = 5;
 
+/** Days after the last session update when the daily job deletes the deck. */
+const STALE_DECK_DAYS = 30;
+
 export type NextContent = {
   id: number;
   title: string;
@@ -458,6 +461,8 @@ export class PairsService {
       },
     );
 
+    await this.pairsRepository.deleteDeck(sessionId);
+
     // Emit real-time notification
     this.pairsGateway.notifySessionEnded(session.pair_id, completedSession);
 
@@ -827,6 +832,16 @@ export class PairsService {
       this.logger.log(`Deleted ${deletedCount} swipes older than 30 days`);
     } catch (error) {
       this.logger.error("Failed to cleanup old swipes", error.stack);
+    }
+
+    try {
+      const deletedRows =
+        await this.pairsRepository.deleteStaleDecks(STALE_DECK_DAYS);
+      this.logger.log(
+        `Deleted ${deletedRows} deck rows of sessions not updated for ${STALE_DECK_DAYS} days`,
+      );
+    } catch (error) {
+      this.logger.error("Failed to cleanup stale decks", error.stack);
     }
   }
 }

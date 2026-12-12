@@ -821,6 +821,43 @@ export class PairsRepository {
     }
   }
 
+  async deleteDeck(sessionId: string): Promise<number> {
+    try {
+      const result = await this.database
+        .delete(sessionDeck)
+        .where(eq(sessionDeck.session_id, sessionId));
+
+      return result.rowCount || 0;
+    } catch (error) {
+      this.logger.error("Failed to delete deck", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  /** Deletes the decks of sessions not updated for `daysOld` days. */
+  async deleteStaleDecks(daysOld: number): Promise<number> {
+    try {
+      const result = await this.database
+        .delete(sessionDeck)
+        .where(
+          inArray(
+            sessionDeck.session_id,
+            this.database
+              .select({ id: pairSessions.id })
+              .from(pairSessions)
+              .where(
+                sql`${pairSessions.updated_at} < NOW() - make_interval(days => ${daysOld})`,
+              ),
+          ),
+        );
+
+      return result.rowCount || 0;
+    } catch (error) {
+      this.logger.error("Failed to delete stale decks", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
   async findUserByUsernameOrEmail(
     username?: string,
     email?: string,

@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import * as request from "supertest";
 
+import { PairsService } from "@/pairs/pairs.service";
+
 import { createTestApp, TestApp } from "../helpers/app.helper";
 import { AuthHelper, ConfirmedUser } from "../helpers/auth.helper";
 import { createTestPool, resetDatabase } from "../helpers/database.helper";
@@ -520,6 +522,35 @@ describe("Pairs API (e2e)", () => {
       expect(answers.map(answer => answer.status)).toEqual([200, 200]);
       expect(answers.some(answer => answer.body.data.matched)).toBe(true);
       expect(await countRows("pair_matches", sessionId)).toBe(1);
+    });
+
+    it("should delete the deck when the session ends", async () => {
+      const { first, pairId, sessionId } = await activeSession();
+      await next(first, sessionId);
+      expect((await deckRows(sessionId)).length).toBeGreaterThan(0);
+
+      await request(t.app.getHttpServer())
+        .post(`/pairs/${pairId}/sessions/${sessionId}/end`)
+        .set(bearer(first))
+        .expect(200);
+
+      expect(await deckRows(sessionId)).toEqual([]);
+    });
+
+    it("should delete only the decks of stale sessions in the daily cleanup", async () => {
+      const stale = await activeSession();
+      const fresh = await activeSession();
+      await next(stale.first, stale.sessionId);
+      await next(fresh.first, fresh.sessionId);
+      await pool.query(
+        "UPDATE pair_sessions SET updated_at = now() - interval '31 days' WHERE id = $1",
+        [stale.sessionId],
+      );
+
+      await t.app.get(PairsService).cleanupOldSwipes();
+
+      expect(await deckRows(stale.sessionId)).toEqual([]);
+      expect((await deckRows(fresh.sessionId)).length).toBeGreaterThan(0);
     });
   });
 });

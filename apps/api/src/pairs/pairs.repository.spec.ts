@@ -273,6 +273,17 @@ describe("PairsRepository", () => {
     });
   });
 
+  describe("deleteDeck", () => {
+    it("should delete the deck of the session and return the count", async () => {
+      mockDatabase.where.mockResolvedValue({ rowCount: 20 });
+
+      const result = await repository.deleteDeck("session-1");
+
+      expect(database.delete).toHaveBeenCalled();
+      expect(result).toBe(20);
+    });
+  });
+
   describe("deleteOldSwipes", () => {
     it("should delete old swipes and return count", async () => {
       mockDatabase.where.mockResolvedValue({ rowCount: 100 });

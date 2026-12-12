@@ -178,6 +178,8 @@ const mockPairsRepository = {
   getDeckState: jest.fn(),
   appendDeckRows: jest.fn(),
   findDeckRow: jest.fn(),
+  deleteDeck: jest.fn(),
+  deleteStaleDecks: jest.fn(),
 };
 
 // Mock TMDB service
@@ -483,6 +485,40 @@ describe("PairsService", () => {
       await expect(
         service.proposeFilters(mockUser1, mockSession.id, dto),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe("endSession", () => {
+    it("should delete the deck when the session ends", async () => {
+      const activeSession = { ...mockSession, status: "active" as const };
+      const completed = { ...activeSession, status: "completed" as const };
+
+      mockPairsRepository.findSessionById.mockResolvedValue(activeSession);
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      mockPairsRepository.updateSessionStatus.mockResolvedValue(completed);
+      mockPairsRepository.deleteDeck.mockResolvedValue(20);
+
+      const result = await service.endSession(mockUser1, mockSession.id);
+
+      expect(repository.deleteDeck).toHaveBeenCalledWith(mockSession.id);
+      expect(gateway.notifySessionEnded).toHaveBeenCalledWith(
+        mockPair.id,
+        completed,
+      );
+      expect(result).toEqual(completed);
+    });
+
+    it("should throw error and keep the deck when the session is already completed", async () => {
+      mockPairsRepository.findSessionById.mockResolvedValue({
+        ...mockSession,
+        status: "completed",
+      });
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+
+      await expect(
+        service.endSession(mockUser1, mockSession.id),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.deleteDeck).not.toHaveBeenCalled();
     });
   });
 
@@ -999,6 +1035,15 @@ describe("PairsService", () => {
       await service.cleanupOldSwipes();
 
       expect(repository.deleteOldSwipes).toHaveBeenCalledWith(30);
+    });
+
+    it("should delete the decks of stale sessions when the job runs", async () => {
+      mockPairsRepository.deleteOldSwipes.mockResolvedValue(0);
+      mockPairsRepository.deleteStaleDecks.mockResolvedValue(40);
+
+      await service.cleanupOldSwipes();
+
+      expect(repository.deleteStaleDecks).toHaveBeenCalledWith(30);
     });
   });
 });
