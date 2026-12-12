@@ -167,7 +167,9 @@ const mockPairsRepository = {
   getSessionFilters: jest.fn(),
   createSwipe: jest.fn(),
   findOppositeUserSwipe: jest.fn(),
+  findSwipe: jest.fn(),
   createMatch: jest.fn(),
+  findMatch: jest.fn(),
   getMatches: jest.fn(),
   findMatchById: jest.fn(),
   updateMatchWatchedStatus: jest.fn(),
@@ -819,6 +821,8 @@ describe("PairsService", () => {
       mockPairsRepository.findSessionById.mockResolvedValue(activeSession);
       mockPairsRepository.findPairById.mockResolvedValue(mockPair);
       mockPairsRepository.findDeckRow.mockResolvedValue(mockDeckRow);
+      mockPairsRepository.findSwipe.mockResolvedValue(null);
+      mockPairsRepository.findMatch.mockResolvedValue(null);
     });
 
     it("should record swipe and create the match from the deck row when both swiped right", async () => {
@@ -871,6 +875,27 @@ describe("PairsService", () => {
       expect(gateway.notifyPartnerSwiped).toHaveBeenCalledTimes(1);
     });
 
+    it("should answer the existing match without a second event when the match already exists", async () => {
+      mockPairsRepository.createSwipe.mockResolvedValue(mockSwipe);
+      mockPairsRepository.findOppositeUserSwipe.mockResolvedValue({
+        ...mockSwipe,
+        user_id: mockUser2.id,
+        direction: "right",
+      });
+      mockPairsRepository.createMatch.mockResolvedValue(null);
+      mockPairsRepository.findMatch.mockResolvedValue(mockMatch);
+
+      const result = await service.recordSwipe(
+        mockUser1,
+        mockSession.id,
+        rightSwipe,
+      );
+
+      expect(repository.findMatch).toHaveBeenCalledWith(mockSession.id, 550);
+      expect(gateway.notifyMatch).not.toHaveBeenCalled();
+      expect(result).toEqual({ matched: true, match: mockMatch });
+    });
+
     it("should throw error when the title is not in the deck", async () => {
       mockPairsRepository.findDeckRow.mockResolvedValue(null);
 
@@ -879,6 +904,54 @@ describe("PairsService", () => {
       ).rejects.toThrow(BadRequestException);
       expect(repository.createSwipe).not.toHaveBeenCalled();
       expect(gateway.notifyPartnerSwiped).not.toHaveBeenCalled();
+    });
+
+    it("should write nothing and send no event when the user already swiped the title", async () => {
+      mockPairsRepository.findSwipe.mockResolvedValue(mockSwipe);
+
+      const result = await service.recordSwipe(
+        mockUser1,
+        mockSession.id,
+        rightSwipe,
+      );
+
+      expect(repository.findSwipe).toHaveBeenCalledWith(
+        mockSession.id,
+        mockUser1.id,
+        550,
+      );
+      expect(repository.createSwipe).not.toHaveBeenCalled();
+      expect(gateway.notifyPartnerSwiped).not.toHaveBeenCalled();
+      expect(gateway.notifyMatch).not.toHaveBeenCalled();
+      expect(result).toEqual({ matched: false });
+    });
+
+    it("should answer the stored match when the user repeats a swipe that matched", async () => {
+      mockPairsRepository.findSwipe.mockResolvedValue(mockSwipe);
+      mockPairsRepository.findMatch.mockResolvedValue(mockMatch);
+
+      const result = await service.recordSwipe(
+        mockUser1,
+        mockSession.id,
+        rightSwipe,
+      );
+
+      expect(result).toEqual({ matched: true, match: mockMatch });
+      expect(gateway.notifyMatch).not.toHaveBeenCalled();
+    });
+
+    it("should send no event when a parallel request stored the same swipe first", async () => {
+      mockPairsRepository.createSwipe.mockResolvedValue(null);
+
+      const result = await service.recordSwipe(
+        mockUser1,
+        mockSession.id,
+        rightSwipe,
+      );
+
+      expect(gateway.notifyPartnerSwiped).not.toHaveBeenCalled();
+      expect(repository.findOppositeUserSwipe).not.toHaveBeenCalled();
+      expect(result).toEqual({ matched: false });
     });
 
     it("should throw error if session not active", async () => {

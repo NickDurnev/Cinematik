@@ -21,6 +21,7 @@ const mockDatabase = {
   set: jest.fn().mockReturnThis(),
   delete: jest.fn().mockReturnThis(),
   onConflictDoUpdate: jest.fn().mockReturnThis(),
+  onConflictDoNothing: jest.fn().mockReturnThis(),
   transaction: jest.fn(),
 };
 
@@ -153,7 +154,22 @@ describe("PairsRepository", () => {
       );
 
       expect(database.insert).toHaveBeenCalled();
+      expect(mockDatabase.onConflictDoNothing).toHaveBeenCalled();
       expect(result).toEqual(mockSwipe);
+    });
+
+    it("should return null when the swipe already exists", async () => {
+      mockDatabase.returning.mockResolvedValue([]);
+
+      const result = await repository.createSwipe(
+        "session-1",
+        "user-1",
+        550,
+        "movie",
+        "right",
+      );
+
+      expect(result).toBeNull();
     });
   });
 
@@ -186,6 +202,40 @@ describe("PairsRepository", () => {
 
       expect(database.insert).toHaveBeenCalled();
       expect(result).toEqual(mockMatch);
+    });
+
+    it("should return null when the session already has the match", async () => {
+      mockDatabase.returning.mockResolvedValue([]);
+
+      const result = await repository.createMatch(
+        "pair-1",
+        "session-1",
+        550,
+        "movie",
+        "Fight Club",
+        null,
+        null,
+      );
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe("findSwipe", () => {
+    it("should return the swipe of the user on the title", async () => {
+      const mockSwipe = { id: "swipe-1", tmdb_id: 550 };
+      mockDatabase.limit.mockResolvedValue([mockSwipe]);
+
+      const result = await repository.findSwipe("session-1", "user-1", 550);
+
+      expect(database.select).toHaveBeenCalled();
+      expect(result).toEqual(mockSwipe);
+    });
+
+    it("should return null when the user has not swiped the title", async () => {
+      mockDatabase.limit.mockResolvedValue([]);
+
+      expect(await repository.findSwipe("session-1", "user-1", 550)).toBeNull();
     });
   });
 

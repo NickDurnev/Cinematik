@@ -475,6 +475,19 @@ describe("Pairs API (e2e)", () => {
       await swipe(first, sessionId, 999999, "right").expect(400);
     });
 
+    it("should store one swipe when the same swipe is sent twice", async () => {
+      const { first, sessionId } = await activeSession();
+      const title = await next(first, sessionId);
+
+      await swipe(first, sessionId, title!.id, "right").expect(200);
+      const repeated = await swipe(first, sessionId, title!.id, "right").expect(
+        200,
+      );
+
+      expect(repeated.body.data).toEqual({ matched: false });
+      expect(await countRows("swipes", sessionId)).toBe(1);
+    });
+
     it("should match with the deck title when both partners swipe right", async () => {
       const { first, second, sessionId } = await activeSession();
       // Swipe past the first title, so the match is not on the first fake title.
@@ -493,6 +506,20 @@ describe("Pairs API (e2e)", () => {
       expect(answerB.body.data.matched).toBe(true);
       expect(answerB.body.data.match.title).toBe(title!.title);
       expect(answerB.body.data.match.tmdb_id).toBe(title!.id);
+    });
+
+    it("should store one match when both partners swipe right at once", async () => {
+      const { first, second, sessionId } = await activeSession();
+      const title = await next(first, sessionId);
+
+      const answers = await Promise.all([
+        swipe(first, sessionId, title!.id, "right"),
+        swipe(second, sessionId, title!.id, "right"),
+      ]);
+
+      expect(answers.map(answer => answer.status)).toEqual([200, 200]);
+      expect(answers.some(answer => answer.body.data.matched)).toBe(true);
+      expect(await countRows("pair_matches", sessionId)).toBe(1);
     });
   });
 });

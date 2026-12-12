@@ -442,8 +442,9 @@ export class PairsRepository {
     tmdbId: number,
     mediaType: "movie" | "tv",
     direction: "left" | "right",
-  ): Promise<Swipe> {
+  ): Promise<Swipe | null> {
     try {
+      // null when the user already has a swipe on this title in this session
       const [swipe] = await this.database
         .insert(swipes)
         .values({
@@ -453,9 +454,12 @@ export class PairsRepository {
           media_type: mediaType,
           direction,
         })
+        .onConflictDoNothing({
+          target: [swipes.session_id, swipes.user_id, swipes.tmdb_id],
+        })
         .returning();
 
-      return swipe;
+      return swipe ?? null;
     } catch (error) {
       this.logger.error("Failed to create swipe", error.stack);
       throw new InternalServerErrorException();
@@ -487,6 +491,31 @@ export class PairsRepository {
     }
   }
 
+  async findSwipe(
+    sessionId: string,
+    userId: string,
+    tmdbId: number,
+  ): Promise<Swipe | null> {
+    try {
+      const [swipe] = await this.database
+        .select()
+        .from(swipes)
+        .where(
+          and(
+            eq(swipes.session_id, sessionId),
+            eq(swipes.user_id, userId),
+            eq(swipes.tmdb_id, tmdbId),
+          ),
+        )
+        .limit(1);
+
+      return swipe || null;
+    } catch (error) {
+      this.logger.error("Failed to find swipe", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
   async deleteOldSwipes(daysOld: number): Promise<number> {
     try {
       const result = await this.database
@@ -512,8 +541,9 @@ export class PairsRepository {
     title: string,
     posterPath: string | null,
     overview: string | null,
-  ): Promise<PairMatch> {
+  ): Promise<PairMatch | null> {
     try {
+      // null when the session already has a match on this title
       const [match] = await this.database
         .insert(pairMatches)
         .values({
@@ -525,11 +555,37 @@ export class PairsRepository {
           poster_path: posterPath,
           overview,
         })
+        .onConflictDoNothing({
+          target: [pairMatches.session_id, pairMatches.tmdb_id],
+        })
         .returning();
 
-      return match;
+      return match ?? null;
     } catch (error) {
       this.logger.error("Failed to create match", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findMatch(
+    sessionId: string,
+    tmdbId: number,
+  ): Promise<PairMatch | null> {
+    try {
+      const [match] = await this.database
+        .select()
+        .from(pairMatches)
+        .where(
+          and(
+            eq(pairMatches.session_id, sessionId),
+            eq(pairMatches.tmdb_id, tmdbId),
+          ),
+        )
+        .limit(1);
+
+      return match || null;
+    } catch (error) {
+      this.logger.error("Failed to find match", error.stack);
       throw new InternalServerErrorException();
     }
   }

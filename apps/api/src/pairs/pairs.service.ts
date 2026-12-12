@@ -682,13 +682,29 @@ export class PairsService {
       throw new BadRequestException("This title is not in the session deck");
     }
 
-    await this.pairsRepository.createSwipe(
+    // A repeated swipe changes nothing: answer the stored state
+    const existingSwipe = await this.pairsRepository.findSwipe(
+      sessionId,
+      user.id,
+      dto.tmdbId,
+    );
+
+    if (existingSwipe) {
+      return this.storedSwipeResult(sessionId, dto.tmdbId);
+    }
+
+    const swipe = await this.pairsRepository.createSwipe(
       sessionId,
       user.id,
       dto.tmdbId,
       session.media_type,
       dto.direction,
     );
+
+    // null: a parallel request of the same user stored this swipe first
+    if (!swipe) {
+      return this.storedSwipeResult(sessionId, dto.tmdbId);
+    }
 
     // Emit real-time notification to partner
     this.pairsGateway.notifyPartnerSwiped(session.pair_id, user.id, {
@@ -717,6 +733,11 @@ export class PairsService {
           deckRow.overview,
         );
 
+        // null: the partner's parallel request created the match and notified
+        if (!match) {
+          return this.storedSwipeResult(sessionId, dto.tmdbId);
+        }
+
         // Emit real-time notification for match
         this.pairsGateway.notifyMatch(pair.id, match);
 
@@ -725,6 +746,14 @@ export class PairsService {
     }
 
     return { matched: false };
+  }
+
+  private async storedSwipeResult(
+    sessionId: string,
+    tmdbId: number,
+  ): Promise<{ matched: boolean; match?: PairMatch }> {
+    const match = await this.pairsRepository.findMatch(sessionId, tmdbId);
+    return match ? { matched: true, match } : { matched: false };
   }
 
   // ==================== Matches ====================
