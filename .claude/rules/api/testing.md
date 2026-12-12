@@ -41,4 +41,4 @@ Applies to `apps/api`. Commands are in [docs/local-dev.md › Tests and checks](
 - `createTestApp()` replaces the e-mail and TMDB services with `FakeEmailService` and `FakeTmdbService` (`helpers/fakes.ts`). A test never calls Resend or TMDB. Build test data with `helpers/test-data.factory.ts`.
 - A change to a route's behaviour adds or updates an integration test in the same PR.
 - A test asserts the documented behaviour. When a known fault is not fixed in the same change, mark the test `it.failing` and put the issue URL in a comment on the line above. Example: `apps/api/test/profile/profile.e2e-spec.ts`.
-- `make ci` does not run them. Run them when you change a route's behaviour, and report the pass/fail counts in the PR.
+- `make ci` runs them as its last step, and the CI `api` job runs them against a Postgres service container. Report the pass/fail counts in the PR when you change a route's behaviour.

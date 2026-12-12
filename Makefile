@@ -67,8 +67,8 @@ test-integration: ## Start the test database, build the API and run the API inte
 	npm run build -w cinematik-api
 	npm run test:integration -w cinematik-api
 
-# The same checks as CI: lint, script tests, types, build, unit tests.
-ci: ## Run lint, script tests, typecheck, build and unit tests (required before a PR)
+# The same checks as CI: lint, script tests, types, build, unit tests and API integration tests.
+ci: ## Run lint, script tests, typecheck, build, unit tests and API integration tests (required before a PR; needs Docker)
 	npx biome ci .
 	scripts/check-socket-contract.sh
 	scripts/test-assert-local-db.sh
@@ -80,6 +80,7 @@ ci: ## Run lint, script tests, typecheck, build and unit tests (required before 
 	npm run typecheck
 	npm run build
 	npm test
+	$(MAKE) test-integration
 
 doctor: ## Run react-doctor on the web files changed against origin/dev (the CI gate)
 	git fetch origin dev

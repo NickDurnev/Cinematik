@@ -37,7 +37,7 @@ repository root:
 |---------|--------------|
 | `make setup` | Install dependencies, create the local env files, start Postgres, migrate, seed two users |
 | `make dev` | Start Postgres, the API on port 8080 and the web app on port 3000 |
-| `make ci` | Lint, script tests, typecheck, build and API unit tests, the same checks as CI (run before a PR) |
+| `make ci` | Lint, script tests, typecheck, build, API unit tests and API integration tests (needs Docker), the same checks as CI (run before a PR) |
 | `make doctor` | react-doctor on the changed web files against `origin/dev` (run for web changes) |
 
 The API runs only against the local Docker database (stage `local`). Details,

@@ -39,7 +39,7 @@ How to take any change in Cinematik from request to PR. The skills named here (`
 
 Never skip a step. Never commit with a failing check.
 
-1. **Checks.** `make ci` must pass: lint (`npx biome ci .`), the script tests, typecheck, build, API unit tests. While you work, run the narrower commands in [docs/local-dev.md › Tests and checks](../../docs/local-dev.md#tests-and-checks).
+1. **Checks.** `make ci` must pass: lint (`npx biome ci .`), the script tests, typecheck, build, API unit tests, API integration tests (`make test-integration`, needs Docker). While you work, run the narrower commands in [docs/local-dev.md › Tests and checks](../../docs/local-dev.md#tests-and-checks).
 2. **Lint.** Lint is part of `make ci`. To fix a finding, run `npx biome check --write <changed files>` on the files you changed only. Never run `--write` on files you did not change. For a change under `apps/web`, also run `make doctor` and fix new react-doctor errors before the PR.
 3. **Generated files.** Restore `apps/api/generated/i18n.generated.ts` (`git checkout apps/api/generated/i18n.generated.ts`) if running the API rewrote it.
 4. **Verify in the app.** For any user-visible, REST or socket change, run the `run-local` skill: `make dev`, two browser windows, Alice and Bob. State what you did and what you saw. If you could not verify, say so in the PR.
