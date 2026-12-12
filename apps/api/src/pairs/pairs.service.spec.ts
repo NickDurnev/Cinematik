@@ -861,6 +861,26 @@ describe("PairsService", () => {
       expect(result?.id).toBe(550);
     });
 
+    it("should stop after 5 pages when the added rows are all swiped by the user", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: 1,
+        lastPage: 1,
+        count: 10,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(
+        moviePage([1, 2], 100),
+      );
+      mockPairsRepository.appendDeckRows.mockResolvedValue(2);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(result).toBeNull();
+      expect(
+        mockTMDBService.discoverMoviesPage.mock.calls.map(call => call[1]),
+      ).toEqual([2, 3, 4, 5, 6]);
+    });
+
     it("should stop after 5 pages when no page adds a row", async () => {
       mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
       mockPairsRepository.getDeckState.mockResolvedValue({

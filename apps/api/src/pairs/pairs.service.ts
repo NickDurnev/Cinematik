@@ -37,7 +37,7 @@ import {
   SessionFilter,
 } from "./schema";
 
-/** Pages in one deck extension that may add no row before the API gives up. */
+/** Pages in one deck extension that may give the user no row before the API gives up. */
 const MAX_EMPTY_DECK_PAGES = 5;
 
 /** Days after the last session update when the daily job deletes the deck. */
@@ -530,7 +530,7 @@ export class PairsService {
    * swipe. An empty deck starts at a random page; later pages follow in
    * order and wrap to page 1 after the last one. Answers null when the deck
    * is back at its first page, TMDB reports no pages, or
-   * MAX_EMPTY_DECK_PAGES pages added no row.
+   * MAX_EMPTY_DECK_PAGES pages gave the user no row.
    */
   private async extendDeck(
     session: PairSession,
@@ -602,10 +602,12 @@ export class PairsService {
         }
       }
 
+      // The page gave this user no row (also when it added rows the user already swiped)
+      emptyPages++;
+
       if (inserted > 0) {
         expectedLastPage = page;
       } else {
-        emptyPages++;
         const current = await this.pairsRepository.getDeckState(session.id);
         if (
           current.lastPage !== expectedLastPage &&
