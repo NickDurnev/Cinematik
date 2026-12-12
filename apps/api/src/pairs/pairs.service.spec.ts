@@ -19,7 +19,7 @@ import {
   SwipeDirection,
 } from "./dto";
 import { PairsGateway } from "./pairs.gateway";
-import { PairsRepository } from "./pairs.repository";
+import { DeckTitle, PairsRepository } from "./pairs.repository";
 import { PairsService } from "./pairs.service";
 import {
   Pair,
@@ -711,6 +711,70 @@ describe("PairsService", () => {
         ],
         null,
       );
+    });
+
+    it("should skip movies without a title when it appends a page", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0);
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      const { title: _title, ...untitled } = movie(2);
+      mockTMDBService.discoverMoviesPage.mockResolvedValue({
+        results: [movie(1), untitled, { ...movie(3), title: "" }, movie(4)],
+        totalPages: 1,
+      });
+      mockPairsRepository.appendDeckRows.mockResolvedValue(2);
+
+      await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(
+        mockPairsRepository.appendDeckRows.mock.calls[0][2].map(
+          (title: DeckTitle) => title.tmdb_id,
+        ),
+      ).toEqual([1, 4]);
+    });
+
+    it("should skip TV shows without a name when it appends a page", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0);
+      mockPairsRepository.findSessionById.mockResolvedValue({
+        ...activeSession,
+        media_type: "tv",
+      });
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      const show = (id: number, name?: string) => ({
+        id,
+        name,
+        poster_path: null,
+        overview: "",
+        vote_average: 6,
+        first_air_date: "2020-01-01",
+        genre_ids: [18],
+      });
+      mockTMDBService.discoverTVShowsPage.mockResolvedValue({
+        results: [show(7, "Show 7"), show(8), show(9, "")],
+        totalPages: 1,
+      });
+      mockPairsRepository.appendDeckRows.mockResolvedValue(1);
+
+      await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(
+        mockPairsRepository.appendDeckRows.mock.calls[0][2].map(
+          (title: DeckTitle) => title.tmdb_id,
+        ),
+      ).toEqual([7]);
     });
 
     it("should fetch the page after the last deck page when the user has swiped the deck", async () => {

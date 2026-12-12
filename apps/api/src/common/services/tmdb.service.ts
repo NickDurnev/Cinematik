@@ -135,7 +135,7 @@ export class TMDBService {
 
       const data: DiscoverResponse<T> = await response.json();
       return {
-        results: data.results,
+        results: data.results ?? [],
         totalPages: Math.min(data.total_pages, MAX_TMDB_PAGES),
       };
     } catch (error) {

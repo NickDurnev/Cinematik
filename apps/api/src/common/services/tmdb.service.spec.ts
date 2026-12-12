@@ -61,6 +61,16 @@ describe("TMDBService", () => {
       expect(page.totalPages).toBe(7);
     });
 
+    it("should return no results when the answer has no results list", async () => {
+      fetchMock.mockResolvedValue(
+        okResponse({ page: 1, total_pages: 4, total_results: 0 }),
+      );
+
+      const page = await buildService()[method]({}, 1);
+
+      expect(page).toEqual({ results: [], totalPages: 4 });
+    });
+
     it("should return an empty page when TMDB answers with an error", async () => {
       fetchMock.mockResolvedValue({
         ok: false,

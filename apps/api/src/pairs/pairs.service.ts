@@ -670,28 +670,33 @@ export class PairsService {
       const result = await this.tmdbService.discoverMoviesPage(filters, page);
       return {
         totalPages: result.totalPages,
-        results: result.results.map((movie: TMDBMovie) => ({
-          tmdb_id: movie.id,
-          title: movie.title,
-          poster_path: movie.poster_path || null,
-          overview: movie.overview || null,
-          vote_average: movie.vote_average ?? null,
-          release_date: movie.release_date || null,
-        })),
+        results: result.results
+          // A title is required for the deck and the match
+          .filter((movie: TMDBMovie) => Boolean(movie.title))
+          .map((movie: TMDBMovie) => ({
+            tmdb_id: movie.id,
+            title: movie.title,
+            poster_path: movie.poster_path || null,
+            overview: movie.overview || null,
+            vote_average: movie.vote_average ?? null,
+            release_date: movie.release_date || null,
+          })),
       };
     }
 
     const result = await this.tmdbService.discoverTVShowsPage(filters, page);
     return {
       totalPages: result.totalPages,
-      results: result.results.map((show: TMDBTVShow) => ({
-        tmdb_id: show.id,
-        title: show.name,
-        poster_path: show.poster_path || null,
-        overview: show.overview || null,
-        vote_average: show.vote_average ?? null,
-        release_date: show.first_air_date || null,
-      })),
+      results: result.results
+        .filter((show: TMDBTVShow) => Boolean(show.name))
+        .map((show: TMDBTVShow) => ({
+          tmdb_id: show.id,
+          title: show.name,
+          poster_path: show.poster_path || null,
+          overview: show.overview || null,
+          vote_average: show.vote_average ?? null,
+          release_date: show.first_air_date || null,
+        })),
     };
   }
 
