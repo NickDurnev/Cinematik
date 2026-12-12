@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Logger,
   Patch,
   UseGuards,
@@ -38,6 +39,7 @@ class ProfileController {
   constructor(private profilesService: ProfilesService) {}
 
   @Get()
+  @HttpCode(202)
   @ApiOperation({ summary: "Get profile" })
   @ApiResponse(GetProfileApiResponse)
   getReviews(@GetUser() user: User): Promise<UserData> {
