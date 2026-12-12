@@ -2,7 +2,12 @@ import { CreateEmailResponse } from "resend";
 
 import { User } from "@/auth/schema";
 import EmailService from "@/common/services/email.service";
-import { type DiscoverPage, TMDBService } from "@/common/services/tmdb.service";
+import {
+  type DiscoverPage,
+  TMDBMovie,
+  TMDBService,
+  TMDBTVShow,
+} from "@/common/services/tmdb.service";
 
 export type EmailKind = "confirm" | "forgot-password";
 
@@ -58,12 +63,10 @@ export class FakeEmailService
   }
 }
 
-type DiscoverMovies = Awaited<ReturnType<TMDBService["discoverMovies"]>>;
-type DiscoverTVShows = Awaited<ReturnType<TMDBService["discoverTVShows"]>>;
 type Genres = Awaited<ReturnType<TMDBService["getMovieGenres"]>>;
 
-export type FakeMovie = NonNullable<DiscoverMovies>;
-export type FakeTVShow = NonNullable<DiscoverTVShows>;
+export type FakeMovie = TMDBMovie;
+export type FakeTVShow = TMDBTVShow;
 
 const TITLE_COUNT = 25;
 
@@ -119,16 +122,13 @@ function fakePage<T>(titles: readonly T[], page: number): DiscoverPage<T> {
 }
 
 /**
- * Deterministic TMDB: ignores the filters and returns the first title of the
- * fixed list that is not in `excludeTmdbIds`, or null when all are excluded.
- * No network.
+ * Deterministic TMDB: ignores the filters and serves the fixed lists page by
+ * page. No network.
  */
 export class FakeTmdbService
   implements
     Pick<
       TMDBService,
-      | "discoverMovies"
-      | "discoverTVShows"
       | "discoverMoviesPage"
       | "discoverTVShowsPage"
       | "getMovieGenres"
@@ -147,20 +147,6 @@ export class FakeTmdbService
     page: number,
   ): Promise<DiscoverPage<FakeTVShow>> {
     return fakePage(FAKE_TV_SHOWS, page);
-  }
-
-  async discoverMovies(
-    _filters: Parameters<TMDBService["discoverMovies"]>[0],
-    excludeTmdbIds: number[] = [],
-  ): Promise<DiscoverMovies> {
-    return FAKE_MOVIES.find(m => !excludeTmdbIds.includes(m.id)) ?? null;
-  }
-
-  async discoverTVShows(
-    _filters: Parameters<TMDBService["discoverTVShows"]>[0],
-    excludeTmdbIds: number[] = [],
-  ): Promise<DiscoverTVShows> {
-    return FAKE_TV_SHOWS.find(s => !excludeTmdbIds.includes(s.id)) ?? null;
   }
 
   async getMovieGenres(): Promise<Genres> {

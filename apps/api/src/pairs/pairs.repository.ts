@@ -511,7 +511,7 @@ export class PairsRepository {
     mediaType: "movie" | "tv",
     title: string,
     posterPath: string | null,
-    overview: string,
+    overview: string | null,
   ): Promise<PairMatch> {
     try {
       const [match] = await this.database
@@ -738,6 +738,29 @@ export class PairsRepository {
       });
     } catch (error) {
       this.logger.error("Failed to append deck rows", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findDeckRow(
+    sessionId: string,
+    tmdbId: number,
+  ): Promise<SessionDeckRow | null> {
+    try {
+      const [row] = await this.database
+        .select()
+        .from(sessionDeck)
+        .where(
+          and(
+            eq(sessionDeck.session_id, sessionId),
+            eq(sessionDeck.tmdb_id, tmdbId),
+          ),
+        )
+        .limit(1);
+
+      return row || null;
+    } catch (error) {
+      this.logger.error("Failed to find deck row", error.stack);
       throw new InternalServerErrorException();
     }
   }

@@ -189,6 +189,14 @@ describe("PairsRepository", () => {
     });
   });
 
+  describe("findDeckRow", () => {
+    it("should return null when the title is not in the deck", async () => {
+      mockDatabase.limit.mockResolvedValue([]);
+
+      expect(await repository.findDeckRow("session-1", 550)).toBeNull();
+    });
+  });
+
   describe("appendDeckRows", () => {
     it("should return 0 without a transaction when there are no titles", async () => {
       const result = await repository.appendDeckRows("session-1", 1, []);

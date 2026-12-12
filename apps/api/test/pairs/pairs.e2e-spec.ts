@@ -467,5 +467,32 @@ describe("Pairs API (e2e)", () => {
       expect(seen.size).toBe(25);
       expect(await next(first, sessionId)).toBeNull();
     });
+
+    it("should return 400 when the swiped title is not in the deck", async () => {
+      const { first, sessionId } = await activeSession();
+      await next(first, sessionId);
+
+      await swipe(first, sessionId, 999999, "right").expect(400);
+    });
+
+    it("should match with the deck title when both partners swipe right", async () => {
+      const { first, second, sessionId } = await activeSession();
+      // Swipe past the first title, so the match is not on the first fake title.
+      const skipped = await next(first, sessionId);
+      await swipe(first, sessionId, skipped!.id, "left").expect(200);
+      const title = await next(first, sessionId);
+
+      const answerA = await swipe(first, sessionId, title!.id, "right").expect(
+        200,
+      );
+      const answerB = await swipe(second, sessionId, title!.id, "right").expect(
+        200,
+      );
+
+      expect(answerA.body.data.matched).toBe(false);
+      expect(answerB.body.data.matched).toBe(true);
+      expect(answerB.body.data.match.title).toBe(title!.title);
+      expect(answerB.body.data.match.tmdb_id).toBe(title!.id);
+    });
   });
 });

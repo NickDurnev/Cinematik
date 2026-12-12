@@ -175,12 +175,11 @@ const mockPairsRepository = {
   getNextDeckRowForUser: jest.fn(),
   getDeckState: jest.fn(),
   appendDeckRows: jest.fn(),
+  findDeckRow: jest.fn(),
 };
 
 // Mock TMDB service
 const mockTMDBService = {
-  discoverMovies: jest.fn(),
-  discoverTVShows: jest.fn(),
   discoverMoviesPage: jest.fn(),
   discoverTVShowsPage: jest.fn(),
   getMovieGenres: jest.fn(),
@@ -810,47 +809,50 @@ describe("PairsService", () => {
   });
 
   describe("recordSwipe", () => {
-    it("should record swipe and detect match", async () => {
-      const dto: RecordSwipeDto = {
-        tmdbId: 550,
-        direction: SwipeDirection.RIGHT,
-      };
+    const activeSession = { ...mockSession, status: "active" as const };
+    const rightSwipe: RecordSwipeDto = {
+      tmdbId: 550,
+      direction: SwipeDirection.RIGHT,
+    };
 
-      const activeSession = { ...mockSession, status: "active" as const };
-
+    beforeEach(() => {
       mockPairsRepository.findSessionById.mockResolvedValue(activeSession);
       mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      mockPairsRepository.findDeckRow.mockResolvedValue(mockDeckRow);
+    });
+
+    it("should record swipe and create the match from the deck row when both swiped right", async () => {
       mockPairsRepository.createSwipe.mockResolvedValue(mockSwipe);
       mockPairsRepository.findOppositeUserSwipe.mockResolvedValue({
         ...mockSwipe,
         user_id: mockUser2.id,
         direction: "right",
       });
-      mockTMDBService.discoverMovies.mockResolvedValue({
-        id: 550,
-        title: "Fight Club",
-        poster_path: "/poster.jpg",
-        overview: "An overview",
-      });
       mockPairsRepository.createMatch.mockResolvedValue(mockMatch);
 
-      const result = await service.recordSwipe(mockUser1, mockSession.id, dto);
+      const result = await service.recordSwipe(
+        mockUser1,
+        mockSession.id,
+        rightSwipe,
+      );
 
-      expect(result.matched).toBe(true);
-      expect(result.match).toEqual(mockMatch);
-      expect(repository.createMatch).toHaveBeenCalled();
+      expect(repository.findDeckRow).toHaveBeenCalledWith(mockSession.id, 550);
+      expect(repository.createMatch).toHaveBeenCalledWith(
+        mockPair.id,
+        mockSession.id,
+        550,
+        "movie",
+        mockDeckRow.title,
+        mockDeckRow.poster_path,
+        mockDeckRow.overview,
+      );
+      expect(gateway.notifyPartnerSwiped).toHaveBeenCalledTimes(1);
+      expect(gateway.notifyMatch).toHaveBeenCalledTimes(1);
+      expect(gateway.notifyMatch).toHaveBeenCalledWith(mockPair.id, mockMatch);
+      expect(result).toEqual({ matched: true, match: mockMatch });
     });
 
     it("should record swipe without match if opposite user swiped left", async () => {
-      const dto: RecordSwipeDto = {
-        tmdbId: 550,
-        direction: SwipeDirection.RIGHT,
-      };
-
-      const activeSession = { ...mockSession, status: "active" as const };
-
-      mockPairsRepository.findSessionById.mockResolvedValue(activeSession);
-      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
       mockPairsRepository.createSwipe.mockResolvedValue(mockSwipe);
       mockPairsRepository.findOppositeUserSwipe.mockResolvedValue({
         ...mockSwipe,
@@ -858,24 +860,34 @@ describe("PairsService", () => {
         direction: "left",
       });
 
-      const result = await service.recordSwipe(mockUser1, mockSession.id, dto);
+      const result = await service.recordSwipe(
+        mockUser1,
+        mockSession.id,
+        rightSwipe,
+      );
 
-      expect(result.matched).toBe(false);
+      expect(result).toEqual({ matched: false });
       expect(repository.createMatch).not.toHaveBeenCalled();
+      expect(gateway.notifyPartnerSwiped).toHaveBeenCalledTimes(1);
+    });
+
+    it("should throw error when the title is not in the deck", async () => {
+      mockPairsRepository.findDeckRow.mockResolvedValue(null);
+
+      await expect(
+        service.recordSwipe(mockUser1, mockSession.id, rightSwipe),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.createSwipe).not.toHaveBeenCalled();
+      expect(gateway.notifyPartnerSwiped).not.toHaveBeenCalled();
     });
 
     it("should throw error if session not active", async () => {
-      const dto: RecordSwipeDto = {
-        tmdbId: 550,
-        direction: SwipeDirection.RIGHT,
-      };
-
       mockPairsRepository.findSessionById.mockResolvedValue(mockSession);
-      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
 
       await expect(
-        service.recordSwipe(mockUser1, mockSession.id, dto),
+        service.recordSwipe(mockUser1, mockSession.id, rightSwipe),
       ).rejects.toThrow(BadRequestException);
+      expect(repository.createSwipe).not.toHaveBeenCalled();
     });
   });
 

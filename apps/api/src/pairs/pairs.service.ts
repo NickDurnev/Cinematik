@@ -673,7 +673,15 @@ export class PairsService {
       throw new BadRequestException("Session must be active to record swipes");
     }
 
-    // Record the swipe
+    const deckRow = await this.pairsRepository.findDeckRow(
+      sessionId,
+      dto.tmdbId,
+    );
+
+    if (!deckRow) {
+      throw new BadRequestException("This title is not in the session deck");
+    }
+
     await this.pairsRepository.createSwipe(
       sessionId,
       user.id,
@@ -699,32 +707,14 @@ export class PairsService {
 
       // If opposite user also swiped right, create a match
       if (oppositeSwipe && oppositeSwipe.direction === "right") {
-        // Fetch content details from TMDB to store in match
-        let content: {
-          title?: string;
-          name?: string;
-          poster_path: string | null;
-          overview: string;
-        } | null = null;
-
-        if (session.media_type === "movie") {
-          content = await this.tmdbService.discoverMovies(
-            {},
-            [], // Don't exclude any IDs since we're fetching a specific one
-          );
-        } else {
-          content = await this.tmdbService.discoverTVShows({}, []);
-        }
-
-        // Create match
         const match = await this.pairsRepository.createMatch(
           pair.id,
           sessionId,
           dto.tmdbId,
           session.media_type,
-          content?.title || content?.name || "Unknown",
-          content?.poster_path || null,
-          content?.overview || "",
+          deckRow.title,
+          deckRow.poster_path,
+          deckRow.overview,
         );
 
         // Emit real-time notification for match
