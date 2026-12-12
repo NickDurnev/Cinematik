@@ -1,3 +1,6 @@
+import { CreateMovieDto } from "@/movies/dto";
+import { CreateReviewDto } from "@/reviews/dto";
+
 export class TestDataFactory {
   private static counter = 0;
 
@@ -27,55 +30,35 @@ export class TestDataFactory {
     picture: string;
   } {
     return {
-      name: overrides?.name || this.randomName(),
-      email: overrides?.email || this.randomEmail(),
+      name: overrides?.name || TestDataFactory.randomName(),
+      email: overrides?.email || TestDataFactory.randomEmail(),
       password: overrides?.password || "Password123!",
       picture: "https://example.com/avatar.jpg",
     };
   }
 
-  createTestMovie(
-    overrides?: Partial<{
-      title: string;
-      category: string;
-    }>,
-  ): {
-    title: string;
-    category: string;
-  } {
+  /** A `POST /movies` body that `CreateMovieDto` accepts; each call gets a new `idb_id`. */
+  createTestMovie(overrides?: Partial<CreateMovieDto>): CreateMovieDto {
+    const n = TestDataFactory.counter++;
     return {
-      title: overrides?.title || `Test Movie ${this.generateId()}`,
-      category: overrides?.category || "action",
+      idb_id: 100000 + n,
+      poster_path: `/test-movie-${n}.jpg`,
+      category: "favorites",
+      title: `Test Movie ${n}`,
+      vote_average: 7.5,
+      genres: [{ id: "28", name: "Action" }],
+      release_date: "2020-01-01",
+      overview: `Overview of test movie ${n}`,
+      ...overrides,
     };
   }
 
-  createTestReview(
-    overrides?: Partial<{
-      movieId: string;
-      rating: number;
-      comment: string;
-    }>,
-  ): {
-    movieId: string;
-    rating: number;
-    comment: string;
-  } {
+  /** A `POST /reviews` body that `CreateReviewDto` accepts. */
+  createTestReview(overrides?: Partial<CreateReviewDto>): CreateReviewDto {
     return {
-      movieId: overrides?.movieId || this.generateId(),
-      rating: overrides?.rating || 8,
-      comment: overrides?.comment || "Great movie!",
+      text: "A great movie night pick.",
+      rating: "5",
+      ...overrides,
     };
-  }
-
-  generateId(): string {
-    return TestDataFactory.generateId();
-  }
-
-  randomEmail(): string {
-    return TestDataFactory.randomEmail();
-  }
-
-  randomName(): string {
-    return TestDataFactory.randomName();
   }
 }

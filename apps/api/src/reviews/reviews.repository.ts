@@ -6,7 +6,6 @@ import {
 } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { User, users } from "@/auth/schema";
 import { DATABASE_CONNECTION } from "@/database/database.connection";
@@ -20,7 +19,6 @@ class ReviewsRepository {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly database: NodePgDatabase,
-    private readonly i18n: I18nService,
   ) {}
 
   private logger = new Logger("ReviewRepository");
@@ -158,7 +156,7 @@ class ReviewsRepository {
   async updateReview(
     userId: string,
     updateReviewDto: UpdateReviewDto,
-  ): Promise<Review> {
+  ): Promise<Review | undefined> {
     const { text, rating } = updateReviewDto;
 
     try {
@@ -171,14 +169,6 @@ class ReviewsRepository {
         .where(eq(reviews.user_id, userId))
         .returning();
 
-      if (!updatedReview) {
-        throw new Error(
-          this.i18n.t("content.reviewNotFound", {
-            lang: I18nContext.current().lang,
-          }),
-        );
-      }
-
       return updatedReview;
     } catch (error) {
       this.logger.error(
@@ -189,20 +179,12 @@ class ReviewsRepository {
     }
   }
 
-  async deleteReview(userId: string): Promise<Review> {
+  async deleteReview(userId: string): Promise<Review | undefined> {
     try {
       const [deletedReview] = await this.database
         .delete(reviews)
         .where(eq(reviews.user_id, userId))
         .returning();
-
-      if (!deletedReview) {
-        throw new Error(
-          this.i18n.t("content.reviewNotFound", {
-            lang: I18nContext.current().lang,
-          }),
-        );
-      }
 
       return deletedReview;
     } catch (error) {

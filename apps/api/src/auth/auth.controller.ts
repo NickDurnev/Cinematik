@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+} from "@nestjs/common";
 import {
   ApiBody,
   ApiOperation,
@@ -63,6 +71,7 @@ export class AuthController {
   }
 
   @Post("/signin")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Sign in existing user" })
   @ApiBody(SignInApiBody)
   @ApiResponse(SignInApiResponse)
@@ -105,6 +114,7 @@ export class AuthController {
   }
 
   @Post("/refresh")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Refresh access token" })
   @ApiBody(RefreshTokenApiBody)
   @ApiResponse(RefreshTokenApiResponse)
@@ -132,6 +142,7 @@ export class AuthController {
   }
 
   @Post("/forgot-password")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Request password reset email" })
   @ApiBody(ForgotPasswordBody)
   @ApiResponse(ForgotPasswordApiResponse)
@@ -148,6 +159,7 @@ export class AuthController {
   }
 
   @Post("/reset-password")
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Reset password using token" })
   @ApiBody(ResetPasswordBody)
   @ApiResponse(ResetPasswordApiResponse)

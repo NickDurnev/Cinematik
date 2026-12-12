@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup db db-down db-migrate db-seed db-reset api web dev openapi ci \
-	test-integration browsers browsers-down browsers-reset doctor doctor-score
+	db-test test-integration browsers browsers-down browsers-reset doctor doctor-score
 
 # The guard always checks the env file the API reads. GUARD_TEST_ENV_FILE is only for testing
 # the guard: it names one more file to check, in addition to the real one, never instead of it.
@@ -58,8 +58,13 @@ openapi: ## Write docs/openapi.json from the running local API (start it with ma
 	cd apps/api && npm run openapi:generate
 	npx biome format --write docs/openapi.json
 
-test-integration: ## Run the API integration tests against the test database (port 5432)
+db-test: ## Start the test Postgres (port 5432) and wait until it is healthy
+	docker compose -f apps/api/docker-compose.test.yml up -d --wait
+
+test-integration: ## Start the test database, build the API and run the API integration tests
 	@$(TEST_GUARD)
+	$(MAKE) db-test
+	npm run build -w cinematik-api
 	npm run test:integration -w cinematik-api
 
 # The same checks as CI: lint, script tests, types, build, unit tests.

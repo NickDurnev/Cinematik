@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Creates apps/api/.env.stage.local and apps/web/.env.local from the templates.
+# Creates apps/api/.env.stage.local, apps/api/.env.stage.test and apps/web/.env.local from the
+# templates.
 # Idempotent: never overwrites an existing file. Never prints a value.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 api_env="$root/apps/api/.env.stage.local"
+test_env="$root/apps/api/.env.stage.test"
 web_env="$root/apps/web/.env.local"
 
 # get_value FILE KEY: print the value of KEY (quotes stripped), or nothing.
@@ -32,10 +34,10 @@ set_value() {
 }
 
 # find_tmdb_key: print the first TMDB key found in the other env files, or nothing.
+# The stage test file is not a source: its template holds a dummy key.
 find_tmdb_key() {
   local src v
   for src in \
-    "$root/apps/api/.env.stage.test:TMDB_API_KEY" \
     "$root/apps/api/.env.stage.dev:TMDB_API_KEY" \
     "$root/apps/web/.env:NEXT_PUBLIC_IMDB_API_KEY" \
     "$api_env:TMDB_API_KEY"; do
@@ -81,4 +83,12 @@ else
   else
     echo "created: apps/web/.env.local (NEXT_PUBLIC_IMDB_API_KEY comes from apps/web/.env)"
   fi
+fi
+
+if [ -f "$test_env" ]; then
+  echo "kept: apps/api/.env.stage.test (exists)"
+else
+  cp "$root/apps/api/.env.stage.test.example" "$test_env"
+  chmod 600 "$test_env"
+  echo "created: apps/api/.env.stage.test"
 fi

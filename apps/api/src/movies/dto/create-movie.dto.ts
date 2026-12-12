@@ -41,7 +41,7 @@ class CreateMovieDto {
     description: "Movie title",
     example: "All Quiet on the Western Front",
   })
-  @IsString()
+  @IsNumber()
   vote_average: number;
 
   @ApiProperty({

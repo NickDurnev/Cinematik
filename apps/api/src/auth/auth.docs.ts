@@ -46,7 +46,7 @@ export const RefreshTokenApiBody = {
   schema: {
     type: "object",
     properties: {
-      refreshToken: {
+      refresh_token: {
         type: "string",
         description: "Refresh token to generate new access token",
       },

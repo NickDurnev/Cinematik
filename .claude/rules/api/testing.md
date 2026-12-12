@@ -34,6 +34,11 @@ Applies to `apps/api`. Commands are in [docs/local-dev.md › Tests and checks](
 ## Integration tests
 
 - Files are `apps/api/test/**/*.e2e-spec.ts`, config `apps/api/test/jest-e2e.json`, helpers in `apps/api/test/helpers/`.
-- They need the test database (Docker, port 5432) and `apps/api/.env.stage.test`: `npm run db:test:start -w cinematik-api`, then `make test-integration`. The target checks `DB_HOST` in `apps/api/.env.stage.test` with `scripts/assert-local-db.sh` first. Never run the npm script directly.
-- They use `STAGE=test` only. Never point them at another stage.
+- Run them with `make test-integration`. It checks `DB_HOST` in `apps/api/.env.stage.test` with `scripts/assert-local-db.sh`, starts the test database (`make db-test`), builds the API and runs the suite. `make setup` creates the env file. Never run the npm script first or without the guard.
+- To run one file, run `npm run test:integration -w cinematik-api -- <name>`, only after a guarded `make test-integration` run in the same session.
+- The jest `globalSetup` (`apps/api/test/global-setup.ts`) loads stage `test`, refuses unless `DB_HOST` is local and `DB_NAME` ends with `_test`, and applies the Drizzle migrations. The suite runs serially (`maxWorkers: 1`). They use `STAGE=test` only. Never point them at another stage.
+- A file starts with `await resetDatabase()` and `createTestApp()` in `beforeAll`, and closes the app in `afterAll`. Create users with `AuthHelper.createConfirmedUser()`. Patterns: `apps/api/test/harness/harness.e2e-spec.ts`, `apps/api/test/reviews/reviews.e2e-spec.ts`.
+- `createTestApp()` replaces the e-mail and TMDB services with `FakeEmailService` and `FakeTmdbService` (`helpers/fakes.ts`). A test never calls Resend or TMDB. Build test data with `helpers/test-data.factory.ts`.
+- A change to a route's behaviour adds or updates an integration test in the same PR.
+- A test asserts the documented behaviour. When a known fault is not fixed in the same change, mark the test `it.failing` and put the issue URL in a comment on the line above. Example: `apps/api/test/profile/profile.e2e-spec.ts`.
 - `make ci` does not run them. Run them when you change a route's behaviour, and report the pass/fail counts in the PR.
