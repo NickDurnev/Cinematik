@@ -78,8 +78,8 @@ Next title:
 | REST | `GET /pairs/sessions/:sessionId/next` → `getNextContent` |
 | Checks | member (403); `status` is `active` (400) |
 | Reads | the session deck (`session_deck`): the row with the lowest `position` that the caller has not swiped |
-| TMDB | only when the caller has no unswiped row. `TMDBService.discoverMoviesPage` or `discoverTVShowsPage` (`apps/api/src/common/services/tmdb.service.ts`) query one TMDB discover page with the year and genre filters. The first page of a session is random; the next pages follow in page order and wrap to page 1 after the last page (at most page 500). The service appends the titles that the deck does not hold yet, in page order, and reads at most 5 pages per request |
-| Returns | `{ id, title, posterPath, overview, voteAverage, releaseDate \| firstAirDate }` from the deck row, or `null` when the 5 pages gave the caller no new title or TMDB gives nothing (the web then shows "no more content") |
+| TMDB | only when the caller has no unswiped row. `TMDBService.discoverMoviesPage` or `discoverTVShowsPage` (`apps/api/src/common/services/tmdb.service.ts`) query one TMDB discover page with the year and genre filters. The first page of a session is random; the next pages follow in page order and wrap to page 1 after the last page (at most page 500). The service appends the titles that the deck does not hold yet, in page order, and reads at most 5 pages per request. One request makes at most 6 TMDB calls: one page-1 read to learn the page count of an empty deck, plus 5 pages |
+| Returns | `{ id, title, posterPath, overview, voteAverage, releaseDate \| firstAirDate }` from the deck row, or `null` when the deck has wrapped through every page back to its first page, when the 5 pages gave the caller no new title, or when TMDB gives nothing (the web then shows "no more content") |
 
 The deck is one stored title sequence for the session. Both members read it from their own position, so they get the same titles in the same order. A member who swipes ahead does not move the partner. Two requests that extend the deck at the same time append each page once.
 

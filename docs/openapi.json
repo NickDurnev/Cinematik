@@ -1830,7 +1830,7 @@
             "description": "Swipe recorded successfully"
           },
           "400": {
-            "description": "Bad request - session not active"
+            "description": "Bad request - session not active or title is not in the session deck"
           },
           "403": {
             "description": "Forbidden - not part of this pair"
