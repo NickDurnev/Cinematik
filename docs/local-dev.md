@@ -35,7 +35,7 @@ Run `make help` for the list. From the root `Makefile`:
 | `make openapi` | Writes `docs/openapi.json` from the running API ([api-contract.md](api-contract.md)) |
 | `make db-test` | Starts the test Postgres (`apps/api/docker-compose.test.yml`, port 5432) and waits until it is healthy |
 | `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, runs `make db-test`, builds the API, then runs `npm run test:integration -w cinematik-api` (stage `test`). The jest global setup applies the migrations to the test database |
-| `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`, `scripts/test-check-single-copy.sh`), the single-copy check (`scripts/check-single-copy.sh`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests). The same checks as CI. Run it before a PR |
+| `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`, `scripts/test-check-single-copy.sh`), the single-copy check (`scripts/check-single-copy.sh`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests), `make test-integration` (API integration tests, last). It needs Docker for the test database. The same checks as CI. Run it before a PR |
 | `make doctor` | Fetches `origin/dev`, then runs react-doctor on the web files changed against it |
 | `make doctor-score` | Shows the react-doctor score of the whole web app. No gate |
 | `make browsers` | Opens two Chrome windows on `/login` with debug ports 9225 (`user1`) and 9226 (`user2`) and profiles in `local/browser-profiles/`; skips a port already in use |
@@ -119,10 +119,10 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and p
 
 | Command | What it runs |
 | --- | --- |
-| `make ci` | Lint, script tests, typecheck, build, API unit tests (what CI runs) |
+| `make ci` | Lint, script tests, typecheck, build, API unit tests, API integration tests (what CI runs; needs Docker) |
 | `make doctor` | react-doctor on the web files changed against `origin/dev`: fails on a new error or a PR score below 85 |
 | `npm test` | API unit tests (`*.spec.ts` next to the code, `STAGE=test`) |
-| `make test-integration` | API integration tests in `apps/api/test/`: starts the test database, builds the API, runs the suite. `make ci` does not run them |
+| `make test-integration` | API integration tests in `apps/api/test/`: starts the test database, builds the API, runs the suite. `make ci` runs it as its last step |
 | `scripts/check-socket-contract.sh` | Socket event names in [socket-contract.md](socket-contract.md) against the code |
 | `scripts/check-single-copy.sh` | Checks that packages that must exist once are installed once, from `package-lock.json` |
 | `npm run lint`, `npm run format` | Biome lint and format check |
@@ -137,7 +137,7 @@ The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` a
 | --- | --- | --- |
 | `changes` | Always | Sorts the changed paths into `api`, `web` and `shared` |
 | `lint` | Always | `npx biome ci .` |
-| `api` | `api` or `shared` paths changed | API typecheck, API build, `npm test` |
+| `api` | `api` or `shared` paths changed | API typecheck, API build, `npm test`, API integration tests against a Postgres service container (port 5432, stage `test`) |
 | `web` | `web` or `shared` paths changed | Web typecheck, web build |
 | `repo` | Always | The script tests and the single-copy check listed under `make ci` |
 | `react-doctor` | PRs to `dev` only, `web` or `shared` paths changed | react-doctor on the changed web files, with the score floor |
