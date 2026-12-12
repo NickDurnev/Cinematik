@@ -16,12 +16,13 @@ PostgreSQL, accessed through Drizzle ORM. The schema source is the `schema.ts` f
 | `pairs` | `apps/api/src/pairs/schema.ts` | `user1_id` (the smaller of the two user ids), `user2_id` (the larger), `created_at`; `createPair` in `apps/api/src/pairs/pairs.repository.ts` sorts them | both → `users.id`, cascade; unique (`user1_id`, `user2_id`) |
 | `pair_sessions` | `apps/api/src/pairs/schema.ts` | `pair_id`, `created_by_user_id`, `media_type` enum `media_type` (`movie`, `tv`), `status` enum `session_status` (`filter_pending`, `active`, `completed`) default `filter_pending`, `filters_proposed_at`, `filters_accepted_at`, `ended_at`, timestamps | `pair_id` → `pairs.id`, `created_by_user_id` → `users.id`, cascade; index (`pair_id`, `status`) |
 | `session_filters` | `apps/api/src/pairs/schema.ts` | `session_id` unique, `year_min`, `year_max` integer, `genre_ids` integer[], timestamps | `session_id` → `pair_sessions.id`, cascade; one row per session |
-| `swipes` | `apps/api/src/pairs/schema.ts` | `session_id`, `user_id`, `tmdb_id` integer, `media_type`, `direction` enum `swipe_direction` (`left`, `right`), `created_at` | `session_id` → `pair_sessions.id`, `user_id` → `users.id`, cascade; indexes (`session_id`, `tmdb_id`, `user_id`) and (`created_at`) |
-| `pair_matches` | `apps/api/src/pairs/schema.ts` | `pair_id`, `session_id`, `tmdb_id`, `media_type`, `title` varchar(255), `poster_path`, `overview` varchar(1000), `matched_at`, `marked_watched` boolean default false | `pair_id` → `pairs.id`, `session_id` → `pair_sessions.id`, cascade; index (`pair_id`, `media_type`, `marked_watched`) |
+| `swipes` | `apps/api/src/pairs/schema.ts` | `session_id`, `user_id`, `tmdb_id` integer, `media_type`, `direction` enum `swipe_direction` (`left`, `right`), `created_at` | `session_id` → `pair_sessions.id`, `user_id` → `users.id`, cascade; unique (`session_id`, `user_id`, `tmdb_id`); index (`created_at`) |
+| `pair_matches` | `apps/api/src/pairs/schema.ts` | `pair_id`, `session_id`, `tmdb_id`, `media_type`, `title` varchar(255), `poster_path`, `overview` varchar(1000), `matched_at`, `marked_watched` boolean default false | `pair_id` → `pairs.id`, `session_id` → `pair_sessions.id`, cascade; index (`pair_id`, `media_type`, `marked_watched`); unique (`session_id`, `tmdb_id`) |
+| `session_deck` | `apps/api/src/pairs/schema.ts` | `session_id`, `position` integer, `source_page` integer (the TMDB discover page the title came from), `tmdb_id` integer, `title` varchar(255), `poster_path` varchar(255), `overview` varchar(1000), `vote_average` double precision, `release_date` varchar(10) (movie release date or TV first air date), timestamps | `session_id` → `pair_sessions.id`, cascade; unique (`session_id`, `position`) and (`session_id`, `tmdb_id`); the stored title sequence that both partners of a session read |
 
 The schema files also declare Drizzle `relations(...)` (for example `pairs` → `user1`, `user2`, `sessions`, `matches`). The repositories use the query builder (`select().from().where()`), not `db.query`. The Drizzle instance in `apps/api/src/database/drizzle.provider.ts` registers only the `auth` schema for relational queries.
 
-Movie and TV metadata is not stored, except the copies in `movies` (the user's library) and `pair_matches`. Everything else comes from TMDB at request time.
+Movie and TV metadata is not stored, except the copies in `movies` (the user's library), `pair_matches` and `session_deck` (the deck of a pair session). Everything else comes from TMDB at request time.
 
 ## Which module owns which table
 
@@ -31,7 +32,7 @@ Movie and TV metadata is not stored, except the copies in `movies` (the user's l
 | profile | `apps/api/src/profile/profile.repository.ts` | `users` (read, update, delete, search) |
 | movies | `apps/api/src/movies/movies.repository.ts` | `movies` |
 | reviews | `apps/api/src/reviews/reviews.repository.ts` | `reviews` |
-| pairs | `apps/api/src/pairs/pairs.repository.ts` | the six pair tables, plus a `users` lookup by name or e-mail |
+| pairs | `apps/api/src/pairs/pairs.repository.ts` | the seven pair tables, plus a `users` lookup by name or e-mail |
 
 Each repository receives the Drizzle instance through the `DATABASE_CONNECTION` token (`apps/api/src/database/database.connection.ts`, provided by `DatabaseModule`).
 
