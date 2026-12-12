@@ -25,6 +25,7 @@ import {
   PairMatch,
   PairRequest,
   PairSession,
+  SessionDeckRow,
   SessionFilter,
   Swipe,
 } from "./schema";
@@ -115,6 +116,36 @@ const mockMatch: PairMatch = {
   marked_watched: false,
 };
 
+const mockDeckRow: SessionDeckRow = {
+  id: "deck-1",
+  session_id: mockSession.id,
+  position: 0,
+  source_page: 3,
+  tmdb_id: 550,
+  title: "Fight Club",
+  poster_path: "/poster.jpg",
+  overview: "An overview",
+  vote_average: 8.4,
+  release_date: "1999-10-15",
+  created_at: new Date("2024-01-08T00:00:00Z"),
+  updated_at: new Date("2024-01-08T00:00:00Z"),
+};
+
+const movie = (id: number) => ({
+  id,
+  title: `Movie ${id}`,
+  poster_path: `/movie-${id}.jpg`,
+  overview: `Overview ${id}`,
+  vote_average: 7,
+  release_date: "2020-01-01",
+  genre_ids: [28],
+});
+
+const moviePage = (ids: number[], totalPages: number) => ({
+  results: ids.map(movie),
+  totalPages,
+});
+
 // Mock repository
 const mockPairsRepository = {
   findUserByUsernameOrEmail: jest.fn(),
@@ -136,18 +167,22 @@ const mockPairsRepository = {
   getSessionFilters: jest.fn(),
   createSwipe: jest.fn(),
   findOppositeUserSwipe: jest.fn(),
-  getSwipedTmdbIdsForSession: jest.fn(),
   createMatch: jest.fn(),
   getMatches: jest.fn(),
   findMatchById: jest.fn(),
   updateMatchWatchedStatus: jest.fn(),
   deleteOldSwipes: jest.fn(),
+  getNextDeckRowForUser: jest.fn(),
+  getDeckState: jest.fn(),
+  appendDeckRows: jest.fn(),
 };
 
 // Mock TMDB service
 const mockTMDBService = {
   discoverMovies: jest.fn(),
   discoverTVShows: jest.fn(),
+  discoverMoviesPage: jest.fn(),
+  discoverTVShowsPage: jest.fn(),
   getMovieGenres: jest.fn(),
   getTVGenres: jest.fn(),
 };
@@ -197,7 +232,8 @@ describe("PairsService", () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
+    jest.restoreAllMocks();
   });
 
   it("should be defined", () => {
@@ -446,6 +482,330 @@ describe("PairsService", () => {
       await expect(
         service.proposeFilters(mockUser1, mockSession.id, dto),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe("getNextContent", () => {
+    const activeSession = { ...mockSession, status: "active" as const };
+
+    beforeEach(() => {
+      mockPairsRepository.findSessionById.mockResolvedValue(activeSession);
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      mockPairsRepository.getSessionFilters.mockResolvedValue(mockFilters);
+    });
+
+    it("should answer the next deck row without calling TMDB when the user has one", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(mockDeckRow);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(repository.getNextDeckRowForUser).toHaveBeenCalledWith(
+        mockSession.id,
+        mockUser1.id,
+      );
+      expect(tmdbService.discoverMoviesPage).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 550,
+        title: "Fight Club",
+        posterPath: "/poster.jpg",
+        overview: "An overview",
+        voteAverage: 8.4,
+        releaseDate: "1999-10-15",
+        firstAirDate: undefined,
+      });
+    });
+
+    it("should map the stored date to firstAirDate when the session is for TV", async () => {
+      mockPairsRepository.findSessionById.mockResolvedValue({
+        ...activeSession,
+        media_type: "tv",
+      });
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(mockDeckRow);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          releaseDate: undefined,
+          firstAirDate: "1999-10-15",
+        }),
+      );
+    });
+
+    it("should start an empty deck at a random page when the deck is empty", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0.6);
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      mockTMDBService.discoverMoviesPage
+        .mockResolvedValueOnce(moviePage([1, 2], 4))
+        .mockResolvedValueOnce(moviePage([31, 32], 4));
+      mockPairsRepository.appendDeckRows.mockResolvedValue(2);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(tmdbService.discoverMoviesPage).toHaveBeenNthCalledWith(
+        1,
+        { yearMin: 2000, yearMax: 2024, genreIds: [28, 12] },
+        1,
+      );
+      expect(tmdbService.discoverMoviesPage).toHaveBeenNthCalledWith(
+        2,
+        { yearMin: 2000, yearMax: 2024, genreIds: [28, 12] },
+        3,
+      );
+      expect(repository.appendDeckRows).toHaveBeenCalledTimes(1);
+      expect(repository.appendDeckRows).toHaveBeenCalledWith(
+        mockSession.id,
+        3,
+        [
+          {
+            tmdb_id: 31,
+            title: "Movie 31",
+            poster_path: "/movie-31.jpg",
+            overview: "Overview 31",
+            vote_average: 7,
+            release_date: "2020-01-01",
+          },
+          expect.objectContaining({ tmdb_id: 32 }),
+        ],
+      );
+      expect(result?.id).toBe(550);
+    });
+
+    it("should reuse the page 1 answer when the random start page is 1", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0);
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(
+        moviePage([1, 2], 4),
+      );
+      mockPairsRepository.appendDeckRows.mockResolvedValue(2);
+
+      await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(tmdbService.discoverMoviesPage).toHaveBeenCalledTimes(1);
+      expect(repository.appendDeckRows).toHaveBeenCalledWith(
+        mockSession.id,
+        1,
+        expect.arrayContaining([expect.objectContaining({ tmdb_id: 1 })]),
+      );
+    });
+
+    it("should map TV titles to deck titles when the session is for TV", async () => {
+      jest.spyOn(Math, "random").mockReturnValue(0);
+      mockPairsRepository.findSessionById.mockResolvedValue({
+        ...activeSession,
+        media_type: "tv",
+      });
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      mockTMDBService.discoverTVShowsPage.mockResolvedValue({
+        results: [
+          {
+            id: 77,
+            name: "Show 77",
+            poster_path: null,
+            overview: "",
+            vote_average: 6.5,
+            first_air_date: "",
+            genre_ids: [18],
+          },
+        ],
+        totalPages: 1,
+      });
+      mockPairsRepository.appendDeckRows.mockResolvedValue(1);
+
+      await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(tmdbService.discoverMoviesPage).not.toHaveBeenCalled();
+      expect(repository.appendDeckRows).toHaveBeenCalledWith(
+        mockSession.id,
+        1,
+        [
+          {
+            tmdb_id: 77,
+            title: "Show 77",
+            poster_path: null,
+            overview: null,
+            vote_average: 6.5,
+            release_date: null,
+          },
+        ],
+      );
+    });
+
+    it("should fetch the page after the last deck page when the user has swiped the deck", async () => {
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: 2,
+        lastPage: 3,
+        count: 20,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(
+        moviePage([41, 42], 10),
+      );
+      mockPairsRepository.appendDeckRows.mockResolvedValue(2);
+
+      await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(tmdbService.discoverMoviesPage).toHaveBeenCalledTimes(1);
+      expect(tmdbService.discoverMoviesPage).toHaveBeenCalledWith(
+        expect.anything(),
+        4,
+      );
+      expect(repository.appendDeckRows).toHaveBeenCalledWith(
+        mockSession.id,
+        4,
+        expect.any(Array),
+      );
+    });
+
+    it("should wrap to page 1 when the next page is past the last TMDB page", async () => {
+      mockPairsRepository.getNextDeckRowForUser
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockDeckRow);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: 2,
+        lastPage: 3,
+        count: 20,
+      });
+      mockTMDBService.discoverMoviesPage
+        .mockResolvedValueOnce(moviePage([], 3))
+        .mockResolvedValueOnce(moviePage([1, 2], 3));
+      mockPairsRepository.appendDeckRows.mockResolvedValue(2);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(tmdbService.discoverMoviesPage).toHaveBeenNthCalledWith(
+        1,
+        expect.anything(),
+        4,
+      );
+      expect(tmdbService.discoverMoviesPage).toHaveBeenNthCalledWith(
+        2,
+        expect.anything(),
+        1,
+      );
+      expect(repository.appendDeckRows).toHaveBeenCalledTimes(1);
+      expect(repository.appendDeckRows).toHaveBeenCalledWith(
+        mockSession.id,
+        1,
+        expect.any(Array),
+      );
+      expect(result?.id).toBe(550);
+    });
+
+    it("should answer null when the wrap reaches the first deck page", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: 1,
+        lastPage: 3,
+        count: 25,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(moviePage([], 3));
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(result).toBeNull();
+      expect(tmdbService.discoverMoviesPage).toHaveBeenCalledTimes(1);
+      expect(repository.appendDeckRows).not.toHaveBeenCalled();
+    });
+
+    it("should answer null without calling TMDB when the next page is the first deck page", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: 3,
+        lastPage: 2,
+        count: 25,
+      });
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(result).toBeNull();
+      expect(tmdbService.discoverMoviesPage).not.toHaveBeenCalled();
+      expect(repository.appendDeckRows).not.toHaveBeenCalled();
+    });
+
+    it("should answer null when TMDB reports no pages", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: null,
+        lastPage: null,
+        count: 0,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(moviePage([], 0));
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(result).toBeNull();
+      expect(tmdbService.discoverMoviesPage).toHaveBeenCalledTimes(1);
+      expect(repository.appendDeckRows).not.toHaveBeenCalled();
+    });
+
+    it("should stop after 5 pages when no page adds a row", async () => {
+      mockPairsRepository.getNextDeckRowForUser.mockResolvedValue(null);
+      mockPairsRepository.getDeckState.mockResolvedValue({
+        firstPage: 1,
+        lastPage: 1,
+        count: 20,
+      });
+      mockTMDBService.discoverMoviesPage.mockResolvedValue(
+        moviePage([1, 2], 100),
+      );
+      mockPairsRepository.appendDeckRows.mockResolvedValue(0);
+
+      const result = await service.getNextContent(mockUser1, mockSession.id);
+
+      expect(result).toBeNull();
+      expect(repository.appendDeckRows).toHaveBeenCalledTimes(5);
+      expect(
+        mockTMDBService.discoverMoviesPage.mock.calls.map(call => call[1]),
+      ).toEqual([2, 3, 4, 5, 6]);
+    });
+
+    it("should throw error if session not active", async () => {
+      mockPairsRepository.findSessionById.mockResolvedValue(mockSession);
+
+      await expect(
+        service.getNextContent(mockUser1, mockSession.id),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.getNextDeckRowForUser).not.toHaveBeenCalled();
+    });
+
+    it("should throw error if user not part of pair", async () => {
+      const otherUser: User = { ...mockUser1, id: "user-3" };
+
+      await expect(
+        service.getNextContent(otherUser, mockSession.id),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("should throw error if session not found", async () => {
+      mockPairsRepository.findSessionById.mockResolvedValue(null);
+
+      await expect(
+        service.getNextContent(mockUser1, mockSession.id),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

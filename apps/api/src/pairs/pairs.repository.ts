@@ -4,7 +4,7 @@ import {
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notExists, or, sql } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { User, users } from "@/auth/schema";
@@ -19,11 +19,33 @@ import {
   pairRequests,
   pairSessions,
   pairs,
+  SessionDeckRow,
   SessionFilter,
   Swipe,
+  sessionDeck,
   sessionFilters,
   swipes,
 } from "./schema";
+
+/** One TMDB title as the session deck stores it. */
+export interface DeckTitle {
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  overview: string | null;
+  vote_average: number | null;
+  release_date: string | null;
+}
+
+export interface DeckState {
+  firstPage: number | null;
+  lastPage: number | null;
+  count: number;
+}
+
+const DECK_TITLE_MAX_LENGTH = 255;
+const DECK_OVERVIEW_MAX_LENGTH = 1000;
+const DECK_DATE_MAX_LENGTH = 10;
 
 @Injectable()
 export class PairsRepository {
@@ -465,20 +487,6 @@ export class PairsRepository {
     }
   }
 
-  async getSwipedTmdbIdsForSession(sessionId: string): Promise<number[]> {
-    try {
-      const result = await this.database
-        .selectDistinct({ tmdb_id: swipes.tmdb_id })
-        .from(swipes)
-        .where(eq(swipes.session_id, sessionId));
-
-      return result.map(r => r.tmdb_id);
-    } catch (error) {
-      this.logger.error("Failed to get swiped tmdb ids", error.stack);
-      throw new InternalServerErrorException();
-    }
-  }
-
   async deleteOldSwipes(daysOld: number): Promise<number> {
     try {
       const result = await this.database
@@ -586,6 +594,150 @@ export class PairsRepository {
       return updated;
     } catch (error) {
       this.logger.error("Failed to update match watched status", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  // ==================== Session Deck ====================
+
+  /** The lowest deck position that this user has not swiped yet. */
+  async getNextDeckRowForUser(
+    sessionId: string,
+    userId: string,
+  ): Promise<SessionDeckRow | null> {
+    try {
+      const [row] = await this.database
+        .select()
+        .from(sessionDeck)
+        .where(
+          and(
+            eq(sessionDeck.session_id, sessionId),
+            notExists(
+              this.database
+                .select({ one: sql`1` })
+                .from(swipes)
+                .where(
+                  and(
+                    eq(swipes.session_id, sessionDeck.session_id),
+                    eq(swipes.user_id, userId),
+                    eq(swipes.tmdb_id, sessionDeck.tmdb_id),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .orderBy(asc(sessionDeck.position))
+        .limit(1);
+
+      return row || null;
+    } catch (error) {
+      this.logger.error("Failed to get next deck row", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  /** The source page of the first and the last deck row, and the row count. */
+  async getDeckState(sessionId: string): Promise<DeckState> {
+    try {
+      const [state] = await this.database
+        .select({
+          count: sql<number>`count(*)::int`,
+          firstPage: sql<
+            number | null
+          >`(array_agg(${sessionDeck.source_page} ORDER BY ${sessionDeck.position} ASC))[1]`,
+          lastPage: sql<
+            number | null
+          >`(array_agg(${sessionDeck.source_page} ORDER BY ${sessionDeck.position} DESC))[1]`,
+        })
+        .from(sessionDeck)
+        .where(eq(sessionDeck.session_id, sessionId));
+
+      return {
+        firstPage: state?.firstPage ?? null,
+        lastPage: state?.lastPage ?? null,
+        count: state?.count ?? 0,
+      };
+    } catch (error) {
+      this.logger.error("Failed to get deck state", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  /**
+   * Appends the titles that are not in the deck yet, after the last position.
+   * The session row lock makes parallel appends to one deck run one after
+   * the other. Returns the number of rows inserted.
+   */
+  async appendDeckRows(
+    sessionId: string,
+    sourcePage: number,
+    titles: DeckTitle[],
+  ): Promise<number> {
+    if (titles.length === 0) {
+      return 0;
+    }
+
+    try {
+      return await this.database.transaction(async tx => {
+        await tx
+          .select({ id: pairSessions.id })
+          .from(pairSessions)
+          .where(eq(pairSessions.id, sessionId))
+          .for("update");
+
+        const [{ maxPosition }] = await tx
+          .select({
+            maxPosition: sql<number>`coalesce(max(${sessionDeck.position}), -1)::int`,
+          })
+          .from(sessionDeck)
+          .where(eq(sessionDeck.session_id, sessionId));
+
+        const present = await tx
+          .select({ tmdb_id: sessionDeck.tmdb_id })
+          .from(sessionDeck)
+          .where(
+            and(
+              eq(sessionDeck.session_id, sessionId),
+              inArray(
+                sessionDeck.tmdb_id,
+                titles.map(title => title.tmdb_id),
+              ),
+            ),
+          );
+
+        const seen = new Set(present.map(row => row.tmdb_id));
+        const fresh = titles.filter(title => {
+          if (seen.has(title.tmdb_id)) {
+            return false;
+          }
+          seen.add(title.tmdb_id);
+          return true;
+        });
+
+        if (fresh.length === 0) {
+          return 0;
+        }
+
+        await tx.insert(sessionDeck).values(
+          fresh.map((title, index) => ({
+            session_id: sessionId,
+            position: maxPosition + 1 + index,
+            source_page: sourcePage,
+            tmdb_id: title.tmdb_id,
+            title: title.title.slice(0, DECK_TITLE_MAX_LENGTH),
+            poster_path: title.poster_path,
+            overview:
+              title.overview?.slice(0, DECK_OVERVIEW_MAX_LENGTH) ?? null,
+            vote_average: title.vote_average,
+            release_date:
+              title.release_date?.slice(0, DECK_DATE_MAX_LENGTH) ?? null,
+          })),
+        );
+
+        return fresh.length;
+      });
+    } catch (error) {
+      this.logger.error("Failed to append deck rows", error.stack);
       throw new InternalServerErrorException();
     }
   }

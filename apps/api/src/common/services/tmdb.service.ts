@@ -49,7 +49,7 @@ interface GenreResponse {
 }
 
 const DEFAULT_TMDB_BASE_URL = "https://api.themoviedb.org/3";
-const MAX_TMDB_PAGES = 500; // TMDB limits discover to 500 pages
+export const MAX_TMDB_PAGES = 500; // TMDB limits discover to 500 pages
 
 @Injectable()
 export class TMDBService {

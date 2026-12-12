@@ -21,6 +21,7 @@ const mockDatabase = {
   set: jest.fn().mockReturnThis(),
   delete: jest.fn().mockReturnThis(),
   onConflictDoUpdate: jest.fn().mockReturnThis(),
+  transaction: jest.fn(),
 };
 
 describe("PairsRepository", () => {
@@ -188,20 +189,29 @@ describe("PairsRepository", () => {
     });
   });
 
-  describe("getSwipedTmdbIdsForSession", () => {
-    it("should return array of swiped tmdb ids", async () => {
-      const mockResults = [
-        { tmdb_id: 550 },
-        { tmdb_id: 551 },
-        { tmdb_id: 552 },
-      ];
+  describe("appendDeckRows", () => {
+    it("should return 0 without a transaction when there are no titles", async () => {
+      const result = await repository.appendDeckRows("session-1", 1, []);
 
-      mockDatabase.where.mockResolvedValue(mockResults);
+      expect(result).toBe(0);
+      expect(mockDatabase.transaction).not.toHaveBeenCalled();
+    });
 
-      const result = await repository.getSwipedTmdbIdsForSession("session-1");
+    it("should throw an internal error when the transaction fails", async () => {
+      mockDatabase.transaction.mockRejectedValue(new Error("db down"));
 
-      expect(database.selectDistinct).toHaveBeenCalled();
-      expect(result).toEqual([550, 551, 552]);
+      await expect(
+        repository.appendDeckRows("session-1", 1, [
+          {
+            tmdb_id: 1,
+            title: "A",
+            poster_path: null,
+            overview: null,
+            vote_average: null,
+            release_date: null,
+          },
+        ]),
+      ).rejects.toThrow("Internal Server Error");
     });
   });
 

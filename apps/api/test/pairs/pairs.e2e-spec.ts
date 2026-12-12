@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 
+import { Pool } from "pg";
 import * as request from "supertest";
 
 import { createTestApp, TestApp } from "../helpers/app.helper";
 import { AuthHelper, ConfirmedUser } from "../helpers/auth.helper";
-import { resetDatabase } from "../helpers/database.helper";
+import { createTestPool, resetDatabase } from "../helpers/database.helper";
 
 describe("Pairs API (e2e)", () => {
   let t: TestApp;
@@ -311,6 +312,160 @@ describe("Pairs API (e2e)", () => {
         .set(bearer(user))
         .send({ mediaType: "movie" })
         .expect(404);
+    });
+  });
+
+  describe("session deck", () => {
+    type ActiveSession = {
+      first: ConfirmedUser;
+      second: ConfirmedUser;
+      pairId: string;
+      sessionId: string;
+    };
+
+    type NextTitle = { id: number; title: string } | null;
+
+    let pool: Pool;
+
+    beforeAll(() => {
+      pool = createTestPool();
+    });
+
+    afterAll(async () => {
+      await pool?.end();
+    });
+
+    /** Two paired users with a movie session in status `active`. */
+    async function activeSession(): Promise<ActiveSession> {
+      const [first, second] = await twoUsers();
+      const pair = await pairUp(first, second);
+      const session = await request(t.app.getHttpServer())
+        .post(`/pairs/${pair.id}/sessions`)
+        .set(bearer(first))
+        .send({ mediaType: "movie" })
+        .expect(201);
+      const sessionId: string = session.body.data.id;
+      await request(t.app.getHttpServer())
+        .patch(`/pairs/${pair.id}/sessions/${sessionId}/filters`)
+        .set(bearer(first))
+        .send({})
+        .expect(200);
+      const accepted = await request(t.app.getHttpServer())
+        .post(`/pairs/${pair.id}/sessions/${sessionId}/filters/accept`)
+        .set(bearer(second))
+        .expect(200);
+      expect(accepted.body.data.session.status).toBe("active");
+      return { first, second, pairId: pair.id, sessionId };
+    }
+
+    async function next(user: ConfirmedUser, sessionId: string) {
+      const response = await request(t.app.getHttpServer())
+        .get(`/pairs/sessions/${sessionId}/next`)
+        .set(bearer(user))
+        .expect(200);
+      return response.body.data as NextTitle;
+    }
+
+    function swipe(
+      user: ConfirmedUser,
+      sessionId: string,
+      tmdbId: number,
+      direction: "left" | "right",
+    ) {
+      return request(t.app.getHttpServer())
+        .post(`/pairs/sessions/${sessionId}/swipe`)
+        .set(bearer(user))
+        .send({ tmdbId, direction });
+    }
+
+    async function deckRows(
+      sessionId: string,
+    ): Promise<{ position: number; tmdb_id: number; title: string }[]> {
+      const { rows } = await pool.query(
+        "SELECT position, tmdb_id, title FROM session_deck WHERE session_id = $1 ORDER BY position",
+        [sessionId],
+      );
+      return rows;
+    }
+
+    async function countRows(table: "swipes" | "pair_matches", id: string) {
+      const { rows } = await pool.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM ${table} WHERE session_id = $1`,
+        [id],
+      );
+      return rows[0].count;
+    }
+
+    it("should serve both partners the same first and second title", async () => {
+      const { first, second, sessionId } = await activeSession();
+
+      const firstTitleA = await next(first, sessionId);
+      const firstTitleB = await next(second, sessionId);
+      expect(firstTitleA).not.toBeNull();
+      expect(firstTitleB?.id).toBe(firstTitleA?.id);
+
+      await swipe(first, sessionId, firstTitleA!.id, "left").expect(200);
+      await swipe(second, sessionId, firstTitleA!.id, "left").expect(200);
+
+      const secondTitleA = await next(first, sessionId);
+      const secondTitleB = await next(second, sessionId);
+      expect(secondTitleA).not.toBeNull();
+      expect(secondTitleA?.id).not.toBe(firstTitleA?.id);
+      expect(secondTitleB?.id).toBe(secondTitleA?.id);
+    });
+
+    it("should answer the same title when next is called twice without a swipe", async () => {
+      const { first, sessionId } = await activeSession();
+
+      const once = await next(first, sessionId);
+      const twice = await next(first, sessionId);
+
+      expect(once).not.toBeNull();
+      expect(twice?.id).toBe(once?.id);
+    });
+
+    it("should keep the partner at position 0 when the other user swipes ahead", async () => {
+      const { first, second, sessionId } = await activeSession();
+
+      for (let i = 0; i < 3; i++) {
+        const title = await next(first, sessionId);
+        await swipe(first, sessionId, title!.id, "left").expect(200);
+      }
+
+      const rows = await deckRows(sessionId);
+      expect((await next(first, sessionId))?.id).toBe(rows[3].tmdb_id);
+      expect((await next(second, sessionId))?.id).toBe(rows[0].tmdb_id);
+    });
+
+    it("should build one deck when both partners ask for the first title at once", async () => {
+      const { first, second, sessionId } = await activeSession();
+
+      const [titleA, titleB] = await Promise.all([
+        next(first, sessionId),
+        next(second, sessionId),
+      ]);
+
+      expect(titleA).not.toBeNull();
+      expect(titleB?.id).toBe(titleA?.id);
+      const rows = await deckRows(sessionId);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(new Set(rows.map(row => row.position)).size).toBe(rows.length);
+      expect(new Set(rows.map(row => row.tmdb_id)).size).toBe(rows.length);
+    });
+
+    it("should answer null when the user has swiped every title", async () => {
+      const { first, sessionId } = await activeSession();
+      const seen = new Set<number>();
+
+      for (let i = 0; i < 25; i++) {
+        const title = await next(first, sessionId);
+        expect(title).not.toBeNull();
+        seen.add(title!.id);
+        await swipe(first, sessionId, title!.id, "left").expect(200);
+      }
+
+      expect(seen.size).toBe(25);
+      expect(await next(first, sessionId)).toBeNull();
     });
   });
 });
