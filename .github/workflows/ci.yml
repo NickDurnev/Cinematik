@@ -73,6 +73,18 @@ jobs:
     if: needs.changes.outputs.api == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 # postgres:16-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password_change_me
+          POSTGRES_DB: cinematik_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d cinematik_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -83,6 +95,9 @@ jobs:
       - run: npm run typecheck -w cinematik-api
       - run: npm run build -w cinematik-api
       - run: npm test
+      - run: cp apps/api/.env.stage.test.example apps/api/.env.stage.test
+      - run: scripts/assert-local-db.sh apps/api/.env.stage.test
+      - run: npm run test:integration -w cinematik-api
 
   web:
     needs: changes
