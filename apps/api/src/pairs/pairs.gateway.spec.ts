@@ -24,9 +24,10 @@ describe("PairsGateway", () => {
   };
 
   const emit = jest.fn();
-  const makeClient = (userId: string | undefined) =>
+  const makeClient = (userId: string | undefined, connected = true) =>
     ({
       id: "socket-1",
+      connected,
       data: { userId },
       join: jest.fn(),
       to: jest.fn().mockReturnValue({ emit }),
@@ -82,6 +83,28 @@ describe("PairsGateway", () => {
       await gateway.handleJoinPair(client, "missing");
 
       expect(client.join).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it("should join nothing and emit nothing when the socket has no user", async () => {
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      const client = makeClient(undefined);
+
+      await gateway.handleJoinPair(client, pairId);
+
+      expect(client.join).not.toHaveBeenCalled();
+      expect(client.to).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it("should join nothing and emit nothing when the socket disconnected during the lookup", async () => {
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      const client = makeClient(memberId, false);
+
+      await gateway.handleJoinPair(client, pairId);
+
+      expect(client.join).not.toHaveBeenCalled();
+      expect(client.to).not.toHaveBeenCalled();
       expect(emit).not.toHaveBeenCalled();
     });
 

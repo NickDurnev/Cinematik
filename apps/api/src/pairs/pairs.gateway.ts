@@ -161,9 +161,17 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         userId && typeof pairId === "string"
           ? await this.pairsRepository.findPairById(pairId)
           : null;
-      isMember = pair?.user1_id === userId || pair?.user2_id === userId;
+      isMember =
+        !!pair &&
+        !!userId &&
+        (pair.user1_id === userId || pair.user2_id === userId);
     } catch {
       isMember = false;
+    }
+
+    // The socket can close while the pair is read; a closed socket joins no room.
+    if (!client.connected) {
+      return;
     }
 
     if (!isMember) {
