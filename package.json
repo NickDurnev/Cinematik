@@ -17,6 +17,8 @@
     "format": "biome format .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test -w cinematik-api",
+    "e2e:build": "npm run build -w cinematik-api && NEXT_PUBLIC_API_BASE_URL=http://localhost:8090 NEXT_PUBLIC_APP_BASE_URL=http://localhost:3100 NEXT_PUBLIC_NEXTAUTH_SECRET=e2e-dummy NEXT_PUBLIC_GOOGLE_CLIENT_ID=e2e-dummy NEXT_PUBLIC_GOOGLE_CLIENT_SECRET=e2e-dummy NEXT_PUBLIC_ENVIRONMENT=e2e NEXT_PUBLIC_IMDB_API_KEY=e2e-dummy npm run build -w cinematik-web",
+    "e2e": "tsc -p e2e --noEmit && playwright test -c e2e",
     "prepare": "husky || true"
   },
   "devDependencies": {
