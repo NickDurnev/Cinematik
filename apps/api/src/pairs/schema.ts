@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -127,10 +128,10 @@ export const swipes = pgTable(
     created_at: timestamp("created_at").defaultNow().notNull(),
   },
   t => ({
-    sessionTmdbUserIdx: index("swipes_session_tmdb_user_idx").on(
+    sessionUserTmdbUnique: uniqueIndex("swipes_session_user_tmdb_unique").on(
       t.session_id,
-      t.tmdb_id,
       t.user_id,
+      t.tmdb_id,
     ),
     createdAtIdx: index("swipes_created_at_idx").on(t.created_at),
   }),
@@ -159,6 +160,39 @@ export const pairMatches = pgTable(
       t.pair_id,
       t.media_type,
       t.marked_watched,
+    ),
+    sessionTmdbUnique: uniqueIndex("pair_matches_session_tmdb_unique").on(
+      t.session_id,
+      t.tmdb_id,
+    ),
+  }),
+);
+
+export const sessionDeck = pgTable(
+  "session_deck",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    session_id: uuid("session_id")
+      .notNull()
+      .references(() => pairSessions.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    source_page: integer("source_page").notNull(),
+    tmdb_id: integer("tmdb_id").notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    poster_path: varchar("poster_path", { length: 255 }),
+    overview: varchar("overview", { length: 1000 }),
+    vote_average: doublePrecision("vote_average"),
+    // Movie release date or TV first air date.
+    release_date: varchar("release_date", { length: 10 }),
+    ...timestamps,
+  },
+  t => ({
+    sessionPositionUnique: uniqueIndex(
+      "session_deck_session_position_unique",
+    ).on(t.session_id, t.position),
+    sessionTmdbUnique: uniqueIndex("session_deck_session_tmdb_unique").on(
+      t.session_id,
+      t.tmdb_id,
     ),
   }),
 );
@@ -248,3 +282,4 @@ export type PairSession = typeof pairSessions.$inferSelect;
 export type SessionFilter = typeof sessionFilters.$inferSelect;
 export type Swipe = typeof swipes.$inferSelect;
 export type PairMatch = typeof pairMatches.$inferSelect;
+export type SessionDeckRow = typeof sessionDeck.$inferSelect;

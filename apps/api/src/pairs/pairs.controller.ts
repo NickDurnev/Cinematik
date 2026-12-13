@@ -425,7 +425,8 @@ export class PairsController {
   })
   @ApiResponse({
     status: 400,
-    description: "Bad request - session not active",
+    description:
+      "Bad request - session not active or title is not in the session deck",
   })
   @ApiResponse({
     status: 403,

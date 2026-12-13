@@ -77,25 +77,25 @@ Next title:
 | --- | --- |
 | REST | `GET /pairs/sessions/:sessionId/next` → `getNextContent` |
 | Checks | member (403); `status` is `active` (400) |
-| Reads | the session filters and every `tmdb_id` already swiped in this session by either member |
-| TMDB | `TMDBService.discoverMovies` or `discoverTVShows` (`apps/api/src/common/services/tmdb.service.ts`) query TMDB discover with the year and genre filters, pick a random result page (at most page 500) and a random title not swiped yet; up to 10 pages |
-| Returns | `{ id, title, posterPath, overview, voteAverage, releaseDate \| firstAirDate }`, or `null` when TMDB gives nothing (the web then shows "no more content") |
+| Reads | the session deck (`session_deck`): the row with the lowest `position` that the caller has not swiped |
+| TMDB | only when the caller has no unswiped row. `TMDBService.discoverMoviesPage` or `discoverTVShowsPage` (`apps/api/src/common/services/tmdb.service.ts`) query one TMDB discover page with the year and genre filters. The first page of a session is random; the next pages follow in page order and wrap to page 1 after the last page (at most page 500). The service appends the titles that the deck does not hold yet, in page order, and reads at most 5 pages per request. One request makes at most 6 TMDB calls: one page-1 read to learn the page count of an empty deck, plus 5 pages |
+| Returns | `{ id, title, posterPath, overview, voteAverage, releaseDate \| firstAirDate }` from the deck row, or `null` when the deck has wrapped through every page back to its first page, when the 5 pages gave the caller no new title, or when TMDB gives nothing (the web then shows "no more content") |
 
-Each member gets an independent random title, so the two members do not see the same sequence.
+The deck is one stored title sequence for the session. Both members read it from their own position, so they get the same titles in the same order. A member who swipes ahead does not move the partner. Two requests that extend the deck at the same time append each page once.
 
 Swipe:
 
 | | |
 | --- | --- |
 | REST | `POST /pairs/sessions/:sessionId/swipe` with `{ tmdbId, direction: "left" \| "right" }` → `recordSwipe` |
-| Checks | member (403); `status` is `active` (400) |
-| Writes | a `swipes` row |
+| Checks | member (403); `status` is `active` (400); `tmdbId` is in the session deck (400) |
+| Writes | a `swipes` row. A repeated swipe of the same title by the same member answers 200 with the stored result and writes nothing |
 | Socket | `partner-swiped` to `pair:<pairId>`, except the swiper's own sockets |
 | Response | `{ matched: false }`, or `{ matched: true, match }` (see step 7) |
 
 ## 7. Match
 
-Inside the same `recordSwipe` call, when `direction` is `right`: the service looks for a swipe by the other member on the same `tmdbId` in this session. If that swipe is also `right`, it creates a `pair_matches` row (`tmdb_id`, `media_type`, and a title, poster and overview from a `TMDBService` call) and emits `match-found` to `pair:<pairId>`. The swiper also gets the match in the REST response; `SwipeScreen` shows a toast, and `GlobalNotificationListener` shows the match toast for socket listeners.
+Inside the same `recordSwipe` call, when `direction` is `right`: the service looks for a swipe by the other member on the same `tmdbId` in this session. If that swipe is also `right`, it creates a `pair_matches` row (`tmdb_id`, `media_type`, and the title, poster and overview of the deck row) and emits `match-found` to `pair:<pairId>`. The swiper also gets the match in the REST response; `SwipeScreen` shows a toast, and `GlobalNotificationListener` shows the match toast for socket listeners.
 
 ## 8. End the session
 
@@ -103,7 +103,7 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 | --- | --- |
 | REST | `POST /pairs/:pairId/sessions/:sessionId/end` → `endSession` |
 | Checks | member (403); `status` is not `completed` (400). A `filter_pending` session can also be ended |
-| Writes | `status: "completed"`, `ended_at` |
+| Writes | `status: "completed"`, `ended_at`; deletes the session deck |
 | Socket | `session-ended` to `pair:<pairId>` |
 
 `SwipeScreen` has the end button. After the end, the pair can create a new session.
@@ -120,8 +120,8 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 
 ## Other pair operations
 
-- `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, swipes and matches. No socket event.
-- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days.
+- `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, decks, swipes and matches. No socket event.
+- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days. The same job deletes the deck of a session whose last update is older than 30 days and that has no swipe in the last 30 days.
 - `GET /pairs/requests` returns rows with `status` `pending` where the caller is `requested_id`.
 
 ## Session states

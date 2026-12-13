@@ -21,6 +21,8 @@ const mockDatabase = {
   set: jest.fn().mockReturnThis(),
   delete: jest.fn().mockReturnThis(),
   onConflictDoUpdate: jest.fn().mockReturnThis(),
+  onConflictDoNothing: jest.fn().mockReturnThis(),
+  transaction: jest.fn(),
 };
 
 describe("PairsRepository", () => {
@@ -152,7 +154,22 @@ describe("PairsRepository", () => {
       );
 
       expect(database.insert).toHaveBeenCalled();
+      expect(mockDatabase.onConflictDoNothing).toHaveBeenCalled();
       expect(result).toEqual(mockSwipe);
+    });
+
+    it("should return null when the swipe already exists", async () => {
+      mockDatabase.returning.mockResolvedValue([]);
+
+      const result = await repository.createSwipe(
+        "session-1",
+        "user-1",
+        550,
+        "movie",
+        "right",
+      );
+
+      expect(result).toBeNull();
     });
   });
 
@@ -186,22 +203,89 @@ describe("PairsRepository", () => {
       expect(database.insert).toHaveBeenCalled();
       expect(result).toEqual(mockMatch);
     });
+
+    it("should return null when the session already has the match", async () => {
+      mockDatabase.returning.mockResolvedValue([]);
+
+      const result = await repository.createMatch(
+        "pair-1",
+        "session-1",
+        550,
+        "movie",
+        "Fight Club",
+        null,
+        null,
+      );
+
+      expect(result).toBeNull();
+    });
   });
 
-  describe("getSwipedTmdbIdsForSession", () => {
-    it("should return array of swiped tmdb ids", async () => {
-      const mockResults = [
-        { tmdb_id: 550 },
-        { tmdb_id: 551 },
-        { tmdb_id: 552 },
-      ];
+  describe("findSwipe", () => {
+    it("should return the swipe of the user on the title", async () => {
+      const mockSwipe = { id: "swipe-1", tmdb_id: 550 };
+      mockDatabase.limit.mockResolvedValue([mockSwipe]);
 
-      mockDatabase.where.mockResolvedValue(mockResults);
+      const result = await repository.findSwipe("session-1", "user-1", 550);
 
-      const result = await repository.getSwipedTmdbIdsForSession("session-1");
+      expect(database.select).toHaveBeenCalled();
+      expect(result).toEqual(mockSwipe);
+    });
 
-      expect(database.selectDistinct).toHaveBeenCalled();
-      expect(result).toEqual([550, 551, 552]);
+    it("should return null when the user has not swiped the title", async () => {
+      mockDatabase.limit.mockResolvedValue([]);
+
+      expect(await repository.findSwipe("session-1", "user-1", 550)).toBeNull();
+    });
+  });
+
+  describe("findDeckRow", () => {
+    it("should return null when the title is not in the deck", async () => {
+      mockDatabase.limit.mockResolvedValue([]);
+
+      expect(await repository.findDeckRow("session-1", 550)).toBeNull();
+    });
+  });
+
+  describe("appendDeckRows", () => {
+    it("should return 0 without a transaction when there are no titles", async () => {
+      const result = await repository.appendDeckRows("session-1", 1, [], null);
+
+      expect(result).toBe(0);
+      expect(mockDatabase.transaction).not.toHaveBeenCalled();
+    });
+
+    it("should throw an internal error when the transaction fails", async () => {
+      mockDatabase.transaction.mockRejectedValue(new Error("db down"));
+
+      await expect(
+        repository.appendDeckRows(
+          "session-1",
+          1,
+          [
+            {
+              tmdb_id: 1,
+              title: "A",
+              poster_path: null,
+              overview: null,
+              vote_average: null,
+              release_date: null,
+            },
+          ],
+          null,
+        ),
+      ).rejects.toThrow("Internal Server Error");
+    });
+  });
+
+  describe("deleteDeck", () => {
+    it("should delete the deck of the session and return the count", async () => {
+      mockDatabase.where.mockResolvedValue({ rowCount: 20 });
+
+      const result = await repository.deleteDeck("session-1");
+
+      expect(database.delete).toHaveBeenCalled();
+      expect(result).toBe(20);
     });
   });
 

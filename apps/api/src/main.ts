@@ -6,6 +6,7 @@ import { ResponseInterceptor } from "@/utils/response/response.interceptor";
 import ResponseExceptionFilter from "@/utils/response/response-exception.filter";
 
 import { AppModule } from "./app.module";
+import { corsOrigins } from "./cors-origins";
 import { TransformInterceptor } from "./transform.interceptor";
 
 async function bootstrap() {
@@ -23,11 +24,7 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   app.enableCors({
-    origin: [
-      "http://localhost:3000",
-      "https://cinematik-git-dev-nickdurnevs-projects.vercel.app",
-      "https://www.cinematik.click",
-    ],
+    origin: corsOrigins(process.env.CLIENT_APP_BASE_URL),
   });
   app.useGlobalPipes(new ValidationPipe());
   app.useGlobalInterceptors(new TransformInterceptor());

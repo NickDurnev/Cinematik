@@ -20,6 +20,7 @@ export const configValidationSchema = z
     RESEND_API_KEY: z.string(),
     CLIENT_APP_BASE_URL: z.string(),
     TMDB_API_KEY: z.string(),
+    TMDB_BASE_URL: z.string().optional(),
   })
   .superRefine((config, ctx) => {
     if (

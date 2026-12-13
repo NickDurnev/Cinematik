@@ -50,7 +50,7 @@ Cinematik is an npm-workspaces monorepo with two apps. The web app talks to the 
 | `ProfileModule` | `apps/api/src/profile/` | `/profile`, `/users/search` | profile read, update, delete; user search |
 | `MoviesModule` | `apps/api/src/movies/` | `/movies` | the user's library (`favorites`, `watched`) |
 | `ReviewsModule` | `apps/api/src/reviews/` | `/reviews` | app reviews, one per user |
-| `PairsModule` | `apps/api/src/pairs/` | `/pairs/*` and the `/pairs` socket namespace | pair requests, pairs, sessions, filters, swipes, matches; daily swipe cleanup |
+| `PairsModule` | `apps/api/src/pairs/` | `/pairs/*` and the `/pairs` socket namespace | pair requests, pairs, sessions, filters, swipes, matches; daily swipe and deck cleanup |
 | `DatabaseModule` | `apps/api/src/database/` | — | the Drizzle instance (`DATABASE_CONNECTION`), SSL options (`ssl.ts`) |
 | `CommonModule` | `apps/api/src/common/` | — | `EmailService` (Resend), `TMDBService`, `TokenService`, `FormatDataService`, e-mail templates |
 | `AppController` | `apps/api/src/app.controller.ts` | `GET /` | health check |

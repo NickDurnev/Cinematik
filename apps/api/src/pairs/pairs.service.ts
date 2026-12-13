@@ -8,7 +8,14 @@ import {
 import { Cron, CronExpression } from "@nestjs/schedule";
 
 import { User } from "@/auth/schema";
-import { TMDBService } from "@/common/services/tmdb.service";
+import {
+  DiscoverFilters,
+  DiscoverPage,
+  MAX_TMDB_PAGES,
+  TMDBMovie,
+  TMDBService,
+  TMDBTVShow,
+} from "@/common/services/tmdb.service";
 
 import {
   CreateSessionDto,
@@ -20,14 +27,31 @@ import {
   SwipeDirection,
 } from "./dto";
 import { PairsGateway } from "./pairs.gateway";
-import { PairsRepository } from "./pairs.repository";
+import { DeckTitle, PairsRepository } from "./pairs.repository";
 import {
   Pair,
   PairMatch,
   PairRequest,
   PairSession,
+  SessionDeckRow,
   SessionFilter,
 } from "./schema";
+
+/** Pages in one deck extension that may give the user no row before the API gives up. */
+const MAX_EMPTY_DECK_PAGES = 5;
+
+/** Days after the last session update when the daily job deletes the deck. */
+const STALE_DECK_DAYS = 30;
+
+export type NextContent = {
+  id: number;
+  title: string;
+  posterPath: string | null;
+  overview: string;
+  voteAverage?: number;
+  releaseDate?: string;
+  firstAirDate?: string;
+};
 
 @Injectable()
 export class PairsService {
@@ -437,6 +461,16 @@ export class PairsService {
       },
     );
 
+    // The deck is not needed any more; the daily job removes what a failed delete leaves
+    try {
+      await this.pairsRepository.deleteDeck(sessionId);
+    } catch (error) {
+      this.logger.error(
+        `Failed to delete the deck of session ${sessionId}`,
+        error.stack,
+      );
+    }
+
     // Emit real-time notification
     this.pairsGateway.notifySessionEnded(session.pair_id, completedSession);
 
@@ -448,15 +482,7 @@ export class PairsService {
   async getNextContent(
     user: User,
     sessionId: string,
-  ): Promise<{
-    id: number;
-    title: string;
-    posterPath: string | null;
-    overview: string;
-    voteAverage?: number;
-    releaseDate?: string;
-    firstAirDate?: string;
-  } | null> {
+  ): Promise<NextContent | null> {
     const session = await this.pairsRepository.findSessionById(sessionId);
 
     if (!session) {
@@ -481,58 +507,196 @@ export class PairsService {
       );
     }
 
-    // Get filters
+    // Both members read the same deck, so both get the same titles in the same order
+    const row =
+      (await this.pairsRepository.getNextDeckRowForUser(sessionId, user.id)) ??
+      (await this.extendDeck(session, user.id));
+
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.tmdb_id,
+      title: row.title,
+      posterPath: row.poster_path,
+      overview: row.overview ?? "",
+      voteAverage: row.vote_average ?? undefined,
+      releaseDate:
+        session.media_type === "movie"
+          ? (row.release_date ?? undefined)
+          : undefined,
+      firstAirDate:
+        session.media_type === "tv"
+          ? (row.release_date ?? undefined)
+          : undefined,
+    };
+  }
+
+  /**
+   * Appends TMDB discover pages to the deck until the user has a title to
+   * swipe. An empty deck starts at a random page; later pages follow in
+   * order and wrap to page 1 after the last one. Answers null when the deck
+   * is back at its first page, TMDB reports no pages, or
+   * MAX_EMPTY_DECK_PAGES pages gave the user no row.
+   */
+  private async extendDeck(
+    session: PairSession,
+    userId: string,
+  ): Promise<SessionDeckRow | null> {
     const filters = await this.pairsRepository.getSessionFilters(session.id);
-
-    // Get already swiped TMDB IDs
-    const swipedIds =
-      await this.pairsRepository.getSwipedTmdbIdsForSession(sessionId);
-
-    // Fetch content from TMDB
-    const discoverFilters = {
+    const discoverFilters: DiscoverFilters = {
       yearMin: filters?.year_min || undefined,
       yearMax: filters?.year_max || undefined,
       genreIds: filters?.genre_ids || undefined,
     };
+    const fetchPage = (page: number) =>
+      this.fetchDeckPage(session.media_type, discoverFilters, page);
 
-    let content: {
-      id: number;
-      title?: string;
-      name?: string;
-      poster_path: string | null;
-      overview: string;
-      vote_average: number;
-      release_date?: string;
-      first_air_date?: string;
-    } | null = null;
+    const state = await this.pairsRepository.getDeckState(session.id);
+    let firstPage: number;
+    let page: number;
+    // The source page of the last deck row as this request knows it; null: empty deck
+    let expectedLastPage: number | null = null;
+    let prefetched: DiscoverPage<DeckTitle> | null = null;
 
-    if (session.media_type === "movie") {
-      content = await this.tmdbService.discoverMovies(
-        discoverFilters,
-        swipedIds,
-      );
+    if (
+      state.count === 0 ||
+      state.firstPage === null ||
+      state.lastPage === null
+    ) {
+      const pageOne = await fetchPage(1);
+      if (pageOne.totalPages === 0) {
+        return null;
+      }
+      page = Math.floor(Math.random() * pageOne.totalPages) + 1;
+      firstPage = page;
+      if (page === 1) {
+        prefetched = pageOne;
+      }
     } else {
-      content = await this.tmdbService.discoverTVShows(
-        discoverFilters,
-        swipedIds,
+      firstPage = state.firstPage;
+      expectedLastPage = state.lastPage;
+      page = this.pageAfter(state.lastPage, null);
+      if (page === firstPage) {
+        return null;
+      }
+    }
+
+    let emptyPages = 0;
+    while (emptyPages < MAX_EMPTY_DECK_PAGES) {
+      const result = prefetched ?? (await fetchPage(page));
+      prefetched = null;
+
+      if (result.totalPages === 0) {
+        return null;
+      }
+
+      let inserted = 0;
+      if (page <= result.totalPages) {
+        inserted = await this.pairsRepository.appendDeckRows(
+          session.id,
+          page,
+          result.results,
+          expectedLastPage,
+        );
+        if (inserted === 0) {
+          await this.assertSessionStillActive(session.id);
+        }
+        // Read again even when nothing was added: a parallel request may have extended the deck
+        const row = await this.pairsRepository.getNextDeckRowForUser(
+          session.id,
+          userId,
+        );
+        if (row) {
+          return row;
+        }
+      }
+
+      // The page gave this user no row (also when it added rows the user already swiped)
+      emptyPages++;
+
+      if (inserted > 0) {
+        expectedLastPage = page;
+      } else {
+        const current = await this.pairsRepository.getDeckState(session.id);
+        if (
+          current.lastPage !== expectedLastPage &&
+          current.firstPage !== null &&
+          current.lastPage !== null
+        ) {
+          // A parallel request extended the deck: continue after its last page
+          firstPage = current.firstPage;
+          expectedLastPage = current.lastPage;
+          page = this.pageAfter(current.lastPage, result.totalPages);
+          if (page === firstPage) {
+            return null;
+          }
+          continue;
+        }
+      }
+
+      page = this.pageAfter(page, result.totalPages);
+      if (page === firstPage) {
+        return null;
+      }
+    }
+
+    return null;
+  }
+
+  /** The same answer as the status check of getNextContent, for a session that ended meanwhile. */
+  private async assertSessionStillActive(sessionId: string): Promise<void> {
+    const current = await this.pairsRepository.findSessionById(sessionId);
+    if (current?.status !== "active") {
+      throw new BadRequestException(
+        "Session must be active to get next content",
       );
     }
+  }
 
-    if (!content) {
-      return null;
+  /** The page after `page`, wrapping to 1 after the last TMDB page. */
+  private pageAfter(page: number, totalPages: number | null): number {
+    const lastPage = Math.min(totalPages ?? MAX_TMDB_PAGES, MAX_TMDB_PAGES);
+    return page >= lastPage ? 1 : page + 1;
+  }
+
+  private async fetchDeckPage(
+    mediaType: "movie" | "tv",
+    filters: DiscoverFilters,
+    page: number,
+  ): Promise<DiscoverPage<DeckTitle>> {
+    if (mediaType === "movie") {
+      const result = await this.tmdbService.discoverMoviesPage(filters, page);
+      return {
+        totalPages: result.totalPages,
+        results: result.results
+          // A title is required for the deck and the match
+          .filter((movie: TMDBMovie) => Boolean(movie.title))
+          .map((movie: TMDBMovie) => ({
+            tmdb_id: movie.id,
+            title: movie.title,
+            poster_path: movie.poster_path || null,
+            overview: movie.overview || null,
+            vote_average: movie.vote_average ?? null,
+            release_date: movie.release_date || null,
+          })),
+      };
     }
 
-    // Format response
+    const result = await this.tmdbService.discoverTVShowsPage(filters, page);
     return {
-      id: content.id,
-      title: session.media_type === "movie" ? content.title : content.name,
-      posterPath: content.poster_path,
-      overview: content.overview,
-      voteAverage: content.vote_average,
-      releaseDate:
-        session.media_type === "movie" ? content.release_date : undefined,
-      firstAirDate:
-        session.media_type === "tv" ? content.first_air_date : undefined,
+      totalPages: result.totalPages,
+      results: result.results
+        .filter((show: TMDBTVShow) => Boolean(show.name))
+        .map((show: TMDBTVShow) => ({
+          tmdb_id: show.id,
+          title: show.name,
+          poster_path: show.poster_path || null,
+          overview: show.overview || null,
+          vote_average: show.vote_average ?? null,
+          release_date: show.first_air_date || null,
+        })),
     };
   }
 
@@ -563,14 +727,38 @@ export class PairsService {
       throw new BadRequestException("Session must be active to record swipes");
     }
 
-    // Record the swipe
-    await this.pairsRepository.createSwipe(
+    const deckRow = await this.pairsRepository.findDeckRow(
+      sessionId,
+      dto.tmdbId,
+    );
+
+    if (!deckRow) {
+      throw new BadRequestException("This title is not in the session deck");
+    }
+
+    // A repeated swipe changes nothing: answer the stored state
+    const existingSwipe = await this.pairsRepository.findSwipe(
+      sessionId,
+      user.id,
+      dto.tmdbId,
+    );
+
+    if (existingSwipe) {
+      return this.storedSwipeResult(sessionId, dto.tmdbId);
+    }
+
+    const swipe = await this.pairsRepository.createSwipe(
       sessionId,
       user.id,
       dto.tmdbId,
       session.media_type,
       dto.direction,
     );
+
+    // null: a parallel request of the same user stored this swipe first
+    if (!swipe) {
+      return this.storedSwipeResult(sessionId, dto.tmdbId);
+    }
 
     // Emit real-time notification to partner
     this.pairsGateway.notifyPartnerSwiped(session.pair_id, user.id, {
@@ -589,33 +777,21 @@ export class PairsService {
 
       // If opposite user also swiped right, create a match
       if (oppositeSwipe && oppositeSwipe.direction === "right") {
-        // Fetch content details from TMDB to store in match
-        let content: {
-          title?: string;
-          name?: string;
-          poster_path: string | null;
-          overview: string;
-        } | null = null;
-
-        if (session.media_type === "movie") {
-          content = await this.tmdbService.discoverMovies(
-            {},
-            [], // Don't exclude any IDs since we're fetching a specific one
-          );
-        } else {
-          content = await this.tmdbService.discoverTVShows({}, []);
-        }
-
-        // Create match
         const match = await this.pairsRepository.createMatch(
           pair.id,
           sessionId,
           dto.tmdbId,
           session.media_type,
-          content?.title || content?.name || "Unknown",
-          content?.poster_path || null,
-          content?.overview || "",
+          deckRow.title,
+          deckRow.poster_path,
+          // The match payload carries overview as a string
+          deckRow.overview ?? "",
         );
+
+        // null: the partner's parallel request created the match and notified
+        if (!match) {
+          return this.storedSwipeResult(sessionId, dto.tmdbId);
+        }
 
         // Emit real-time notification for match
         this.pairsGateway.notifyMatch(pair.id, match);
@@ -625,6 +801,14 @@ export class PairsService {
     }
 
     return { matched: false };
+  }
+
+  private async storedSwipeResult(
+    sessionId: string,
+    tmdbId: number,
+  ): Promise<{ matched: boolean; match?: PairMatch }> {
+    const match = await this.pairsRepository.findMatch(sessionId, tmdbId);
+    return match ? { matched: true, match } : { matched: false };
   }
 
   // ==================== Matches ====================
@@ -698,6 +882,16 @@ export class PairsService {
       this.logger.log(`Deleted ${deletedCount} swipes older than 30 days`);
     } catch (error) {
       this.logger.error("Failed to cleanup old swipes", error.stack);
+    }
+
+    try {
+      const deletedRows =
+        await this.pairsRepository.deleteStaleDecks(STALE_DECK_DAYS);
+      this.logger.log(
+        `Deleted ${deletedRows} deck rows of sessions not updated for ${STALE_DECK_DAYS} days`,
+      );
+    } catch (error) {
+      this.logger.error("Failed to cleanup stale decks", error.stack);
     }
   }
 }
