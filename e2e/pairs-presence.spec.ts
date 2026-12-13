@@ -10,6 +10,7 @@ import {
   openPairTogether,
   type PairUser,
   pairUp,
+  partnerJoinsRoom,
   reachSwipeScreen,
   startSession,
   titleOnCard,
@@ -60,7 +61,10 @@ test("both partners see each other online; a partner who leaves goes offline and
   await test.step("3. Alice's tab loses its connection: she sees Bob offline until it comes back", async () => {
     aliceSocket.drop();
     await expect(partnerStatus(alice, "Offline")).toBeVisible();
+    // Alice's new socket joins the pair room again after the reconnect.
+    const aliceJoined = partnerJoinsRoom(bob.page);
     aliceSocket.restore();
+    await aliceJoined;
     await expect(partnerStatus(alice, "Online")).toBeVisible();
   });
 

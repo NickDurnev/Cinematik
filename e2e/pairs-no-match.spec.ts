@@ -10,8 +10,10 @@ import {
   titleOnCard,
   toastWithTitle,
 } from "./helpers/pairs";
-import { signIn } from "./helpers/sign-in";
+import { accessToken, signIn } from "./helpers/sign-in";
 import { USERS } from "./helpers/users";
+
+const API = "http://localhost:8090";
 
 // Every run starts from an empty database with Alice and Bob only.
 test.beforeEach(() => {
@@ -20,6 +22,7 @@ test.beforeEach(() => {
 
 test("Alice likes and Bob passes the first title: no match, both go on to the same next title", async ({
   newUserContext,
+  request,
 }) => {
   test.setTimeout(60_000);
 
@@ -33,10 +36,11 @@ test("Alice likes and Bob passes the first title: no match, both go on to the sa
   const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
   const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
 
+  let pairId = "";
   let firstTitle = "";
 
   await test.step("1. both reach the swipe screen on the same title", async () => {
-    ({ title: firstTitle } = await reachSwipeScreen(alice, bob));
+    ({ pairId, title: firstTitle } = await reachSwipeScreen(alice, bob));
   });
 
   await test.step("2. Alice swipes right, Bob swipes left; neither sees a match toast", async () => {
@@ -57,7 +61,15 @@ test("Alice likes and Bob passes the first title: no match, both go on to the sa
     }
   });
 
-  await test.step("4. Bob leaves the pair view; Alice ends the session; Bob opens the pair again and sees the form for a new session", async () => {
+  await test.step("4. the API holds no match for the pair", async () => {
+    const response = await request.get(`${API}/pairs/${pairId}/matches`, {
+      headers: { Authorization: `Bearer ${await accessToken(alice.page)}` },
+    });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).data).toEqual([]);
+  });
+
+  await test.step("5. Bob leaves the pair view; Alice ends the session; Bob opens the pair again and sees the form for a new session", async () => {
     // In-app navigation: the page keeps its query cache.
     await bob.page.getByRole("link", { name: "Pairs", exact: true }).click();
     await expect(

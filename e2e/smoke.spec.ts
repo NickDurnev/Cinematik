@@ -5,7 +5,7 @@ import { type E2EUser, USERS } from "./helpers/users";
 
 const API = "http://localhost:8090";
 
-test.beforeAll(() => {
+test.beforeEach(() => {
   resetDb();
 });
 
