@@ -1,4 +1,9 @@
-import { expect, type Page, type WebSocket } from "@playwright/test";
+import {
+  expect,
+  type Page,
+  type WebSocket,
+  type WebSocketRoute,
+} from "@playwright/test";
 
 /** One signed-in user of a pair scenario: the page and the user's display name. */
 export interface PairUser {
@@ -104,6 +109,47 @@ export async function holdPairSocket(page: Page): Promise<() => void> {
     },
   );
   return release;
+}
+
+/** Cuts and restores the socket.io connections of one page. */
+export interface PairSocketControl {
+  /** Closes the open connections on both sides; new ones wait until `restore`. */
+  drop: () => void;
+  /** Lets the waiting and the next connections reach the server. */
+  restore: () => void;
+}
+
+/**
+ * Routes the page's socket.io connections so that the test can take them down,
+ * as a lost network does. Call it before the page opens its first socket: a
+ * connection that opened before the route cannot be closed.
+ */
+export async function controlPairSocket(
+  page: Page,
+): Promise<PairSocketControl> {
+  const open: { page: WebSocketRoute; server: WebSocketRoute }[] = [];
+  let gate: Promise<void> = Promise.resolve();
+  let openGate: () => void = () => undefined;
+  await page.routeWebSocket(
+    /^ws:\/\/localhost:8090\/socket\.io\//,
+    async ws => {
+      await gate;
+      open.push({ page: ws, server: ws.connectToServer() });
+    },
+  );
+  return {
+    drop: () => {
+      gate = new Promise<void>(resolve => {
+        openGate = resolve;
+      });
+      for (const connection of open.splice(0)) {
+        // An earlier socket of the page can be closed already.
+        connection.page.close().catch(() => undefined);
+        connection.server.close().catch(() => undefined);
+      }
+    },
+    restore: () => openGate(),
+  };
 }
 
 /** Opens one pair with a full load of its link (`/app/pairs?pair=<id>`). */
@@ -246,18 +292,29 @@ export async function reachSwipeScreen(
   return { pairId, title };
 }
 
-/** Swipes the current card and waits for the API to record the swipe. */
+/** The answer of `POST /pairs/sessions/:sessionId/swipe` (inside `data`). */
+export interface SwipeResult {
+  matched: boolean;
+  match?: { title: string };
+}
+
+/**
+ * Swipes the current card, waits for the API to record the swipe and returns
+ * the API's answer.
+ */
 export async function swipe(
   page: Page,
   direction: "right" | "left",
-): Promise<void> {
+): Promise<SwipeResult> {
   const recorded = page.waitForResponse(
     response =>
       response.request().method() === "POST" &&
       /\/pairs\/sessions\/[^/]+\/swipe$/.test(new URL(response.url()).pathname),
   );
   await swipeButton(page, direction).click();
-  expect((await recorded).ok()).toBe(true);
+  const response = await recorded;
+  expect(response.ok()).toBe(true);
+  return (await response.json()).data as SwipeResult;
 }
 
 /** A visible toast that names the title (the match toasts quote it). */

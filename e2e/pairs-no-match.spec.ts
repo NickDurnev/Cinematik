@@ -40,16 +40,19 @@ test("Alice likes and Bob passes the first title: no match, both go on to the sa
 
   await test.step("2. Alice swipes right, Bob swipes left; neither sees a match toast", async () => {
     // swipe() waits for the API to answer the POST .../swipe of each user.
-    await swipe(alice.page, "right");
-    await swipe(bob.page, "left");
+    expect((await swipe(alice.page, "right")).matched).toBe(false);
+    expect((await swipe(bob.page, "left")).matched).toBe(false);
     for (const user of [alice, bob]) {
       await expect(toastWithTitle(user.page, firstTitle)).toHaveCount(0);
     }
   });
 
-  await test.step("3. both show the same second title", async () => {
+  await test.step("3. both show the same second title, still with no match toast", async () => {
     await expect(titleOnCard(alice.page)).not.toHaveText(firstTitle);
     const secondTitle = await currentTitle(alice.page);
     await expect(titleOnCard(bob.page)).toHaveText(secondTitle);
+    for (const user of [alice, bob]) {
+      await expect(toastWithTitle(user.page, firstTitle)).toHaveCount(0);
+    }
   });
 });

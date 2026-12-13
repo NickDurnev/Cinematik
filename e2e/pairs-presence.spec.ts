@@ -1,6 +1,8 @@
 import { resetDb } from "./helpers/db";
 import { expect, test } from "./helpers/fixtures";
 import {
+  controlPairSocket,
+  openPairByLink,
   openPairsPage,
   type PairUser,
   reachSwipeScreen,
@@ -27,6 +29,8 @@ test("both partners see each other online; a partner who leaves goes offline and
 
   const aliceSession = await newUserContext();
   const bobSession = await newUserContext();
+  // Before the first socket of Alice's page opens, so that step 3 can cut it.
+  const aliceSocket = await controlPairSocket(aliceSession.page);
   await signIn(aliceSession.page, USERS.alice);
   await signIn(bobSession.page, USERS.bob);
   await openPairsPage(aliceSession.page);
@@ -35,8 +39,10 @@ test("both partners see each other online; a partner who leaves goes offline and
   const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
   const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
 
+  let pairId = "";
+
   await test.step("1. both reach the swipe screen: Bob opens the pair first, Alice second", async () => {
-    await reachSwipeScreen(alice, bob);
+    ({ pairId } = await reachSwipeScreen(alice, bob));
   });
 
   await test.step("2. the user who arrived second and the user who arrived first both see the partner online", async () => {
@@ -44,14 +50,26 @@ test("both partners see each other online; a partner who leaves goes offline and
     await expect(partnerStatus(bob, "Online")).toBeVisible();
   });
 
-  await test.step("3. Bob closes the app; Alice sees him offline", async () => {
+  await test.step("3. Alice's tab loses its connection: she sees Bob offline until it comes back", async () => {
+    aliceSocket.drop();
+    await expect(partnerStatus(alice, "Offline")).toBeVisible();
+    aliceSocket.restore();
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+  });
+
+  await test.step("4. Bob closes the app; Alice sees him offline", async () => {
     await bobSession.context.close();
     await expect(partnerStatus(alice, "Offline")).toBeVisible();
   });
 
-  await test.step("4. Bob signs in again; Alice sees him online", async () => {
+  await test.step("5. Bob signs in again; each sees the other online", async () => {
     const bobAgain = await newUserContext();
     await signIn(bobAgain.page, USERS.bob);
     await expect(partnerStatus(alice, "Online")).toBeVisible();
+    // The session is still active, so the pair opens on the swipe screen.
+    await openPairByLink(bobAgain.page, pairId);
+    await expect(
+      partnerStatus({ page: bobAgain.page, name: bob.name }, "Online"),
+    ).toBeVisible();
   });
 });
