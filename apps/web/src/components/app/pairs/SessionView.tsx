@@ -38,8 +38,8 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   const [mediaType, setMediaType] = useState<MediaType>(MediaType.MOVIE);
   const [yearMin, setYearMin] = useState(2000);
   const [yearMax, setYearMax] = useState(2024);
-  const fromYearId = useId();
-  const toYearId = useId();
+  const fromYearLabelId = useId();
+  const toYearLabelId = useId();
 
   const handleCreateSession = async () => {
     try {
@@ -134,11 +134,11 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label htmlFor={fromYearId} className="font-medium text-sm">
+              <p id={fromYearLabelId} className="font-medium text-sm">
                 {t("fromYear")}
-              </label>
+              </p>
               <Select
-                id={fromYearId}
+                labelId={fromYearLabelId}
                 options={Array.from({ length: 50 }, (_, i) => ({
                   value: String(2024 - i),
                   label: String(2024 - i),
@@ -149,11 +149,11 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor={toYearId} className="font-medium text-sm">
+              <p id={toYearLabelId} className="font-medium text-sm">
                 {t("toYear")}
-              </label>
+              </p>
               <Select
-                id={toYearId}
+                labelId={toYearLabelId}
                 options={Array.from({ length: 50 }, (_, i) => ({
                   value: String(2024 - i),
                   label: String(2024 - i),

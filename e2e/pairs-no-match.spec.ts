@@ -73,5 +73,12 @@ test("Alice likes and Bob passes the first title: no match, both go on to the sa
     await expect(
       bob.page.getByRole("button", { name: "Start Swiping", exact: true }),
     ).toBeVisible();
+    // Each year select is named by its label (and its value).
+    await expect(
+      bob.page.getByRole("combobox", { name: /^From Year/ }),
+    ).toBeVisible();
+    await expect(
+      bob.page.getByRole("combobox", { name: /^To Year/ }),
+    ).toBeVisible();
   });
 });

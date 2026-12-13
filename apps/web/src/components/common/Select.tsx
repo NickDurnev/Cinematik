@@ -61,9 +61,10 @@ export const Select = ({
   ...props
 }: SelectProps) => {
   const generatedId = React.useId();
-  const resolvedLabelId = label
-    ? (labelId ?? `${generatedId}-label`)
-    : undefined;
+  const inputLabelId = label ? `${generatedId}-label` : undefined;
+  // `labelId` names a label outside the component; without it the floating
+  // label labels the select.
+  const resolvedLabelId = labelId ?? inputLabelId;
   const resolvedId = id ?? `${generatedId}-select`;
 
   return (
@@ -76,7 +77,7 @@ export const Select = ({
                 color: "var(--foreground)",
                 "&.Mui-focused": { color: "var(--foreground)" },
               }}
-              id={resolvedLabelId}
+              id={inputLabelId}
             >
               {label}
             </InputLabel>
