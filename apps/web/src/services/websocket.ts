@@ -27,7 +27,12 @@ export class PairsWebSocketService {
   // The ids of the connected users. `online-users` arrives once per connect,
   // before a view that shows presence may mount, so the tab keeps the set.
   // Each change replaces the set, so a reader can compare it by reference.
+  // While the tab has no connection the set is empty: the tab cannot know who
+  // is online. The next connect sends `online-users` again.
   private onlineUsers: ReadonlySet<string> = new Set();
+  // Readers of `onlineUsers` (usePresence). `disconnect()` keeps them: each
+  // reader removes itself.
+  private presenceListeners: Set<() => void> = new Set();
 
   constructor() {
     // Prevent multiple initializations
@@ -75,7 +80,7 @@ export class PairsWebSocketService {
       this.isInitialized = false;
       this.eventHandlers.clear();
       this.joinedPairs.clear();
-      this.onlineUsers = new Set();
+      this.setOnlineUsers(new Set());
       console.log("WebSocket disconnected");
     }
   }
@@ -104,8 +109,13 @@ export class PairsWebSocketService {
       }
     });
 
+    const socket = this.socket;
     this.socket.on("disconnect", reason => {
       console.log("WebSocket disconnected:", reason);
+      // A replaced socket closes after the new one may have connected.
+      if (socket === this.socket) {
+        this.setOnlineUsers(new Set());
+      }
     });
 
     this.socket.on("connect_error", error => {
@@ -164,28 +174,57 @@ export class PairsWebSocketService {
 
   /**
    * Keep the set of connected users from the presence events, before the
-   * handlers of the event run.
+   * handlers of the event run. A payload without string user ids is ignored.
    */
   private trackPresence(event: string, data: unknown): void {
-    if (event === "online-users" && Array.isArray(data)) {
-      this.onlineUsers = new Set(data as string[]);
-    } else if (event === "user-online" || event === "user-offline") {
-      const { userId } = data as UserOnlineEvent;
-      const next = new Set(this.onlineUsers);
-      if (event === "user-online") {
-        next.add(userId);
-      } else {
-        next.delete(userId);
+    if (event === "online-users") {
+      if (Array.isArray(data)) {
+        this.setOnlineUsers(
+          new Set(data.filter((id): id is string => typeof id === "string")),
+        );
       }
-      this.onlineUsers = next;
+      return;
+    }
+    if (event !== "user-online" && event !== "user-offline") {
+      return;
+    }
+    const userId = (data as Partial<UserOnlineEvent> | null)?.userId;
+    if (typeof userId !== "string") {
+      return;
+    }
+    const next = new Set(this.onlineUsers);
+    if (event === "user-online") {
+      next.add(userId);
+    } else {
+      next.delete(userId);
+    }
+    this.setOnlineUsers(next);
+  }
+
+  private setOnlineUsers(next: ReadonlySet<string>): void {
+    this.onlineUsers = next;
+    for (const listener of this.presenceListeners) {
+      listener();
     }
   }
 
   /**
-   * The ids of the connected users, as the server last reported them
+   * The ids of the connected users, as the server last reported them; empty
+   * while the tab has no connection
    */
   getOnlineUsers(): ReadonlySet<string> {
     return this.onlineUsers;
+  }
+
+  /**
+   * Call `listener` after each change of the connected users
+   * @returns Unsubscribe function
+   */
+  subscribePresence(listener: () => void): () => void {
+    this.presenceListeners.add(listener);
+    return () => {
+      this.presenceListeners.delete(listener);
+    };
   }
 
   /**
