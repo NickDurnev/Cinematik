@@ -66,7 +66,7 @@ Seeded users: `alice@example.com` and `bob@example.com`; the password is in `doc
 
 Always loaded, from `.claude/rules/`:
 
-- `development-workflow` - the end-to-end path: context, size, API first, checks, `run-local`, docs, review, commit, PR.
+- `development-workflow` - the end-to-end path: context, size, API first, checks, the browser suite, `run-local`, docs, review, commit, PR.
 - `architecture` - invariants no change may break.
 - `commit-conventions` - Conventional Commits, scopes, what never to commit. No AI attribution.
 - `pr-conventions` - PRs go to `dev`, what the body contains. No AI attribution.
