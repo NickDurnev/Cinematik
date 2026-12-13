@@ -6,7 +6,7 @@ All routes are in `apps/api/src/pairs/pairs.controller.ts` and need a Bearer acc
 
 ## Before the flow: sockets
 
-Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` while the pair is open: `SessionView` calls `usePairEvents(pairId)`, so the waiting view and the swipe screen both get the pair events. `PairsWebSocketService` keeps the pair ids it joined and emits `join-pair` for each of them on every `connect` (the first connect and each reconnect), so a pair opened before the socket connects, or a socket that reconnects, is in the room again; the server still checks membership.
+Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` while the pair is open: `SessionView` calls `usePairEvents(pairId)`, so the waiting view and the swipe screen both get the pair events. `PairsWebSocketService` keeps the pair ids it joined and emits `join-pair` for each of them on every `connect` (the first connect and each reconnect), so a pair opened before the socket connects, or a socket that reconnects, is in the room again; the server still checks membership. The active-session query has `staleTime: 0`: each time a pair opens, the view reads the session again, because the partner can change it while the view is closed.
 
 ## 1. Pair request
 

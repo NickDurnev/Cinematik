@@ -2,6 +2,7 @@ import { resetDb } from "./helpers/db";
 import { expect, test } from "./helpers/fixtures";
 import {
   currentTitle,
+  openPair,
   openPairsPage,
   type PairUser,
   reachSwipeScreen,
@@ -54,5 +55,23 @@ test("Alice likes and Bob passes the first title: no match, both go on to the sa
     for (const user of [alice, bob]) {
       await expect(toastWithTitle(user.page, firstTitle)).toHaveCount(0);
     }
+  });
+
+  await test.step("4. Bob leaves the pair view; Alice ends the session; Bob opens the pair again and sees the form for a new session", async () => {
+    // In-app navigation: the page keeps its query cache.
+    await bob.page.getByRole("link", { name: "Pairs", exact: true }).click();
+    await expect(
+      bob.page.getByRole("heading", { name: "Your Pairs", exact: true }),
+    ).toBeVisible();
+    await alice.page
+      .getByRole("button", { name: "End Session", exact: true })
+      .click();
+    await expect(
+      alice.page.getByRole("heading", { name: "Your Pairs", exact: true }),
+    ).toBeVisible();
+    await openPair(bob);
+    await expect(
+      bob.page.getByRole("button", { name: "Start Swiping", exact: true }),
+    ).toBeVisible();
   });
 });
