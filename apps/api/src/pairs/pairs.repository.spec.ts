@@ -289,11 +289,11 @@ describe("PairsRepository", () => {
     });
   });
 
-  describe("deleteOldSwipes", () => {
-    it("should delete old swipes and return count", async () => {
+  describe("deleteOldSwipesOfCompletedSessions", () => {
+    it("should return the count of deleted swipes of completed sessions", async () => {
       mockDatabase.where.mockResolvedValue({ rowCount: 100 });
 
-      const result = await repository.deleteOldSwipes(30);
+      const result = await repository.deleteOldSwipesOfCompletedSessions(30);
 
       expect(database.delete).toHaveBeenCalled();
       expect(result).toBe(100);

@@ -13,11 +13,7 @@ import { Pool } from "pg";
 
 import { users } from "@/auth/schema";
 
-const SEED_PASSWORD = "Password123";
-const SEED_USERS = [
-  { name: "Alice", email: "alice@example.com" },
-  { name: "Bob", email: "bob@example.com" },
-];
+import { hashSeedPassword, SEED_PASSWORD, SEED_USERS } from "./seed-users";
 
 async function main() {
   if (process.env.STAGE !== "local") {
@@ -57,8 +53,7 @@ async function main() {
         .where(eq(users.email, email));
 
       if (!existing) {
-        const salt = await bcrypt.genSalt();
-        const password = await bcrypt.hash(SEED_PASSWORD, salt);
+        const password = await hashSeedPassword();
         await db.insert(users).values({
           name,
           email,
@@ -78,8 +73,7 @@ async function main() {
         continue;
       }
 
-      const salt = await bcrypt.genSalt();
-      const password = await bcrypt.hash(SEED_PASSWORD, salt);
+      const password = await hashSeedPassword();
       await db
         .update(users)
         .set({ password, email_confirmed: true })

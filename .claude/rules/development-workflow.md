@@ -42,9 +42,10 @@ Never skip a step. Never commit with a failing check.
 1. **Checks.** `make ci` must pass: lint (`npx biome ci .`), the script tests, typecheck, build, API unit tests, API integration tests (`make test-integration`, needs Docker). While you work, run the narrower commands in [docs/local-dev.md › Tests and checks](../../docs/local-dev.md#tests-and-checks).
 2. **Lint.** Lint is part of `make ci`. To fix a finding, run `npx biome check --write <changed files>` on the files you changed only. Never run `--write` on files you did not change. For a change under `apps/web`, also run `make doctor` and fix new react-doctor errors before the PR.
 3. **Generated files.** Restore `apps/api/generated/i18n.generated.ts` (`git checkout apps/api/generated/i18n.generated.ts`) if running the API rewrote it.
-4. **Verify in the app.** For any user-visible, REST or socket change, run the `run-local` skill: `make dev`, two browser windows, Alice and Bob. State what you did and what you saw. If you could not verify, say so in the PR.
-5. **Docs.** Run `sync-docs`: update `docs/` for anything the change made untrue. After a REST change, run `make openapi`. Docs describe how the product works now; they never list bugs or link issues.
-6. **Faults outside the scope.** Do not fix them in this change. Open a GitHub issue in `NickDurnev/Cinematik` with the steps to reproduce. Anything security-relevant goes to the maintainer privately, never into a public issue, doc, commit message or PR.
+4. **Browser suite.** For any change to the pair flow between two users (REST, socket events or the pair screens), run `make e2e` after `make ci`, never at the same time (one test database). Add or change a scenario in `e2e/` ([e2e rule](e2e.md)).
+5. **Verify in the app.** For any user-visible, REST or socket change, run the `run-local` skill: `make dev`, two browser windows, Alice and Bob. State what you did and what you saw. If you could not verify, say so in the PR.
+6. **Docs.** Run `sync-docs`: update `docs/` for anything the change made untrue. After a REST change, run `make openapi`. Docs describe how the product works now; they never list bugs or link issues.
+7. **Faults outside the scope.** Do not fix them in this change. Open a GitHub issue in `NickDurnev/Cinematik` with the steps to reproduce. Anything security-relevant goes to the maintainer privately, never into a public issue, doc, commit message or PR.
 
 ## Pre-PR review (mandatory)
 

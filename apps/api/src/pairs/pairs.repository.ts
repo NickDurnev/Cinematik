@@ -516,12 +516,25 @@ export class PairsRepository {
     }
   }
 
-  async deleteOldSwipes(daysOld: number): Promise<number> {
+  /**
+   * Deletes the swipes older than `daysOld` days that belong to a completed
+   * session. The swipes of a session that is not completed are kept.
+   */
+  async deleteOldSwipesOfCompletedSessions(daysOld: number): Promise<number> {
     try {
       const result = await this.database
         .delete(swipes)
         .where(
-          sql`${swipes.created_at} < NOW() - INTERVAL '${sql.raw(daysOld.toString())} days'`,
+          and(
+            sql`${swipes.created_at} < NOW() - make_interval(days => ${daysOld})`,
+            inArray(
+              swipes.session_id,
+              this.database
+                .select({ id: pairSessions.id })
+                .from(pairSessions)
+                .where(eq(pairSessions.status, "completed")),
+            ),
+          ),
         );
 
       return result.rowCount || 0;

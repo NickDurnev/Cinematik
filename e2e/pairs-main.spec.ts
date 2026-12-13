@@ -1,0 +1,162 @@
+import { resetDb } from "./helpers/db";
+import { expect, test } from "./helpers/fixtures";
+import {
+  acceptFiltersButton,
+  currentTitle,
+  holdPairSocket,
+  nextPairEvent,
+  openPairByLink,
+  openPairsPage,
+  openPairTogether,
+  type PairUser,
+  pairUp,
+  partnerJoinsRoom,
+  sessionStartedToast,
+  startSession,
+  swipe,
+  swipeButton,
+  titleOnCard,
+  toastWithTitle,
+} from "./helpers/pairs";
+import { accessToken, signIn } from "./helpers/sign-in";
+import { USERS } from "./helpers/users";
+
+const API = "http://localhost:8090";
+
+// Every run starts from an empty database with Alice and Bob only.
+test.beforeEach(() => {
+  resetDb();
+});
+
+// The scenario runs with each user as the creator: either partner can create the
+// session. (The user ids are new on each reset, so the user1/user2 order of the
+// pair row is not fixed by this.)
+for (const [creatorKey, partnerKey] of [
+  ["alice", "bob"],
+  ["bob", "alice"],
+] as const) {
+  const creatorUser = USERS[creatorKey];
+  const partnerUser = USERS[partnerKey];
+
+  test(`${creatorUser.name} creates, ${partnerUser.name} accepts: a pair run from the request to a match`, async ({
+    newUserContext,
+    request,
+  }) => {
+    // Two browser contexts walk the whole flow in one test.
+    test.setTimeout(60_000);
+
+    const creatorSession = await newUserContext();
+    const partnerSession = await newUserContext();
+    await signIn(creatorSession.page, creatorUser);
+    await signIn(partnerSession.page, partnerUser);
+    await openPairsPage(creatorSession.page);
+    await openPairsPage(partnerSession.page);
+
+    const creator: PairUser = {
+      page: creatorSession.page,
+      name: creatorUser.name,
+    };
+    const partner: PairUser = {
+      page: partnerSession.page,
+      name: partnerUser.name,
+    };
+    const both = [creator, partner];
+
+    let pairId = "";
+    let title = "";
+
+    await test.step("1. the creator sends a pair request, the partner accepts", async () => {
+      await pairUp(creator, partner);
+    });
+
+    await test.step("2. both open the pair; the creator starts a session; only the partner can accept the filters, without a reload", async () => {
+      pairId = await openPairTogether(creator, partner);
+      await startSession(creator);
+      await expect(acceptFiltersButton(partner.page)).toBeVisible();
+      await expect(acceptFiltersButton(creator.page)).toHaveCount(0);
+      // The partner's socket is in the pair room and in the user room: it gets
+      // session-created once. The filters-proposed event came after it.
+      await expect(sessionStartedToast(partner.page)).toHaveCount(1);
+    });
+
+    await test.step("3. the creator reloads the pair while waiting; the partner accepts; both reach the swipe screen", async () => {
+      // The creator's new socket connects only after the pair view is on
+      // screen: the view must still join the pair room once it connects.
+      const releaseSocket = await holdPairSocket(creator.page);
+      await openPairByLink(creator.page, pairId);
+      await expect(
+        creator.page.getByText("Waiting for partner to accept filters..."),
+      ).toBeVisible();
+      const creatorJoined = partnerJoinsRoom(partner.page);
+      releaseSocket();
+      await creatorJoined;
+      await acceptFiltersButton(partner.page).click();
+      title = await currentTitle(partner.page);
+      await expect(titleOnCard(creator.page)).toHaveText(title);
+    });
+
+    await test.step("4. both swipe right on the title; each sees one match toast", async () => {
+      await swipe(creator.page, "right");
+      await expect(titleOnCard(partner.page)).toHaveText(title);
+      // The partner completes the match: the REST answer and match-found both
+      // reach the partner's page before the toasts are counted.
+      const partnerGotMatch = nextPairEvent(partner.page, "match-found");
+      expect((await swipe(partner.page, "right")).matched).toBe(true);
+      await partnerGotMatch;
+      // Both at once: a toast closes itself after 5 s.
+      await Promise.all(
+        both.map(user =>
+          expect(toastWithTitle(user.page, title)).toBeVisible(),
+        ),
+      );
+      await Promise.all(
+        both.map(user =>
+          expect(toastWithTitle(user.page, title)).toHaveCount(1),
+        ),
+      );
+    });
+
+    await test.step("5. the partner ends the session; both leave the swipe screen without a reload", async () => {
+      await partner.page
+        .getByRole("button", { name: "End Session", exact: true })
+        .click();
+      for (const user of both) {
+        await expect(swipeButton(user.page, "right")).toHaveCount(0);
+        await expect(
+          user.page.getByRole("button", { name: "End Session", exact: true }),
+        ).toHaveCount(0);
+      }
+      // The partner who ended it is back on the pairs list.
+      await expect(
+        partner.page.getByRole("heading", { name: "Your Pairs", exact: true }),
+      ).toBeVisible();
+      await expect(
+        partner.page.getByRole("heading", { name: creator.name, exact: true }),
+      ).toBeVisible();
+      // The creator stays on the open pair, now with the form for a new session.
+      await expect(
+        creator.page.getByRole("heading", {
+          name: `Session with ${partner.name}`,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        creator.page.getByRole("button", {
+          name: "Start Swiping",
+          exact: true,
+        }),
+      ).toBeVisible();
+    });
+
+    await test.step("6. the API holds one match with the title both saw", async () => {
+      const alicePage = creatorKey === "alice" ? creator.page : partner.page;
+      const response = await request.get(`${API}/pairs/${pairId}/matches`, {
+        headers: { Authorization: `Bearer ${await accessToken(alicePage)}` },
+      });
+      expect(response.status()).toBe(200);
+      const matches = (await response.json()).data;
+      expect(matches).toHaveLength(1);
+      expect(matches[0].title).toBe(title);
+    });
+  });
+}

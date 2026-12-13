@@ -127,6 +127,9 @@ export function useActiveSession(pairId: string) {
     queryKey: pairsKeys.sessions.active(pairId),
     queryFn: () => pairsService.getActiveSession(pairId),
     enabled: !!pairId,
+    // The partner changes this state too, and a view that is not open gets no
+    // session events: read it again each time the pair opens.
+    staleTime: 0,
   });
 }
 

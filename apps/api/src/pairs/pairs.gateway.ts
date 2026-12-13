@@ -13,6 +13,7 @@ import { Server, Socket } from "socket.io";
 
 import { User } from "@/auth/schema";
 
+import { PairsRepository } from "./pairs.repository";
 import type { PairMatch, PairRequest, PairSession } from "./schema";
 
 // Simple auth guard for WebSocket
@@ -44,7 +45,10 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private onlineUsers = new Map<string, Set<string>>(); // userId -> Set<socketId>
   private socketToUser = new Map<string, string>(); // socketId -> userId
 
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private pairsRepository: PairsRepository,
+  ) {}
 
   // ==================== Connection Handling ====================
 
@@ -145,16 +149,42 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   // ==================== Presence ====================
 
   @SubscribeMessage("join-pair")
-  handleJoinPair(
+  async handleJoinPair(
     @ConnectedSocket() client: Socket,
     @MessageBody() pairId: string,
   ) {
+    const userId: string | undefined = client.data.userId;
+
+    let isMember = false;
+    try {
+      const pair =
+        userId && typeof pairId === "string"
+          ? await this.pairsRepository.findPairById(pairId)
+          : null;
+      isMember =
+        !!pair &&
+        !!userId &&
+        (pair.user1_id === userId || pair.user2_id === userId);
+    } catch {
+      isMember = false;
+    }
+
+    // The socket can close while the pair is read; a closed socket joins no room.
+    if (!client.connected) {
+      return;
+    }
+
+    if (!isMember) {
+      this.logger.warn(`User ${userId} was not admitted to pair room`);
+      return;
+    }
+
     client.join(`pair:${pairId}`);
-    this.logger.log(`User ${client.data.userId} joined pair room ${pairId}`);
+    this.logger.log(`User ${userId} joined pair room ${pairId}`);
 
     // Notify other user in the pair
     client.to(`pair:${pairId}`).emit("pair-user-online", {
-      userId: client.data.userId,
+      userId,
       pairId,
     });
   }
@@ -239,10 +269,14 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       data: { ...session, pairId },
       timestamp: new Date().toISOString(),
     };
-    this.server.to(`pair:${pairId}`).emit("session-created", payload);
-    for (const userId of memberUserIds) {
-      this.server.to(`user:${userId}`).emit("session-created", payload);
-    }
+    // One broadcast to the union of the rooms: socket.io delivers the event once
+    // to a socket that is in the pair room and in a user room.
+    const [userA, userB] = memberUserIds;
+    this.server
+      .to(`pair:${pairId}`)
+      .to(`user:${userA}`)
+      .to(`user:${userB}`)
+      .emit("session-created", payload);
 
     this.logger.log(`Notified pair ${pairId} of new session ${session.id}`);
   }

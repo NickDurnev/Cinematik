@@ -1,11 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "react-toastify";
 
 import { Button } from "@/components/common";
 import { Select } from "@/components/common/Select";
+import { usePairEvents } from "@/hooks/usePairEvents";
+import { usePresence } from "@/hooks/usePresence";
 import {
   useAcceptFilters,
   useActiveSession,
@@ -24,6 +26,11 @@ interface SessionViewProps {
 export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   const t = useTranslations("app.pairs");
   const { data: session, isLoading } = useActiveSession(pair.id);
+  // The open pair stays in its socket room for the whole session, so the
+  // waiting creator also gets the partner's session events.
+  const pairEvents = usePairEvents(pair.id);
+  // "Online" means the partner is connected to the app, on any page.
+  const { isUserOnline } = usePresence();
   const createSession = useCreateSession();
   const proposeFilters = useProposeFilters();
   const acceptFilters = useAcceptFilters();
@@ -31,6 +38,8 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   const [mediaType, setMediaType] = useState<MediaType>(MediaType.MOVIE);
   const [yearMin, setYearMin] = useState(2000);
   const [yearMax, setYearMax] = useState(2024);
+  const fromYearLabelId = useId();
+  const toYearLabelId = useId();
 
   const handleCreateSession = async () => {
     try {
@@ -74,7 +83,14 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   // Active Swiping Session
   if (session?.status === SessionStatus.ACTIVE) {
     return (
-      <SwipeScreen pairId={pair.id} sessionId={session.id} onExit={onExit} />
+      <SwipeScreen
+        pairId={pair.id}
+        sessionId={session.id}
+        onExit={onExit}
+        isPartnerOnline={isUserOnline(pair.otherUser.id)}
+        isPartnerTyping={pairEvents.isPartnerTyping}
+        partnerActivity={pairEvents.partnerActivity}
+      />
     );
   }
 
@@ -92,7 +108,7 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
         <div className="flex flex-col gap-4">
           <div className="space-y-2">
             <div className="flex flex-col space-y-1">
-              <label className="font-medium text-sm">{t("whatToWatch")}</label>
+              <p className="font-medium text-sm">{t("whatToWatch")}</p>
               <div className="flex gap-4">
                 <Button
                   onClick={() => setMediaType(MediaType.MOVIE)}
@@ -118,8 +134,11 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="font-medium text-sm">{t("fromYear")}</label>
+              <p id={fromYearLabelId} className="font-medium text-sm">
+                {t("fromYear")}
+              </p>
               <Select
+                labelId={fromYearLabelId}
                 options={Array.from({ length: 50 }, (_, i) => ({
                   value: String(2024 - i),
                   label: String(2024 - i),
@@ -130,8 +149,11 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
               />
             </div>
             <div className="space-y-2">
-              <label className="font-medium text-sm">{t("toYear")}</label>
+              <p id={toYearLabelId} className="font-medium text-sm">
+                {t("toYear")}
+              </p>
               <Select
+                labelId={toYearLabelId}
                 options={Array.from({ length: 50 }, (_, i) => ({
                   value: String(2024 - i),
                   label: String(2024 - i),
@@ -164,9 +186,9 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
             </p>
           </div>
 
+          {/* Only the partner who did not create the session accepts the filters. */}
           {session.status === SessionStatus.FILTER_PENDING &&
-            session.created_by_user_id !==
-              pair.user1_id /* Check if user needs to accept */ && (
+            session.created_by_user_id === pair.otherUser.id && (
               <Button
                 onClick={handleAcceptFilters}
                 disabled={acceptFilters.isPending}

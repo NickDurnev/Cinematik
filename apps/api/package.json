@@ -16,6 +16,7 @@
     "lint:fix": "biome lint --write .",
     "db:migrate": "npx drizzle-kit migrate",
     "db:seed:local": "STAGE=local ts-node -r tsconfig-paths/register scripts/seed-local.ts",
+    "db:e2e:prepare": "STAGE=test ts-node -r tsconfig-paths/register scripts/prepare-e2e-db.ts",
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "test": "STAGE=test jest",

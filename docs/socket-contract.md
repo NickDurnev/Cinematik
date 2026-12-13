@@ -16,7 +16,7 @@ No socket event changes data. A user action is a REST call (`apps/api/src/pairs/
 | URL | — | `WEBSOCKET_CONFIG` in `apps/web/src/libs/websocket/config.ts`: `NEXT_PUBLIC_API_BASE_URL` (fallback `http://localhost:8080`) plus `/pairs` |
 | CORS | `origin: CLIENT_APP_BASE_URL` (fallback `http://localhost:3000`), `credentials: true` | — |
 | Options | — | `autoConnect: false`, reconnection with 1–5 s delay and 5 attempts, transports `websocket` then `polling` |
-| Who connects | — | `useWebSocket` (`apps/web/src/hooks/useWebSocket.ts`) reads the `accessToken` cookie and calls `connect(token)` once. |
+| Who connects | — | Each `useWebSocket` consumer (`apps/web/src/hooks/useWebSocket.ts`) reads the `accessToken` cookie and calls `connect(token)` when the tab has no connected socket. The service keeps one socket per tab: `connect` closes the previous socket before it opens a new one. |
 
 ### Authentication
 
@@ -48,7 +48,7 @@ A user with two tabs has two sockets, both in `user:<userId>`. Presence state (`
 <!-- client-events:begin -->
 | event | payload | emitter (web) | handler (API) |
 | --- | --- | --- | --- |
-| `join-pair` | `pairId: string` | `joinPair()` in `apps/web/src/services/websocket.ts`; called by `usePairEvents` (`apps/web/src/hooks/usePairEvents.ts`) when `SwipeScreen` mounts | `handleJoinPair`: the socket joins `pair:<pairId>`; `pair-user-online` goes to the other sockets in the room |
+| `join-pair` | `pairId: string` | `joinPair()` in `apps/web/src/services/websocket.ts`; called by `usePairEvents` (`apps/web/src/hooks/usePairEvents.ts`) when `SessionView` mounts (the pair is open). The service keeps the joined pair ids and emits `join-pair` again for each on every `connect`, including reconnects | `handleJoinPair`: when the user of the socket is one of the two members of the pair, the socket joins `pair:<pairId>` and `pair-user-online` goes to the other sockets in the room; for any other user or pair id nothing happens |
 | `leave-pair` | `pairId: string` | `leavePair()`; called by the cleanup of `usePairEvents` | `handleLeavePair`: leaves `pair:<pairId>`, then emits `pair-user-offline` to the room |
 | `typing` | `{ pairId: string, isTyping: boolean }` | `sendTypingIndicator()` | `handleTyping`: emits `partner-typing` to the other sockets in `pair:<pairId>` |
 <!-- client-events:end -->
@@ -62,18 +62,18 @@ A user with two tabs has two sockets, both in `user:<userId>`. Presence state (`
 | --- | --- | --- | --- | --- |
 | `pair-request` | `pair_requests` row plus `requester: { id, name, email, picture }` | `user:<requestedId>` | `notifyPairRequest` ← `sendPairRequest`, `POST /pairs/requests` | `hooks/usePairRequests.ts` (stores it, invalidates a query); `components/app/pairs/NotificationListener.tsx` shows a toast with accept and reject buttons |
 | `pair-request-response` | `{ request, pair?, accepted }`: the updated `pair_requests` row, the new `pairs` row when accepted | `user:<requesterId>` | `notifyPairRequestResponse` ← `respondToPairRequest`, `PATCH /pairs/requests/:id` | `hooks/usePairRequests.ts` (invalidates `["pairs"]`); `components/app/pairs/GlobalNotificationListener.tsx` (toast when accepted) |
-| `session-created` | `pair_sessions` row plus `pairId` | `pair:<pairId>` and `user:<id>` of both members (three emits) | `notifySessionCreated` ← `createSession`, `POST /pairs/:pairId/sessions` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
-| `filters-proposed` | `{ session }`: the `pair_sessions` row with `filters_proposed_at` set | `pair:<pairId>` | `notifyFiltersProposed` ← `proposeFilters`, `PATCH /pairs/:pairId/sessions/:sessionId/filters` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
-| `filters-accepted` | `{ session }`: the row with `status: "active"` | `pair:<pairId>` | `notifyFiltersAccepted` ← `acceptFilters`, `POST /pairs/:pairId/sessions/:sessionId/filters/accept` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
-| `session-ended` | `pair_sessions` row with `status: "completed"` | `pair:<pairId>` | `notifySessionEnded` ← `endSession`, `POST /pairs/:pairId/sessions/:sessionId/end` | `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
-| `partner-swiped` | `{ tmdbId, direction: "left" \| "right", userId }` | `pair:<pairId>` except every socket in `user:<swiperId>` | `notifyPartnerSwiped` ← `recordSwipe`, `POST /pairs/sessions/:sessionId/swipe` | `hooks/usePairEvents.ts` → `components/app/pairs/SwipeScreen.tsx` shows it for 3 s |
+| `session-created` | `pair_sessions` row plus `pairId` | `pair:<pairId>` and `user:<id>` of both members (one broadcast: each socket gets the event once) | `notifySessionCreated` ← `createSession`, `POST /pairs/:pairId/sessions` | `hooks/usePairEvents.ts` (invalidates the active-session query of the pair); `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `filters-proposed` | `{ session }`: the `pair_sessions` row with `filters_proposed_at` set | `pair:<pairId>` | `notifyFiltersProposed` ← `proposeFilters`, `PATCH /pairs/:pairId/sessions/:sessionId/filters` | `hooks/usePairEvents.ts` (invalidates the active-session query of the pair); `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `filters-accepted` | `{ session }`: the row with `status: "active"` | `pair:<pairId>` | `notifyFiltersAccepted` ← `acceptFilters`, `POST /pairs/:pairId/sessions/:sessionId/filters/accept` | `hooks/usePairEvents.ts` (invalidates the active-session query of the pair); `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `session-ended` | `pair_sessions` row with `status: "completed"` | `pair:<pairId>` | `notifySessionEnded` ← `endSession`, `POST /pairs/:pairId/sessions/:sessionId/end` | `hooks/usePairEvents.ts` (invalidates the active-session query of the pair); `components/app/pairs/GlobalNotificationListener.tsx` (toast) |
+| `partner-swiped` | `{ tmdbId, direction: "left" \| "right", userId }` | `pair:<pairId>` except every socket in `user:<swiperId>` | `notifyPartnerSwiped` ← `recordSwipe`, `POST /pairs/sessions/:sessionId/swipe` | `hooks/usePairEvents.ts` (in `SessionView`) → `components/app/pairs/SwipeScreen.tsx` shows it for 3 s |
 | `match-found` | `pair_matches` row | `pair:<pairId>` | `notifyMatch` ← `recordSwipe`, when both members swiped right on the same `tmdbId` | `hooks/usePairEvents.ts`; `components/app/pairs/GlobalNotificationListener.tsx` (match toast) |
 | `match-watched-updated` | `{ matchId, markedWatched }` | `pair:<pairId>` | `notifyMatchWatchedUpdate` ← `markMatchAsWatched`, `PATCH /pairs/:pairId/matches/:matchId/watched` | wrapper `onMatchWatchedUpdated` |
-| `user-online` | `{ userId }` (no envelope) | namespace broadcast (`this.server.emit`) | `emitUserOnlineStatus(id, true)` in `handleConnection`, on every new socket | `hooks/usePresence.ts` |
-| `user-offline` | `{ userId }` (no envelope) | namespace broadcast (`this.server.emit`) | `emitUserOnlineStatus(id, false)` in `handleDisconnect`, when the user's last socket closes | `hooks/usePresence.ts` |
-| `online-users` | `string[]`: the user ids in the gateway's `onlineUsers` map (no envelope) | the connecting socket | `handleConnection` | `hooks/usePresence.ts` |
-| `pair-user-online` | `{ userId, pairId }` (no envelope) | `pair:<pairId>` except the sender socket | `handleJoinPair` | `hooks/usePairEvents.ts` → partner status in `components/app/pairs/SwipeScreen.tsx` |
-| `pair-user-offline` | `{ userId, pairId }` (no envelope) | `pair:<pairId>` except the sender socket | emitted by `handleLeavePair` | `hooks/usePairEvents.ts` |
+| `user-online` | `{ userId }` (no envelope) | namespace broadcast (`this.server.emit`) | `emitUserOnlineStatus(id, true)` in `handleConnection`, on every new socket | `services/websocket.ts` keeps the set of connected user ids for the tab → `hooks/usePresence.ts` (in `SessionView`) → partner status in `components/app/pairs/SwipeScreen.tsx` |
+| `user-offline` | `{ userId }` (no envelope) | namespace broadcast (`this.server.emit`) | `emitUserOnlineStatus(id, false)` in `handleDisconnect`, when the user's last socket closes | `services/websocket.ts` keeps the set of connected user ids for the tab → `hooks/usePresence.ts` (in `SessionView`) → partner status in `components/app/pairs/SwipeScreen.tsx` |
+| `online-users` | `string[]`: the user ids in the gateway's `onlineUsers` map (no envelope) | the connecting socket | `handleConnection` | `services/websocket.ts` keeps the set of connected user ids for the tab → `hooks/usePresence.ts` (in `SessionView`) → partner status in `components/app/pairs/SwipeScreen.tsx`; the set is replaced on each connect |
+| `pair-user-online` | `{ userId, pairId }` (no envelope) | `pair:<pairId>` except the sender socket | `handleJoinPair` | wrapper `onPairUserOnline`; no hook uses it (the partner status comes from `user-online` / `user-offline`) |
+| `pair-user-offline` | `{ userId, pairId }` (no envelope) | `pair:<pairId>` except the sender socket | emitted by `handleLeavePair` | wrapper `onPairUserOffline`; no hook uses it |
 | `partner-typing` | `{ userId, isTyping }` (no envelope) | `pair:<pairId>` except the sender socket | `handleTyping` | `hooks/usePairEvents.ts` → `components/app/pairs/SwipeScreen.tsx` |
 <!-- server-events:end -->
 
