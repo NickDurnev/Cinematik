@@ -42,10 +42,45 @@ export function partnerJoinsRoom(page: Page): Promise<unknown> {
   });
 }
 
-/** Opens the pairs page with a full load. */
+/**
+ * Resolves when a new socket.io connection of the page gets `online-users`,
+ * which the server sends to a socket after its handshake, when the socket is in
+ * its `user:<id>` room. Register it before the navigation that opens the socket.
+ */
+function nextSocketReady(page: Page): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      page.off("websocket", onSocket);
+      reject(new Error("The page socket got no online-users frame in 10 s"));
+    }, 10_000);
+    function onSocket(ws: WebSocket) {
+      if (!new URL(ws.url()).pathname.startsWith("/socket.io")) {
+        return;
+      }
+      // The app can open a socket and replace it at once (each socket hook
+      // may call connect), so watch every new socket until one is ready.
+      ws.on("framereceived", frame => {
+        if (String(frame.payload).includes('"online-users"')) {
+          clearTimeout(timer);
+          page.off("websocket", onSocket);
+          resolve();
+        }
+      });
+    }
+    page.on("websocket", onSocket);
+  });
+}
+
+/**
+ * Opens the pairs page with a full load and waits until the page's new socket
+ * is connected and in its user room, so that user events (`pair-request`,
+ * `pair-request-response`, `session-created`) reach the page.
+ */
 export async function openPairsPage(page: Page): Promise<void> {
   trackPairSocket(page);
+  const socketReady = nextSocketReady(page);
   await page.goto("/app/pairs");
+  await socketReady;
   await expect(
     page.getByRole("heading", { name: "Pairs", exact: true }),
   ).toBeVisible();
