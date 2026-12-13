@@ -22,7 +22,7 @@ Terms used in the code and in these docs. Code names are in backticks.
 | Tokens | The API's JWTs: access token (60 min) and refresh token (7 days). Cookies `accessToken` and `refreshToken` in the web app |
 | Social login | Google sign-in through next-auth, exchanged for API tokens at `POST /auth/social` |
 | User room | socket.io room `user:<userId>`; every socket of the user joins it at connect |
-| Pair room | socket.io room `pair:<pairId>`; a socket joins it with `join-pair` while the swipe screen is open |
+| Pair room | socket.io room `pair:<pairId>`; a socket joins it with `join-pair` while the pair is open (`SessionView`) |
 | Presence | Who is connected: `online-users`, `user-online`, `user-offline` (all users) and `pair-user-online`, `pair-user-offline` (inside a pair room) |
 | Envelope | `{ type, data, timestamp }`, the wrapper of socket events sent after a REST call. For REST, the response wrapper `{ data, code, message, status, meta? }` |
 | Stage | The `STAGE` variable that selects the API env file. Local work uses `local` and `test` only |

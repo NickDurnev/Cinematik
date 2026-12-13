@@ -1,6 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { pairsKeys } from "@/services/pairs/query-hooks";
 import type {
+  FiltersAcceptedEvent,
   MatchFoundEvent,
   PairUserOnlineEvent,
   PartnerSwipedEvent,
@@ -10,8 +13,14 @@ import type {
 
 import { useWebSocket } from "./useWebSocket";
 
+/**
+ * Joins the room `pair:<pairId>` while the pair is open and follows its events.
+ * Session state stays server-derived: a session event only invalidates the
+ * active-session query, and React Query refetches it.
+ */
 export function usePairEvents(pairId: string | null) {
   const ws = useWebSocket();
+  const queryClient = useQueryClient();
   const [latestMatch, setLatestMatch] = useState<MatchFoundEvent | null>(null);
   const [partnerActivity, setPartnerActivity] =
     useState<PartnerSwipedEvent | null>(null);
@@ -25,6 +34,21 @@ export function usePairEvents(pairId: string | null) {
 
     // Join the pair room
     ws.joinPair(pairId);
+
+    const refetchActiveSession = () => {
+      queryClient.invalidateQueries({
+        queryKey: pairsKeys.sessions.active(pairId),
+      });
+    };
+
+    // The partner accepted the filters: the creator's session is now active.
+    const unsubscribeFiltersAccepted = ws.onFiltersAccepted(
+      ({ data }: WebSocketEvent<FiltersAcceptedEvent>) => {
+        if (data.session?.pair_id === pairId) {
+          refetchActiveSession();
+        }
+      },
+    );
 
     // Subscribe to events (match toast shown globally by GlobalNotificationListener)
     const unsubscribeMatch = ws.onMatchFound(
@@ -65,13 +89,14 @@ export function usePairEvents(pairId: string | null) {
     // Cleanup
     return () => {
       ws.leavePair(pairId);
+      unsubscribeFiltersAccepted();
       unsubscribeMatch();
       unsubscribeSwipe();
       unsubscribeOnline();
       unsubscribeOffline();
       unsubscribeTyping();
     };
-  }, [pairId, ws]);
+  }, [pairId, ws, queryClient]);
 
   return {
     latestMatch,

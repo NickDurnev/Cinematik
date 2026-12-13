@@ -16,7 +16,6 @@ import { toast } from "react-toastify";
 
 import { ContentCard } from "@/components/app/ContentCard";
 import { Button } from "@/components/common";
-import { usePairEvents } from "@/hooks/usePairEvents";
 import {
   useEndSession,
   useNextContent,
@@ -24,12 +23,17 @@ import {
 } from "@/services/pairs/query-hooks";
 import { IMovie } from "@/types/movie";
 import { SwipeDirection } from "@/types/pairs";
+import type { PartnerSwipedEvent } from "@/types/websocket";
 import { SPRING, useMotionSafe } from "@/utils/motion";
 
 interface SwipeScreenProps {
   pairId: string;
   sessionId: string;
   onExit: () => void;
+  // Presence in the pair room, which SessionView joins through usePairEvents.
+  isPartnerOnline: boolean;
+  isPartnerTyping: boolean;
+  partnerActivity: PartnerSwipedEvent | null;
 }
 
 const SWIPE_THRESHOLD = 100;
@@ -38,6 +42,9 @@ export const SwipeScreen = ({
   pairId,
   sessionId,
   onExit,
+  isPartnerOnline,
+  isPartnerTyping,
+  partnerActivity,
 }: SwipeScreenProps) => {
   const t = useTranslations("app.pairs");
   const router = useRouter();
@@ -48,10 +55,6 @@ export const SwipeScreen = ({
   const rotate = useTransform(x, [-220, 0, 220], [-15, 0, 15]);
   const likeOpacity = useTransform(x, [30, 130], [0, 1]);
   const nopeOpacity = useTransform(x, [-130, -30], [1, 0]);
-
-  // Real-time events
-  const { isPartnerOnline, isPartnerTyping, partnerActivity } =
-    usePairEvents(pairId);
 
   // Data fetching
   const { data: content, refetch: fetchNext } = useNextContent(sessionId);

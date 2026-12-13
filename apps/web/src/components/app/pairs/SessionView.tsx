@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 
 import { Button } from "@/components/common";
 import { Select } from "@/components/common/Select";
+import { usePairEvents } from "@/hooks/usePairEvents";
 import {
   useAcceptFilters,
   useActiveSession,
@@ -24,6 +25,9 @@ interface SessionViewProps {
 export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   const t = useTranslations("app.pairs");
   const { data: session, isLoading } = useActiveSession(pair.id);
+  // The open pair stays in its socket room for the whole session, so the
+  // waiting creator also gets the partner's session events.
+  const pairEvents = usePairEvents(pair.id);
   const createSession = useCreateSession();
   const proposeFilters = useProposeFilters();
   const acceptFilters = useAcceptFilters();
@@ -74,7 +78,14 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   // Active Swiping Session
   if (session?.status === SessionStatus.ACTIVE) {
     return (
-      <SwipeScreen pairId={pair.id} sessionId={session.id} onExit={onExit} />
+      <SwipeScreen
+        pairId={pair.id}
+        sessionId={session.id}
+        onExit={onExit}
+        isPartnerOnline={pairEvents.isPartnerOnline}
+        isPartnerTyping={pairEvents.isPartnerTyping}
+        partnerActivity={pairEvents.partnerActivity}
+      />
     );
   }
 

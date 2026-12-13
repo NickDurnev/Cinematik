@@ -6,7 +6,7 @@ All routes are in `apps/api/src/pairs/pairs.controller.ts` and need a Bearer acc
 
 ## Before the flow: sockets
 
-Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` only while the swipe screen is open.
+Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` while the pair is open: `SessionView` calls `usePairEvents(pairId)`, so the waiting view and the swipe screen both get the pair events.
 
 ## 1. Pair request
 
@@ -63,13 +63,13 @@ The service loads the pair through `session.pair_id`.
 | Checks | the caller is a member (403); the caller is not `created_by_user_id` (400); `status` is `filter_pending` and `filters_proposed_at` is set (400); a `session_filters` row exists (404) |
 | Writes | `status: "active"`, `filters_accepted_at` |
 | Socket | `filters-accepted` to `pair:<pairId>` |
-| Web reaction | when `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
+| Web reaction | the accepting user's mutation invalidates the active-session query; on the creator's side `usePairEvents` invalidates it on `filters-accepted`. When `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
 
 The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query.
 
 ## 6. Swipe
 
-`SwipeScreen` calls `usePairEvents(pairId)`, which emits `join-pair`. The partner's open swipe screen receives `pair-user-online`. On unmount it emits `leave-pair`.
+`SessionView` calls `usePairEvents(pairId)` when the pair opens, which emits `join-pair`; the partner's open pair receives `pair-user-online`, and `SwipeScreen` shows the partner status. When the pair closes it emits `leave-pair`.
 
 Next title:
 
