@@ -1,0 +1,55 @@
+import { resetDb } from "./helpers/db";
+import { expect, test } from "./helpers/fixtures";
+import {
+  currentTitle,
+  openPairsPage,
+  type PairUser,
+  reachSwipeScreen,
+  swipe,
+  titleOnCard,
+  toastWithTitle,
+} from "./helpers/pairs";
+import { signIn } from "./helpers/sign-in";
+import { USERS } from "./helpers/users";
+
+// Every run starts from an empty database with Alice and Bob only.
+test.beforeEach(() => {
+  resetDb();
+});
+
+test("Alice likes and Bob passes the first title: no match, both go on to the same next title", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  let firstTitle = "";
+
+  await test.step("1. both reach the swipe screen on the same title", async () => {
+    ({ title: firstTitle } = await reachSwipeScreen(alice, bob));
+  });
+
+  await test.step("2. Alice swipes right, Bob swipes left; neither sees a match toast", async () => {
+    // swipe() waits for the API to answer the POST .../swipe of each user.
+    await swipe(alice.page, "right");
+    await swipe(bob.page, "left");
+    for (const user of [alice, bob]) {
+      await expect(toastWithTitle(user.page, firstTitle)).toHaveCount(0);
+    }
+  });
+
+  await test.step("3. both show the same second title", async () => {
+    await expect(titleOnCard(alice.page)).not.toHaveText(firstTitle);
+    const secondTitle = await currentTitle(alice.page);
+    await expect(titleOnCard(bob.page)).toHaveText(secondTitle);
+  });
+});
