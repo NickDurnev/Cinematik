@@ -86,7 +86,10 @@ export const SwipeScreen = ({
       });
 
       if (result.matched) {
-        toast.success(`${t("match")} 🎉 ${result.match?.title}`);
+        // match-found reaches this tab too; the same toastId shows one toast.
+        toast.success(`${t("match")} 🎉 ${result.match?.title}`, {
+          toastId: result.match?.id,
+        });
       }
     } catch {
       toast.error(t("swipeFailed"));

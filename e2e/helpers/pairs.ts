@@ -35,6 +35,15 @@ function trackPairSocket(page: Page): void {
  * partner triggers next reach this page, and events of this page reach the partner.
  */
 export function partnerJoinsRoom(page: Page): Promise<unknown> {
+  return nextPairEvent(page, "pair-user-online");
+}
+
+/**
+ * Resolves when the page's current socket gets the next frame of a server
+ * event (`user-offline`, `match-found`, ...). Call it before the action that
+ * sends the event.
+ */
+export function nextPairEvent(page: Page, event: string): Promise<unknown> {
   const ws = pairSockets.get(page);
   if (!ws) {
     throw new Error(
@@ -42,7 +51,7 @@ export function partnerJoinsRoom(page: Page): Promise<unknown> {
     );
   }
   return ws.waitForEvent("framereceived", {
-    predicate: frame => String(frame.payload).includes('"pair-user-online"'),
+    predicate: frame => String(frame.payload).includes(`"${event}"`),
     timeout: 10_000,
   });
 }

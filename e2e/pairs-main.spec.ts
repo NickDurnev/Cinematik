@@ -4,6 +4,7 @@ import {
   acceptFiltersButton,
   currentTitle,
   holdPairSocket,
+  nextPairEvent,
   openPairByLink,
   openPairsPage,
   openPairTogether,
@@ -94,14 +95,23 @@ for (const [creatorKey, partnerKey] of [
       await expect(titleOnCard(creator.page)).toHaveText(title);
     });
 
-    await test.step("4. both swipe right on the title; both see the match toast", async () => {
+    await test.step("4. both swipe right on the title; each sees one match toast", async () => {
       await swipe(creator.page, "right");
       await expect(titleOnCard(partner.page)).toHaveText(title);
-      await swipe(partner.page, "right");
+      // The partner completes the match: the REST answer and match-found both
+      // reach the partner's page before the toasts are counted.
+      const partnerGotMatch = nextPairEvent(partner.page, "match-found");
+      expect((await swipe(partner.page, "right")).matched).toBe(true);
+      await partnerGotMatch;
       // Both at once: a toast closes itself after 5 s.
       await Promise.all(
         both.map(user =>
-          expect(toastWithTitle(user.page, title).first()).toBeVisible(),
+          expect(toastWithTitle(user.page, title)).toBeVisible(),
+        ),
+      );
+      await Promise.all(
+        both.map(user =>
+          expect(toastWithTitle(user.page, title)).toHaveCount(1),
         ),
       );
     });
