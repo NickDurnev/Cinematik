@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "react-toastify";
 
 import { Button } from "@/components/common";
@@ -35,6 +35,8 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   const [mediaType, setMediaType] = useState<MediaType>(MediaType.MOVIE);
   const [yearMin, setYearMin] = useState(2000);
   const [yearMax, setYearMax] = useState(2024);
+  const fromYearId = useId();
+  const toYearId = useId();
 
   const handleCreateSession = async () => {
     try {
@@ -103,7 +105,7 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
         <div className="flex flex-col gap-4">
           <div className="space-y-2">
             <div className="flex flex-col space-y-1">
-              <label className="font-medium text-sm">{t("whatToWatch")}</label>
+              <p className="font-medium text-sm">{t("whatToWatch")}</p>
               <div className="flex gap-4">
                 <Button
                   onClick={() => setMediaType(MediaType.MOVIE)}
@@ -129,8 +131,11 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="font-medium text-sm">{t("fromYear")}</label>
+              <label htmlFor={fromYearId} className="font-medium text-sm">
+                {t("fromYear")}
+              </label>
               <Select
+                id={fromYearId}
                 options={Array.from({ length: 50 }, (_, i) => ({
                   value: String(2024 - i),
                   label: String(2024 - i),
@@ -141,8 +146,11 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
               />
             </div>
             <div className="space-y-2">
-              <label className="font-medium text-sm">{t("toYear")}</label>
+              <label htmlFor={toYearId} className="font-medium text-sm">
+                {t("toYear")}
+              </label>
               <Select
+                id={toYearId}
                 options={Array.from({ length: 50 }, (_, i) => ({
                   value: String(2024 - i),
                   label: String(2024 - i),
