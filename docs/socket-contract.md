@@ -48,7 +48,7 @@ A user with two tabs has two sockets, both in `user:<userId>`. Presence state (`
 <!-- client-events:begin -->
 | event | payload | emitter (web) | handler (API) |
 | --- | --- | --- | --- |
-| `join-pair` | `pairId: string` | `joinPair()` in `apps/web/src/services/websocket.ts`; called by `usePairEvents` (`apps/web/src/hooks/usePairEvents.ts`) when `SessionView` mounts (the pair is open) | `handleJoinPair`: when the user of the socket is one of the two members of the pair, the socket joins `pair:<pairId>` and `pair-user-online` goes to the other sockets in the room; for any other user or pair id nothing happens |
+| `join-pair` | `pairId: string` | `joinPair()` in `apps/web/src/services/websocket.ts`; called by `usePairEvents` (`apps/web/src/hooks/usePairEvents.ts`) when `SessionView` mounts (the pair is open). The service keeps the joined pair ids and emits `join-pair` again for each on every `connect`, including reconnects | `handleJoinPair`: when the user of the socket is one of the two members of the pair, the socket joins `pair:<pairId>` and `pair-user-online` goes to the other sockets in the room; for any other user or pair id nothing happens |
 | `leave-pair` | `pairId: string` | `leavePair()`; called by the cleanup of `usePairEvents` | `handleLeavePair`: leaves `pair:<pairId>`, then emits `pair-user-offline` to the room |
 | `typing` | `{ pairId: string, isTyping: boolean }` | `sendTypingIndicator()` | `handleTyping`: emits `partner-typing` to the other sockets in `pair:<pairId>` |
 <!-- client-events:end -->

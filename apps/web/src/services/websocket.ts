@@ -21,6 +21,9 @@ export class PairsWebSocketService {
   private socket: Socket | null = null;
   private eventHandlers: Map<string, Set<EventCallback>> = new Map();
   private isInitialized = false;
+  // Pair rooms this tab is in. The server drops the rooms of a closed socket, so
+  // every connect (the first one and each reconnect) joins them again.
+  private joinedPairs: Set<string> = new Set();
 
   constructor() {
     // Prevent multiple initializations
@@ -67,6 +70,7 @@ export class PairsWebSocketService {
       this.socket = null;
       this.isInitialized = false;
       this.eventHandlers.clear();
+      this.joinedPairs.clear();
       console.log("WebSocket disconnected");
     }
   }
@@ -89,6 +93,10 @@ export class PairsWebSocketService {
     // Connection events
     this.socket.on("connect", () => {
       console.log("WebSocket connected:", this.socket?.id);
+      // The socket is connected inside this handler, so emit() sends.
+      for (const pairId of this.joinedPairs) {
+        this.emit("join-pair", pairId);
+      }
     });
 
     this.socket.on("disconnect", reason => {
@@ -196,17 +204,24 @@ export class PairsWebSocketService {
   // ============ Pair-specific methods ============
 
   /**
-   * Join a pair room to receive real-time updates
+   * Join a pair room to receive real-time updates. Before the socket connects,
+   * the connect handler sends the join; it sends it again after a reconnect.
    */
   joinPair(pairId: string): void {
-    this.emit("join-pair", pairId);
+    this.joinedPairs.add(pairId);
+    if (this.isConnected()) {
+      this.emit("join-pair", pairId);
+    }
   }
 
   /**
    * Leave a pair room
    */
   leavePair(pairId: string): void {
-    this.emit("leave-pair", pairId);
+    this.joinedPairs.delete(pairId);
+    if (this.isConnected()) {
+      this.emit("leave-pair", pairId);
+    }
   }
 
   /**
