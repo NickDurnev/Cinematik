@@ -18,6 +18,7 @@ PRs target `dev`. The maintainer merges.
 ## Layout
 
 - `docs/` - architecture, local dev, data model, auth, REST and socket contracts, pairs flow, web structure, glossary, known traps. `docs/openapi.json` is generated.
+- `e2e/` - the Playwright browser suite for the pair flow (not an npm workspace). Run it with `make e2e`.
 - `scripts/assert-local-db.sh` - refuses to run when `DB_HOST` is not local. The Makefile calls it.
 - `scripts/check-socket-contract.sh` - checks `docs/socket-contract.md` against both apps. `make ci` runs it.
 - `scripts/setup-local-env.sh` - creates the local env files from the `*.example` templates.
@@ -40,6 +41,8 @@ Run `make help` to list them.
 | `make openapi` | Regenerate `docs/openapi.json` from the running API |
 | `make db-test` | Start the test Postgres (port 5432) |
 | `make test-integration` | After the `DB_HOST` guard: start the test database, build the API, run the API integration tests. `make ci` runs it as its last step |
+| `make e2e-install` | Download the Chromium build of the browser suite (once per machine) |
+| `make e2e` | Browser suite in `e2e/`: builds both apps, runs the pair scenarios as Alice and Bob against the test database (needs Docker; never at the same time as `make ci`). Run it for a change to the pair flow |
 | `make ci` | Lint (`biome ci`), script tests, typecheck, build, API unit tests, API integration tests (needs Docker). The same checks as CI. Required before a PR |
 | `make doctor` | react-doctor on the web files changed against `origin/dev` (fetches it first). Run it for web changes |
 | `make doctor-score` | react-doctor score of the whole web app. Informational |
@@ -68,8 +71,9 @@ Always loaded, from `.claude/rules/`:
 - `commit-conventions` - Conventional Commits, scopes, what never to commit. No AI attribution.
 - `pr-conventions` - PRs go to `dev`, what the body contains. No AI attribution.
 
-Loaded only when you read or edit a file in that app:
+Loaded only when you read or edit a file in that folder or app:
 
+- `e2e/**`: `e2e`.
 - `apps/api/**`: `api/modules`, `api/database`, `api/testing`.
 - `apps/web/**`: `web/structure`, `web/components`, `web/data`, `web/forms`, `web/i18n`.
 

@@ -9,6 +9,10 @@ Run the app on the local stack and drive it as two users at once. `user1` is Ali
 
 The MCP servers `user1` and `user2` (Chrome DevTools MCP, see `.mcp.json`) attach to the windows on debug ports 9225 and 9226. Their tools are `mcp__user1__*` and `mcp__user2__*` (`list_pages`, `select_page`, `navigate_page`, `take_snapshot`, `fill`, `click`, `wait_for`, `list_console_messages`, `list_network_requests`, `get_network_request`, `evaluate_script`).
 
+## Exploratory, not repeatable
+
+`run-local` is for looking at a change by hand. The repeatable check of the pair flow is the browser suite: `make e2e` (see [e2e rule](../../rules/e2e.md)). For a change to the pair flow, run `make e2e` as well; it does not replace looking at a new screen.
+
 ## Local only
 
 This skill runs only against the local stack: web `http://localhost:3000`, API `http://localhost:8080`, Postgres in Docker on port 5433. Never use it against a deployed site or a stack with another `STAGE`. Navigate only to `http://localhost:3000`; never open any other site in these windows.
