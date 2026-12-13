@@ -3,10 +3,13 @@ import { expect, test } from "./helpers/fixtures";
 import {
   acceptFiltersButton,
   currentTitle,
-  openPair,
+  holdPairSocket,
+  openPairByLink,
   openPairsPage,
+  openPairTogether,
   type PairUser,
   pairUp,
+  partnerJoinsRoom,
   startSession,
   swipe,
   swipeButton,
@@ -23,8 +26,9 @@ test.beforeEach(() => {
   resetDb();
 });
 
-// The pair row stores the smaller user id as user1; the views must not depend on
-// that order. The scenario runs with each user as the creator.
+// The scenario runs with each user as the creator: either partner can create the
+// session. (The user ids are new on each reset, so the user1/user2 order of the
+// pair row is not fixed by this.)
 for (const [creatorKey, partnerKey] of [
   ["alice", "bob"],
   ["bob", "alice"],
@@ -63,15 +67,24 @@ for (const [creatorKey, partnerKey] of [
       await pairUp(creator, partner);
     });
 
-    await test.step("2. the creator starts a session; only the partner can accept the filters", async () => {
-      pairId = await openPair(creator);
+    await test.step("2. both open the pair; the creator starts a session; only the partner can accept the filters, without a reload", async () => {
+      pairId = await openPairTogether(creator, partner);
       await startSession(creator);
-      await openPair(partner);
       await expect(acceptFiltersButton(partner.page)).toBeVisible();
       await expect(acceptFiltersButton(creator.page)).toHaveCount(0);
     });
 
-    await test.step("3. the partner accepts; both reach the swipe screen without a reload", async () => {
+    await test.step("3. the creator reloads the pair while waiting; the partner accepts; both reach the swipe screen", async () => {
+      // The creator's new socket connects only after the pair view is on
+      // screen: the view must still join the pair room once it connects.
+      const releaseSocket = await holdPairSocket(creator.page);
+      await openPairByLink(creator.page, pairId);
+      await expect(
+        creator.page.getByText("Waiting for partner to accept filters..."),
+      ).toBeVisible();
+      const creatorJoined = partnerJoinsRoom(partner.page);
+      releaseSocket();
+      await creatorJoined;
       await acceptFiltersButton(partner.page).click();
       title = await currentTitle(partner.page);
       await expect(titleOnCard(creator.page)).toHaveText(title);
@@ -81,9 +94,12 @@ for (const [creatorKey, partnerKey] of [
       await swipe(creator.page, "right");
       await expect(titleOnCard(partner.page)).toHaveText(title);
       await swipe(partner.page, "right");
-      for (const user of both) {
-        await expect(toastWithTitle(user.page, title).first()).toBeVisible();
-      }
+      // Both at once: a toast closes itself after 5 s.
+      await Promise.all(
+        both.map(user =>
+          expect(toastWithTitle(user.page, title).first()).toBeVisible(),
+        ),
+      );
     });
 
     await test.step("5. the partner ends the session; both leave the swipe screen without a reload", async () => {
@@ -96,6 +112,26 @@ for (const [creatorKey, partnerKey] of [
           user.page.getByRole("button", { name: "End Session", exact: true }),
         ).toHaveCount(0);
       }
+      // The partner who ended it is back on the pairs list.
+      await expect(
+        partner.page.getByRole("heading", { name: "Your Pairs", exact: true }),
+      ).toBeVisible();
+      await expect(
+        partner.page.getByRole("heading", { name: creator.name, exact: true }),
+      ).toBeVisible();
+      // The creator stays on the open pair, now with the form for a new session.
+      await expect(
+        creator.page.getByRole("heading", {
+          name: `Session with ${partner.name}`,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        creator.page.getByRole("button", {
+          name: "Start Swiping",
+          exact: true,
+        }),
+      ).toBeVisible();
     });
 
     await test.step("6. the API holds one match with the title both saw", async () => {

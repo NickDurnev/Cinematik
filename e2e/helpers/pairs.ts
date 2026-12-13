@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type WebSocket } from "@playwright/test";
 
 /** One signed-in user of a pair scenario: the page and the user's display name. */
 export interface PairUser {
@@ -9,21 +9,75 @@ export interface PairUser {
 /** The TMDB stub names every title "Stub Movie NN" or "Stub Show NN" (e2e/tmdb-stub.mjs). */
 const STUB_TITLE = /^Stub (Movie|Show) \d{2}$/;
 
-/**
- * Opens the pairs page with a full load and waits until the tab's socket is
- * connected (the web service logs "WebSocket connected" on connect). Socket
- * events reach the page only after that, so call it before any step that needs
- * one. Later steps must stay on client-side navigation: a reload opens a new socket.
- */
-export async function openPairsPage(page: Page): Promise<void> {
-  const connected = page.waitForEvent("console", {
-    predicate: message => message.text().startsWith("WebSocket connected"),
+// The latest socket.io connection of each page; a full load opens a new one.
+const pairSockets = new WeakMap<Page, WebSocket>();
+
+function trackPairSocket(page: Page): void {
+  if (pairSockets.has(page)) {
+    return;
+  }
+  page.on("websocket", ws => {
+    if (new URL(ws.url()).pathname.startsWith("/socket.io")) {
+      pairSockets.set(page, ws);
+    }
   });
+}
+
+/**
+ * Resolves when the server tells this page that the partner joined the pair
+ * room (`pair-user-online` frame). Call it before the partner's action. It
+ * proves that the partner's socket is in `pair:<pairId>`: room events that the
+ * partner triggers next reach this page, and events of this page reach the partner.
+ */
+export function partnerJoinsRoom(page: Page): Promise<unknown> {
+  const ws = pairSockets.get(page);
+  if (!ws) {
+    throw new Error(
+      "The page has no tracked socket: open it with openPairsPage",
+    );
+  }
+  return ws.waitForEvent("framereceived", {
+    predicate: frame => String(frame.payload).includes('"pair-user-online"'),
+    timeout: 10_000,
+  });
+}
+
+/** Opens the pairs page with a full load. */
+export async function openPairsPage(page: Page): Promise<void> {
+  trackPairSocket(page);
   await page.goto("/app/pairs");
-  await connected;
   await expect(
     page.getByRole("heading", { name: "Pairs", exact: true }),
   ).toBeVisible();
+}
+
+/**
+ * Holds the page's next socket.io connections until the returned function is
+ * called: the page sees a socket that is still connecting, as on a slow network.
+ * The connections stay on localhost (the API).
+ */
+export async function holdPairSocket(page: Page): Promise<() => void> {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.routeWebSocket(
+    /^ws:\/\/localhost:8090\/socket\.io\//,
+    async ws => {
+      await released;
+      ws.connectToServer();
+    },
+  );
+  return release;
+}
+
+/** Opens one pair with a full load of its link (`/app/pairs?pair=<id>`). */
+export async function openPairByLink(
+  page: Page,
+  pairId: string,
+): Promise<void> {
+  trackPairSocket(page);
+  await page.goto(`/app/pairs?pair=${pairId}`);
 }
 
 /**
@@ -120,19 +174,37 @@ export async function currentTitle(page: Page): Promise<string> {
 }
 
 /**
+ * Both users open the pair: `partner` first, then `creator`. Ends when the
+ * partner's page knows that the creator is in the pair room. Returns the pair id.
+ */
+export async function openPairTogether(
+  creator: PairUser,
+  partner: PairUser,
+): Promise<string> {
+  await openPair(partner);
+  await expect(
+    partner.page.getByRole("button", { name: "Start Swiping", exact: true }),
+  ).toBeVisible();
+  const creatorJoined = partnerJoinsRoom(partner.page);
+  const pairId = await openPair(creator);
+  await creatorJoined;
+  return pairId;
+}
+
+/**
  * Brings a pair from nothing to the swipe screen: `creator` sends the pair
- * request, opens the pair and creates the session; `partner` opens the pair and
- * accepts the filters. Both pages must be on the pairs list (`openPairsPage`).
- * Returns the pair id and the first title, which both users see.
+ * request; both open the pair; `creator` creates the session and `partner`
+ * accepts the filters that appear on the open pair. Both pages must be on the
+ * pairs list (`openPairsPage`). Returns the pair id and the first title, which
+ * both users see.
  */
 export async function reachSwipeScreen(
   creator: PairUser,
   partner: PairUser,
 ): Promise<{ pairId: string; title: string }> {
   await pairUp(creator, partner);
-  const pairId = await openPair(creator);
+  const pairId = await openPairTogether(creator, partner);
   await startSession(creator);
-  await openPair(partner);
   await acceptFiltersButton(partner.page).click();
   const title = await currentTitle(creator.page);
   await expect(titleOnCard(partner.page)).toHaveText(title);
