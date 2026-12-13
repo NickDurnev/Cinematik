@@ -6,6 +6,7 @@
 # the guard: it names one more file to check, in addition to the real one, never instead of it.
 override API_ENV_FILE := apps/api/.env.stage.local
 override TEST_ENV_FILE := apps/api/.env.stage.test
+I18N_TYPES := apps/api/generated/i18n.generated.ts
 GUARD = scripts/assert-local-db.sh $(API_ENV_FILE) \
 	$(if $(GUARD_TEST_ENV_FILE),&& scripts/assert-local-db.sh $(GUARD_TEST_ENV_FILE))
 TEST_GUARD = scripts/assert-local-db.sh $(TEST_ENV_FILE) \
@@ -71,11 +72,16 @@ e2e-install: ## Download the Chromium build that the browser suite uses
 	npx playwright install --no-shell chromium
 
 # The browser suite starts its own servers (TMDB stub :8091, API :8090, web :3100) and stops them.
+# The API rewrites $(I18N_TYPES) when it starts: the target restores the file when it was
+# clean before the run, and keeps the exit code of the build or the suite.
 e2e: ## Run the browser suite (e2e/) against the test database, a TMDB stub and built apps
 	@$(TEST_GUARD)
 	$(MAKE) db-test
-	npm run e2e:build
-	npm run e2e
+	@if git diff --quiet HEAD -- $(I18N_TYPES); then clean=1; else clean=0; fi; \
+	echo "npm run e2e:build && npm run e2e"; \
+	npm run e2e:build && npm run e2e; status=$$?; \
+	if [ $$clean = 1 ]; then git checkout -- $(I18N_TYPES); fi; \
+	exit $$status
 
 # The same checks as CI: lint, script tests, types, build, unit tests and API integration tests.
 ci: ## Run lint, script tests, typecheck, build, unit tests and API integration tests (required before a PR; needs Docker)
