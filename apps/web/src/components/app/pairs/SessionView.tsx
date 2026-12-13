@@ -164,9 +164,9 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
             </p>
           </div>
 
+          {/* Only the partner who did not create the session accepts the filters. */}
           {session.status === SessionStatus.FILTER_PENDING &&
-            session.created_by_user_id !==
-              pair.user1_id /* Check if user needs to accept */ && (
+            session.created_by_user_id === pair.otherUser.id && (
               <Button
                 onClick={handleAcceptFilters}
                 disabled={acceptFilters.isPending}
