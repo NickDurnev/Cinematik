@@ -24,6 +24,10 @@ export class PairsWebSocketService {
   // Pair rooms this tab is in. The server drops the rooms of a closed socket, so
   // every connect (the first one and each reconnect) joins them again.
   private joinedPairs: Set<string> = new Set();
+  // The ids of the connected users. `online-users` arrives once per connect,
+  // before a view that shows presence may mount, so the tab keeps the set.
+  // Each change replaces the set, so a reader can compare it by reference.
+  private onlineUsers: ReadonlySet<string> = new Set();
 
   constructor() {
     // Prevent multiple initializations
@@ -71,6 +75,7 @@ export class PairsWebSocketService {
       this.isInitialized = false;
       this.eventHandlers.clear();
       this.joinedPairs.clear();
+      this.onlineUsers = new Set();
       console.log("WebSocket disconnected");
     }
   }
@@ -151,9 +156,36 @@ export class PairsWebSocketService {
           "type" in payload
             ? (payload as { data: unknown }).data
             : payload;
+        this.trackPresence(event, data);
         this.notifyHandlers(event, data);
       });
     });
+  }
+
+  /**
+   * Keep the set of connected users from the presence events, before the
+   * handlers of the event run.
+   */
+  private trackPresence(event: string, data: unknown): void {
+    if (event === "online-users" && Array.isArray(data)) {
+      this.onlineUsers = new Set(data as string[]);
+    } else if (event === "user-online" || event === "user-offline") {
+      const { userId } = data as UserOnlineEvent;
+      const next = new Set(this.onlineUsers);
+      if (event === "user-online") {
+        next.add(userId);
+      } else {
+        next.delete(userId);
+      }
+      this.onlineUsers = next;
+    }
+  }
+
+  /**
+   * The ids of the connected users, as the server last reported them
+   */
+  getOnlineUsers(): ReadonlySet<string> {
+    return this.onlineUsers;
   }
 
   /**

@@ -30,8 +30,9 @@ interface SwipeScreenProps {
   pairId: string;
   sessionId: string;
   onExit: () => void;
-  // Presence in the pair room, which SessionView joins through usePairEvents.
+  // Whether the partner is connected to the app (usePresence in SessionView).
   isPartnerOnline: boolean;
+  // Typing and swipe activity in the pair room (usePairEvents in SessionView).
   isPartnerTyping: boolean;
   partnerActivity: PartnerSwipedEvent | null;
 }

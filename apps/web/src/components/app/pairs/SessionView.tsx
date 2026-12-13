@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/common";
 import { Select } from "@/components/common/Select";
 import { usePairEvents } from "@/hooks/usePairEvents";
+import { usePresence } from "@/hooks/usePresence";
 import {
   useAcceptFilters,
   useActiveSession,
@@ -28,6 +29,8 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   // The open pair stays in its socket room for the whole session, so the
   // waiting creator also gets the partner's session events.
   const pairEvents = usePairEvents(pair.id);
+  // "Online" means the partner is connected to the app, on any page.
+  const { isUserOnline } = usePresence();
   const createSession = useCreateSession();
   const proposeFilters = useProposeFilters();
   const acceptFilters = useAcceptFilters();
@@ -84,7 +87,7 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
         pairId={pair.id}
         sessionId={session.id}
         onExit={onExit}
-        isPartnerOnline={pairEvents.isPartnerOnline}
+        isPartnerOnline={isUserOnline(pair.otherUser.id)}
         isPartnerTyping={pairEvents.isPartnerTyping}
         partnerActivity={pairEvents.partnerActivity}
       />

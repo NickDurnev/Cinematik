@@ -70,7 +70,7 @@ The web handlers for `session-created`, `filters-proposed`, `filters-accepted` a
 
 ## 6. Swipe
 
-`SessionView` calls `usePairEvents(pairId)` when the pair opens, which emits `join-pair`; the partner's open pair receives `pair-user-online`, and `SwipeScreen` shows the partner status. When the pair closes it emits `leave-pair`.
+`SessionView` calls `usePairEvents(pairId)` when the pair opens, which emits `join-pair`. When the pair closes it emits `leave-pair`. `SwipeScreen` shows the partner as online while the partner is connected to the app, on any page: `usePresence` reads the connected users that the socket service keeps from `online-users`, `user-online` and `user-offline`. The partner goes offline when the partner's last socket closes.
 
 Next title:
 

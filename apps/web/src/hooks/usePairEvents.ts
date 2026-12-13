@@ -6,7 +6,6 @@ import type {
   FiltersAcceptedEvent,
   FiltersProposedEvent,
   MatchFoundEvent,
-  PairUserOnlineEvent,
   PartnerSwipedEvent,
   PartnerTypingEvent,
   SessionEvent,
@@ -26,7 +25,6 @@ export function usePairEvents(pairId: string | null) {
   const [latestMatch, setLatestMatch] = useState<MatchFoundEvent | null>(null);
   const [partnerActivity, setPartnerActivity] =
     useState<PartnerSwipedEvent | null>(null);
-  const [isPartnerOnline, setIsPartnerOnline] = useState(false);
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
 
   useEffect(() => {
@@ -96,22 +94,6 @@ export function usePairEvents(pairId: string | null) {
       },
     );
 
-    const unsubscribeOnline = ws.onPairUserOnline(
-      ({ data }: WebSocketEvent<PairUserOnlineEvent>) => {
-        if (data.pairId === pairId) {
-          setIsPartnerOnline(true);
-        }
-      },
-    );
-
-    const unsubscribeOffline = ws.onPairUserOffline(
-      ({ data }: WebSocketEvent<PairUserOnlineEvent>) => {
-        if (data.pairId === pairId) {
-          setIsPartnerOnline(false);
-        }
-      },
-    );
-
     const unsubscribeTyping = ws.onPartnerTyping(
       ({ data }: WebSocketEvent<PartnerTypingEvent>) => {
         setIsPartnerTyping(data.isTyping);
@@ -127,8 +109,6 @@ export function usePairEvents(pairId: string | null) {
       unsubscribeSessionEnded();
       unsubscribeMatch();
       unsubscribeSwipe();
-      unsubscribeOnline();
-      unsubscribeOffline();
       unsubscribeTyping();
     };
   }, [pairId, ws, queryClient]);
@@ -136,7 +116,6 @@ export function usePairEvents(pairId: string | null) {
   return {
     latestMatch,
     partnerActivity,
-    isPartnerOnline,
     isPartnerTyping,
   };
 }
