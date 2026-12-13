@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { pairsKeys } from "@/services/pairs/query-hooks";
 import type {
   FiltersAcceptedEvent,
+  FiltersProposedEvent,
   MatchFoundEvent,
   PairUserOnlineEvent,
   PartnerSwipedEvent,
@@ -41,6 +42,26 @@ export function usePairEvents(pairId: string | null) {
         queryKey: pairsKeys.sessions.active(pairId),
       });
     };
+
+    // The partner created a session. The event comes once through the pair room
+    // and once through the user room; the second invalidation only restarts the
+    // same refetch.
+    const unsubscribeSessionCreated = ws.onSessionCreated(
+      ({ data }: WebSocketEvent<SessionEvent>) => {
+        if (data.pair_id === pairId) {
+          refetchActiveSession();
+        }
+      },
+    );
+
+    // The partner proposed the filters: the other partner can accept them now.
+    const unsubscribeFiltersProposed = ws.onFiltersProposed(
+      ({ data }: WebSocketEvent<FiltersProposedEvent>) => {
+        if (data.session?.pair_id === pairId) {
+          refetchActiveSession();
+        }
+      },
+    );
 
     // The partner accepted the filters: the creator's session is now active.
     const unsubscribeFiltersAccepted = ws.onFiltersAccepted(
@@ -100,6 +121,8 @@ export function usePairEvents(pairId: string | null) {
     // Cleanup
     return () => {
       ws.leavePair(pairId);
+      unsubscribeSessionCreated();
+      unsubscribeFiltersProposed();
       unsubscribeFiltersAccepted();
       unsubscribeSessionEnded();
       unsubscribeMatch();

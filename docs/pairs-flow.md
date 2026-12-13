@@ -39,7 +39,7 @@ The pair page keeps the selected pair in the URL (`/app/pairs?pair=<pairId>`) an
 | Checks | the pair exists (404); the caller is a member (403); the pair has no session in `filter_pending` or `active` (400) |
 | Writes | a `pair_sessions` row, `status: "filter_pending"`, `created_by_user_id` = caller |
 | Socket | `session-created` to `pair:<pairId>` and to `user:<id>` of both members |
-| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs` |
+| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs`. When the partner has the pair open, `usePairEvents` invalidates the active-session query. The event reaches that socket twice (pair room and user room); the second invalidation restarts the same refetch |
 
 ## 4. Propose filters
 
@@ -52,6 +52,7 @@ The pair page keeps the selected pair in the URL (`/app/pairs?pair=<pairId>`) an
 | Checks | the session and its pair exist (404); the caller is a member (403); `status` is `filter_pending` (400); `yearMin` ≤ `yearMax` (400) |
 | Writes | inserts or updates the one `session_filters` row of the session; sets `filters_proposed_at` |
 | Socket | `filters-proposed` to `pair:<pairId>` |
+| Web reaction | when the partner has the pair open, `usePairEvents` invalidates the active-session query; the refetched session has `filters_proposed_at`, and `SessionView` shows the accept button to the partner who did not create the session |
 
 The service loads the pair through `session.pair_id`.
 
@@ -65,7 +66,7 @@ The service loads the pair through `session.pair_id`.
 | Socket | `filters-accepted` to `pair:<pairId>` |
 | Web reaction | the accepting user's mutation invalidates the active-session query; on the creator's side `usePairEvents` invalidates it on `filters-accepted`. When `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
 
-The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `filters-accepted` and `session-ended`.
+The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `session-created`, `filters-proposed`, `filters-accepted` and `session-ended`.
 
 ## 6. Swipe
 
