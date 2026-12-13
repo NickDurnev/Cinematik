@@ -174,7 +174,7 @@ const mockPairsRepository = {
   getMatches: jest.fn(),
   findMatchById: jest.fn(),
   updateMatchWatchedStatus: jest.fn(),
-  deleteOldSwipes: jest.fn(),
+  deleteOldSwipesOfCompletedSessions: jest.fn(),
   getNextDeckRowForUser: jest.fn(),
   getDeckState: jest.fn(),
   appendDeckRows: jest.fn(),
@@ -1244,16 +1244,22 @@ describe("PairsService", () => {
   });
 
   describe("cleanupOldSwipes", () => {
-    it("should delete old swipes", async () => {
-      mockPairsRepository.deleteOldSwipes.mockResolvedValue(100);
+    it("should delete the old swipes of completed sessions", async () => {
+      mockPairsRepository.deleteOldSwipesOfCompletedSessions.mockResolvedValue(
+        100,
+      );
 
       await service.cleanupOldSwipes();
 
-      expect(repository.deleteOldSwipes).toHaveBeenCalledWith(30);
+      expect(
+        repository.deleteOldSwipesOfCompletedSessions,
+      ).toHaveBeenCalledWith(30);
     });
 
     it("should delete the decks of stale sessions when the job runs", async () => {
-      mockPairsRepository.deleteOldSwipes.mockResolvedValue(0);
+      mockPairsRepository.deleteOldSwipesOfCompletedSessions.mockResolvedValue(
+        0,
+      );
       mockPairsRepository.deleteStaleDecks.mockResolvedValue(40);
 
       await service.cleanupOldSwipes();

@@ -645,6 +645,49 @@ describe("Pairs API (e2e)", () => {
       expect((await deckRows(fresh.sessionId)).length).toBeGreaterThan(0);
     });
 
+    it("should delete only the old swipes of completed sessions in the daily cleanup", async () => {
+      const completed = await activeSession();
+      const open = await activeSession();
+      for (const session of [completed, open]) {
+        const title = await next(session.first, session.sessionId);
+        await swipe(session.first, session.sessionId, title!.id, "left").expect(
+          200,
+        );
+      }
+      await pool.query(
+        "UPDATE pair_sessions SET status = 'completed' WHERE id = $1",
+        [completed.sessionId],
+      );
+      await pool.query(
+        "UPDATE swipes SET created_at = now() - interval '31 days' WHERE session_id = ANY($1)",
+        [[completed.sessionId, open.sessionId]],
+      );
+
+      await t.app.get(PairsService).cleanupOldSwipes();
+
+      expect(await countRows("swipes", completed.sessionId)).toBe(0);
+      expect(await countRows("swipes", open.sessionId)).toBe(1);
+    });
+
+    it("should keep the recent swipes of a completed session in the daily cleanup", async () => {
+      const completed = await activeSession();
+      const title = await next(completed.first, completed.sessionId);
+      await swipe(
+        completed.first,
+        completed.sessionId,
+        title!.id,
+        "left",
+      ).expect(200);
+      await pool.query(
+        "UPDATE pair_sessions SET status = 'completed' WHERE id = $1",
+        [completed.sessionId],
+      );
+
+      await t.app.get(PairsService).cleanupOldSwipes();
+
+      expect(await countRows("swipes", completed.sessionId)).toBe(1);
+    });
+
     it("should keep the deck of a stale session in the daily cleanup when it has a recent swipe", async () => {
       const inUse = await activeSession();
       const idle = await activeSession();

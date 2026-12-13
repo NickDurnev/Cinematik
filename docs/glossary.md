@@ -9,7 +9,7 @@ Terms used in the code and in these docs. Code names are in backticks.
 | Session | One round of choosing something to watch, for one pair and one media type. Table `pair_sessions`; at most one session per pair is `filter_pending` or `active` |
 | Session status | `filter_pending` (created, waiting for filters to be proposed and accepted), `active` (swiping), `completed` (ended) |
 | Filters | The year range and genre ids of a session. Table `session_filters`, one row per session. One member proposes, the member who did not create the session accepts |
-| Swipe | One member's verdict on one title in a session: `direction` `left` (no) or `right` (yes). Table `swipes`; deleted after 30 days |
+| Swipe | One member's verdict on one title in a session: `direction` `left` (no) or `right` (yes). Table `swipes`; deleted after 30 days when its session is completed |
 | Match | A title that both members swiped right in the same session. Table `pair_matches` |
 | Deck | The stored title sequence of one session. Both members read it, each from their own position. Table `session_deck`; deleted when the session ends |
 | Watched (match) | `pair_matches.marked_watched`, set by either member |

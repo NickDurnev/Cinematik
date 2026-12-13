@@ -121,7 +121,7 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 ## Other pair operations
 
 - `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, decks, swipes and matches. No socket event.
-- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days. The same job deletes the deck of a session whose last update is older than 30 days and that has no swipe in the last 30 days.
+- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days that belong to a completed session. A session that is not completed (`filter_pending` or `active`) keeps all its swipes, so a partner never gets a title that was already swiped. The same job deletes the deck of a session whose last update is older than 30 days and that has no swipe in the last 30 days.
 - `GET /pairs/requests` returns rows with `status` `pending` where the caller is `requested_id`.
 
 ## Session states
