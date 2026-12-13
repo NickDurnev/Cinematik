@@ -23,6 +23,8 @@ export default defineConfig({
     baseURL: WEB_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // A service worker could fetch outside the routes that the fixtures guard.
+    serviceWorkers: "block",
   },
   projects: [
     {
