@@ -10,6 +10,7 @@ import {
   type PairUser,
   pairUp,
   partnerJoinsRoom,
+  sessionStartedToast,
   startSession,
   swipe,
   swipeButton,
@@ -72,6 +73,9 @@ for (const [creatorKey, partnerKey] of [
       await startSession(creator);
       await expect(acceptFiltersButton(partner.page)).toBeVisible();
       await expect(acceptFiltersButton(creator.page)).toHaveCount(0);
+      // The partner's socket is in the pair room and in the user room: it gets
+      // session-created once. The filters-proposed event came after it.
+      await expect(sessionStartedToast(partner.page)).toHaveCount(1);
     });
 
     await test.step("3. the creator reloads the pair while waiting; the partner accepts; both reach the swipe screen", async () => {

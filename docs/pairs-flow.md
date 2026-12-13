@@ -38,8 +38,8 @@ The pair page keeps the selected pair in the URL (`/app/pairs?pair=<pairId>`) an
 | REST | `POST /pairs/:pairId/sessions` with `{ mediaType: "movie" \| "tv" }` → `createSession` |
 | Checks | the pair exists (404); the caller is a member (403); the pair has no session in `filter_pending` or `active` (400) |
 | Writes | a `pair_sessions` row, `status: "filter_pending"`, `created_by_user_id` = caller |
-| Socket | `session-created` to `pair:<pairId>` and to `user:<id>` of both members |
-| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs`. When the partner has the pair open, `usePairEvents` invalidates the active-session query. The event reaches that socket twice (pair room and user room); the second invalidation restarts the same refetch |
+| Socket | `session-created` to `pair:<pairId>` and to `user:<id>` of both members, in one broadcast |
+| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs`. When the partner has the pair open, `usePairEvents` invalidates the active-session query. The gateway sends one broadcast to the three rooms, so a socket that is in the pair room and its user room gets the event once |
 
 ## 4. Propose filters
 

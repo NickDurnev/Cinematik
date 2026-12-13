@@ -269,10 +269,14 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       data: { ...session, pairId },
       timestamp: new Date().toISOString(),
     };
-    this.server.to(`pair:${pairId}`).emit("session-created", payload);
-    for (const userId of memberUserIds) {
-      this.server.to(`user:${userId}`).emit("session-created", payload);
-    }
+    // One broadcast to the union of the rooms: socket.io delivers the event once
+    // to a socket that is in the pair room and in a user room.
+    const [userA, userB] = memberUserIds;
+    this.server
+      .to(`pair:${pairId}`)
+      .to(`user:${userA}`)
+      .to(`user:${userB}`)
+      .emit("session-created", payload);
 
     this.logger.log(`Notified pair ${pairId} of new session ${session.id}`);
   }

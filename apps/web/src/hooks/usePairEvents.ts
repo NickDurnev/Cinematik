@@ -41,9 +41,8 @@ export function usePairEvents(pairId: string | null) {
       });
     };
 
-    // The partner created a session. The event comes once through the pair room
-    // and once through the user room; the second invalidation only restarts the
-    // same refetch.
+    // The partner created a session. The event comes once, through the pair room
+    // or the user room.
     const unsubscribeSessionCreated = ws.onSessionCreated(
       ({ data }: WebSocketEvent<SessionEvent>) => {
         if (data.pair_id === pairId) {

@@ -1,9 +1,10 @@
 import { JwtService } from "@nestjs/jwt";
 import { Test, TestingModule } from "@nestjs/testing";
-import { Socket } from "socket.io";
+import { Server, Socket } from "socket.io";
 
 import { PairsGateway } from "./pairs.gateway";
 import { PairsRepository } from "./pairs.repository";
+import type { PairSession } from "./schema";
 
 const memberId = "user-1";
 const otherMemberId = "user-2";
@@ -121,6 +122,32 @@ describe("PairsGateway", () => {
 
       expect(client.join).not.toHaveBeenCalled();
       expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("notifySessionCreated", () => {
+    it("should emit session-created once to the pair room and both user rooms", () => {
+      const serverEmit = jest.fn();
+      const server = { to: jest.fn(), emit: serverEmit };
+      server.to.mockReturnValue(server);
+      gateway.server = server as unknown as Server;
+      const session = { id: "session-1", pair_id: pairId } as PairSession;
+
+      gateway.notifySessionCreated(pairId, session, [memberId, otherMemberId]);
+
+      expect(server.to.mock.calls).toEqual([
+        [`pair:${pairId}`],
+        [`user:${memberId}`],
+        [`user:${otherMemberId}`],
+      ]);
+      expect(serverEmit).toHaveBeenCalledTimes(1);
+      expect(serverEmit).toHaveBeenCalledWith(
+        "session-created",
+        expect.objectContaining({
+          type: "session-created",
+          data: { ...session, pairId },
+        }),
+      );
     });
   });
 });

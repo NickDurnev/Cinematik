@@ -317,6 +317,13 @@ export async function swipe(
   return (await response.json()).data as SwipeResult;
 }
 
+/** The toast that tells a user that the partner started a session. */
+export function sessionStartedToast(page: Page) {
+  return page
+    .getByRole("alert")
+    .filter({ hasText: "A swipe session was started!" });
+}
+
 /** A visible toast that names the title (the match toasts quote it). */
 export function toastWithTitle(page: Page, title: string) {
   return page.getByRole("alert").filter({ hasText: title });
