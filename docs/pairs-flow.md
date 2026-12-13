@@ -65,7 +65,7 @@ The service loads the pair through `session.pair_id`.
 | Socket | `filters-accepted` to `pair:<pairId>` |
 | Web reaction | the accepting user's mutation invalidates the active-session query; on the creator's side `usePairEvents` invalidates it on `filters-accepted`. When `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
 
-The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query.
+The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `filters-accepted` and `session-ended`.
 
 ## 6. Swipe
 
@@ -105,6 +105,7 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 | Checks | member (403); `status` is not `completed` (400). A `filter_pending` session can also be ended |
 | Writes | `status: "completed"`, `ended_at`; deletes the session deck |
 | Socket | `session-ended` to `pair:<pairId>` |
+| Web reaction | the user who ends it leaves the pair (`onExit`); on the partner's side `usePairEvents` invalidates the active-session query, which now returns `null`, so `SessionView` leaves the swipe screen |
 
 `SwipeScreen` has the end button. After the end, the pair can create a new session.
 

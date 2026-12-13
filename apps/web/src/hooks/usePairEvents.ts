@@ -8,6 +8,7 @@ import type {
   PairUserOnlineEvent,
   PartnerSwipedEvent,
   PartnerTypingEvent,
+  SessionEvent,
   WebSocketEvent,
 } from "@/types/websocket";
 
@@ -45,6 +46,16 @@ export function usePairEvents(pairId: string | null) {
     const unsubscribeFiltersAccepted = ws.onFiltersAccepted(
       ({ data }: WebSocketEvent<FiltersAcceptedEvent>) => {
         if (data.session?.pair_id === pairId) {
+          refetchActiveSession();
+        }
+      },
+    );
+
+    // The partner ended the session: the active-session query now returns none,
+    // so SessionView leaves the swipe screen.
+    const unsubscribeSessionEnded = ws.onSessionEnded(
+      ({ data }: WebSocketEvent<SessionEvent>) => {
+        if (data.pair_id === pairId) {
           refetchActiveSession();
         }
       },
@@ -90,6 +101,7 @@ export function usePairEvents(pairId: string | null) {
     return () => {
       ws.leavePair(pairId);
       unsubscribeFiltersAccepted();
+      unsubscribeSessionEnded();
       unsubscribeMatch();
       unsubscribeSwipe();
       unsubscribeOnline();
