@@ -33,6 +33,10 @@ export class PairsWebSocketService {
   // Readers of `onlineUsers` (usePresence). `disconnect()` keeps them: each
   // reader removes itself.
   private presenceListeners: Set<() => void> = new Set();
+  // Called after each connect (the first one and each reconnect), after the
+  // pair rooms are joined again. `disconnect()` keeps them: each one removes
+  // itself.
+  private connectListeners: Set<() => void> = new Set();
 
   constructor() {
     // Prevent multiple initializations
@@ -106,6 +110,9 @@ export class PairsWebSocketService {
       // The socket is connected inside this handler, so emit() sends.
       for (const pairId of this.joinedPairs) {
         this.emit("join-pair", pairId);
+      }
+      for (const listener of this.connectListeners) {
+        listener();
       }
     });
 
@@ -224,6 +231,18 @@ export class PairsWebSocketService {
     this.presenceListeners.add(listener);
     return () => {
       this.presenceListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Call `listener` after each connect of the socket, the first one and each
+   * reconnect. Events sent while the tab had no connection do not arrive later.
+   * @returns Unsubscribe function
+   */
+  onConnect(listener: () => void): () => void {
+    this.connectListeners.add(listener);
+    return () => {
+      this.connectListeners.delete(listener);
     };
   }
 

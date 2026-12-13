@@ -41,6 +41,10 @@ export function usePairEvents(pairId: string | null) {
       });
     };
 
+    // An event sent while the tab had no connection is lost: read the session
+    // again on each connect, after the service joined the pair room again.
+    const unsubscribeConnect = ws.onConnect(refetchActiveSession);
+
     // The partner created a session. The event comes once, through the pair room
     // or the user room.
     const unsubscribeSessionCreated = ws.onSessionCreated(
@@ -102,6 +106,7 @@ export function usePairEvents(pairId: string | null) {
     // Cleanup
     return () => {
       ws.leavePair(pairId);
+      unsubscribeConnect();
       unsubscribeSessionCreated();
       unsubscribeFiltersProposed();
       unsubscribeFiltersAccepted();
