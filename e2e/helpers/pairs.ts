@@ -194,7 +194,7 @@ export async function sendPairRequest(
 ): Promise<void> {
   const { page } = requester;
   await page
-    .getByRole("textbox", { name: "Search by email..." })
+    .getByRole("textbox", { name: "Search by name..." })
     .fill(partner.name);
   await expect(page.getByText(partner.name, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Add", exact: true }).click();
