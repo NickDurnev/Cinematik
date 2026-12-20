@@ -86,6 +86,7 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
       <SwipeScreen
         pairId={pair.id}
         sessionId={session.id}
+        mediaType={session.media_type}
         onExit={onExit}
         isPartnerOnline={isUserOnline(pair.otherUser.id)}
         isPartnerTyping={pairEvents.isPartnerTyping}
