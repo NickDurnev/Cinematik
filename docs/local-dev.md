@@ -148,19 +148,20 @@ The pre-commit hook runs `biome check --write` on staged JS and TS files; the co
 
 ### What CI runs
 
-The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/`, `scripts/` and `packages/`.
+The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `e2e` is the folder `e2e/`. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/`, `scripts/` and `packages/`.
 
 | Job | When it runs | What it runs |
 | --- | --- | --- |
-| `changes` | Always | Sorts the changed paths into `api`, `web` and `shared` |
+| `changes` | Always | Sorts the changed paths into `api`, `web`, `shared` and `e2e` |
 | `lint` | Always | `npx biome ci .` |
 | `api` | `api` or `shared` paths changed | API typecheck, API build, `npm test`, API integration tests against a Postgres service container (port 5432, stage `test`) |
 | `web` | `web` or `shared` paths changed | Web typecheck, web build |
+| `e2e` | `api`, `web`, `shared` or `e2e` paths changed | The browser suite: Postgres service container (port 5432, stage `test`), Playwright Chromium, `npm run e2e:build`, `npm run e2e`. On failure it uploads `e2e/test-results` and `e2e/playwright-report` as the artifact `e2e-report` (7 days) |
 | `repo` | Always | The script tests and the single-copy check listed under `make ci` |
 | `react-doctor` | PRs to `dev` only, `web` or `shared` paths changed | react-doctor on the changed web files, with the score floor |
-| `checks` | Always | Reads the other jobs. `changes`, `lint` and `repo` must pass; `api`, `web` and `react-doctor` may be skipped; any failure fails it |
+| `checks` | Always | Reads the other jobs. `changes`, `lint` and `repo` must pass; `api`, `web`, `e2e` and `react-doctor` may be skipped; any failure fails it |
 
-`checks` is the single status that summarises the CI run. Read the log of a failing job to find the cause.
+`make ci` does not run the browser suite; run `make e2e` for it (CI runs it in the `e2e` job). `checks` is the single status that summarises the CI run. Read the log of a failing job to find the cause.
 
 ### Branch rules
 
