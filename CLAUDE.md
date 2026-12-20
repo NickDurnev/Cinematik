@@ -43,7 +43,7 @@ Run `make help` to list them.
 | `make test-integration` | After the `DB_HOST` guard: start the test database, build the API, run the API integration tests. `make ci` runs it as its last step |
 | `make e2e-install` | Download the Chromium build of the browser suite (once per machine) |
 | `make e2e` | Browser suite in `e2e/`: builds both apps, runs the pair scenarios as Alice and Bob against the test database (needs Docker; never at the same time as `make ci`). Run it for a change to the pair flow |
-| `make ci` | Lint (`biome ci`), script tests, typecheck, build, API unit tests, API integration tests (needs Docker). The same checks as CI. Required before a PR |
+| `make ci` | Lint (`biome ci`), script tests, typecheck, build, API unit tests, API integration tests (needs Docker). The CI checks except the browser suite (`make e2e`). Required before a PR |
 | `make doctor` | react-doctor on the web files changed against `origin/dev` (fetches it first). Run it for web changes |
 | `make doctor-score` | react-doctor score of the whole web app. Informational |
 | `make browsers` / `make browsers-down` | Start / close the two Chrome windows (debug ports 9225, 9226) for `run-local` |
