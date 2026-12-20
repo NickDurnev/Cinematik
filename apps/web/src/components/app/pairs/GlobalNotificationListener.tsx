@@ -10,6 +10,7 @@ import {
   showPairRequestAcceptedToast,
 } from "@/components/common/Toast";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { consumeOwnAction } from "@/services/pairs/own-actions";
 import type { WebSocketEvent } from "@/types/websocket";
 
 const PAIRS_PATH = "/app/pairs";
@@ -26,6 +27,11 @@ export function GlobalNotificationListener() {
   useEffect(() => {
     const unsubSessionCreated = ws.onSessionCreated(
       ({ data }: WebSocketEvent<{ pair_id?: string; pairId?: string }>) => {
+        const pairId = data.pair_id ?? data.pairId;
+        // This tab created the session: no toast for its own action.
+        if (pairId && consumeOwnAction("session-created", pairId)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationSessionCreated"),
@@ -41,6 +47,9 @@ export function GlobalNotificationListener() {
 
     const unsubFiltersProposed = ws.onFiltersProposed(
       ({ data }: WebSocketEvent<{ session: { pair_id: string } }>) => {
+        if (consumeOwnAction("filters-proposed", data.session.pair_id)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationFiltersProposed"),
@@ -56,6 +65,9 @@ export function GlobalNotificationListener() {
 
     const unsubFiltersAccepted = ws.onFiltersAccepted(
       ({ data }: WebSocketEvent<{ session: { pair_id: string } }>) => {
+        if (consumeOwnAction("filters-accepted", data.session.pair_id)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationFiltersAccepted"),
@@ -71,6 +83,9 @@ export function GlobalNotificationListener() {
 
     const unsubSessionEnded = ws.onSessionEnded(
       ({ data }: WebSocketEvent<{ pair_id: string }>) => {
+        if (consumeOwnAction("session-ended", data.pair_id)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationSessionEnded"),

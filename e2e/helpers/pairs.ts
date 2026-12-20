@@ -362,3 +362,78 @@ export function sessionStartedToast(page: Page) {
 export function toastWithTitle(page: Page, title: string) {
   return page.getByRole("alert").filter({ hasText: title });
 }
+
+/**
+ * The toast of a pair event whose title is exactly `title`. Exact, because a
+ * REST toast can start with the same words ("Filters accepted! Starting...").
+ */
+export function eventToast(page: Page, title: string) {
+  return page
+    .getByRole("alert")
+    .filter({ has: page.getByText(title, { exact: true }) });
+}
+
+/**
+ * Keeps every toast that the page puts on screen, also after it closes, so
+ * that a test can count the toasts that the user saw. Call it before the
+ * page's first load; it applies to every later load of the page.
+ * It finds toasts by the react-toastify class: a toast gets its `alert` role
+ * only after it entered and loses it when it leaves.
+ */
+export async function recordToasts(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const shown: Element[] = [];
+    (window as unknown as { __shownToasts: Element[] }).__shownToasts = shown;
+    new MutationObserver(() => {
+      for (const toast of Array.from(
+        document.querySelectorAll(".Toastify__toast"),
+      )) {
+        if (!shown.includes(toast)) {
+          shown.push(toast);
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+
+/** How many toasts with the exact title the current page load showed so far. */
+function shownToastCount(page: Page, title: string): Promise<number> {
+  return page.evaluate(
+    text =>
+      (window as unknown as { __shownToasts: Element[] }).__shownToasts.filter(
+        toast =>
+          Array.from(toast.querySelectorAll("*")).some(
+            element => element.textContent?.trim() === text,
+          ),
+      ).length,
+    title,
+  );
+}
+
+/**
+ * Starts to count the toasts with the exact title that the page shows from now
+ * on (the page must use `recordToasts`). Call the returned function after the
+ * page got the socket event: it lets the page handle the event and render (two
+ * animation frames), waits until no toast is queued (the container keeps at
+ * most 3, also while one leaves, and queues the rest), then gives the count.
+ */
+export async function countNewToasts(
+  page: Page,
+  title: string,
+): Promise<() => Promise<number>> {
+  const before = await shownToastCount(page, title);
+  return async () => {
+    await page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await expect
+      .poll(() => page.locator(".Toastify__toast").count(), {
+        timeout: 15_000,
+      })
+      .toBeLessThan(3);
+    return (await shownToastCount(page, title)) - before;
+  };
+}
