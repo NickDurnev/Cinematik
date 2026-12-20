@@ -373,55 +373,75 @@ export function eventToast(page: Page, title: string) {
     .filter({ has: page.getByText(title, { exact: true }) });
 }
 
+// The react-toastify class of one toast. A toast gets its `alert` role only
+// after it entered and loses it when it leaves, so the role cannot count them.
+const TOAST_CLASS = "Toastify__toast";
+
+/** The most toasts the app's `ToastContainer` shows; it queues the rest. */
+const TOAST_LIMIT = 3;
+
 /**
  * Keeps every toast that the page puts on screen, also after it closes, so
  * that a test can count the toasts that the user saw. Call it before the
  * page's first load; it applies to every later load of the page.
- * It finds toasts by the react-toastify class: a toast gets its `alert` role
- * only after it entered and loses it when it leaves.
  */
 export async function recordToasts(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+  await page.addInitScript(toastClass => {
     const shown: Element[] = [];
     (window as unknown as { __shownToasts: Element[] }).__shownToasts = shown;
     new MutationObserver(() => {
       for (const toast of Array.from(
-        document.querySelectorAll(".Toastify__toast"),
+        document.getElementsByClassName(toastClass),
       )) {
         if (!shown.includes(toast)) {
           shown.push(toast);
         }
       }
     }).observe(document, { childList: true, subtree: true });
-  });
+  }, TOAST_CLASS);
 }
 
-/** How many toasts with the exact title the current page load showed so far. */
-function shownToastCount(page: Page, title: string): Promise<number> {
+/**
+ * In one page task: how many toasts are in the DOM now, and how many toasts
+ * with the exact title the current page load showed so far.
+ */
+function readToasts(
+  page: Page,
+  title: string,
+): Promise<{ live: number; shown: number }> {
   return page.evaluate(
-    text =>
-      (window as unknown as { __shownToasts: Element[] }).__shownToasts.filter(
-        toast =>
-          Array.from(toast.querySelectorAll("*")).some(
-            element => element.textContent?.trim() === text,
-          ),
+    ([toastClass, text]) => ({
+      live: document.getElementsByClassName(toastClass).length,
+      shown: (
+        window as unknown as { __shownToasts: Element[] }
+      ).__shownToasts.filter(toast =>
+        Array.from(toast.querySelectorAll("*")).some(
+          element => element.textContent?.trim() === text,
+        ),
       ).length,
-    title,
+    }),
+    [TOAST_CLASS, title] as const,
   );
 }
 
 /**
  * Starts to count the toasts with the exact title that the page shows from now
  * on (the page must use `recordToasts`). Call the returned function after the
- * page got the socket event: it lets the page handle the event and render (two
- * animation frames), waits until no toast is queued (the container keeps at
- * most 3, also while one leaves, and queues the rest), then gives the count.
+ * page got the socket event. It lets the page handle the event and render (two
+ * animation frames), then polls until a read finds fewer than 3 toasts in the
+ * DOM, and gives the count of that same read. The container queues a toast
+ * only while it holds 3 (a leaving toast stays in the DOM until it is
+ * removed), and it mounts the next queued toast in the same update that
+ * removes one: a read with fewer than 3 toasts sees no queue. The DOM count and
+ * the recorded count come from one page task, so no render falls between them.
+ * Use it for the toasts that must show too (count 1): if the class changes,
+ * those counts fail instead of every count reading 0.
  */
 export async function countNewToasts(
   page: Page,
   title: string,
 ): Promise<() => Promise<number>> {
-  const before = await shownToastCount(page, title);
+  const before = (await readToasts(page, title)).shown;
   return async () => {
     await page.evaluate(
       () =>
@@ -429,11 +449,17 @@ export async function countNewToasts(
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         ),
     );
+    let shown = 0;
     await expect
-      .poll(() => page.locator(".Toastify__toast").count(), {
-        timeout: 15_000,
-      })
-      .toBeLessThan(3);
-    return (await shownToastCount(page, title)) - before;
+      .poll(
+        async () => {
+          const read = await readToasts(page, title);
+          shown = read.shown;
+          return read.live;
+        },
+        { timeout: 15_000 },
+      )
+      .toBeLessThan(TOAST_LIMIT);
+    return shown - before;
   };
 }

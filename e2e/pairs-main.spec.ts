@@ -84,6 +84,15 @@ for (const [creatorKey, partnerKey] of [
         creator.page,
         "filters-proposed",
       );
+      // The recipient's counts prove that the recorder finds toasts at all.
+      const partnerCreatedToasts = await countNewToasts(
+        partner.page,
+        "A swipe session was started!",
+      );
+      const partnerProposedToasts = await countNewToasts(
+        partner.page,
+        "Filters proposed",
+      );
       const creatorCreatedToasts = await countNewToasts(
         creator.page,
         "A swipe session was started!",
@@ -114,6 +123,8 @@ for (const [creatorKey, partnerKey] of [
       await creatorGotProposed;
       expect(await creatorCreatedToasts()).toBe(0);
       expect(await creatorProposedToasts()).toBe(0);
+      expect(await partnerCreatedToasts()).toBe(1);
+      expect(await partnerProposedToasts()).toBe(1);
     });
 
     await test.step("3. the creator reloads the pair while waiting; the partner accepts; both reach the swipe screen", async () => {
@@ -131,6 +142,10 @@ for (const [creatorKey, partnerKey] of [
         partner.page,
         "filters-accepted",
       );
+      const creatorAcceptedToasts = await countNewToasts(
+        creator.page,
+        "Filters accepted!",
+      );
       const partnerAcceptedToasts = await countNewToasts(
         partner.page,
         "Filters accepted!",
@@ -142,6 +157,7 @@ for (const [creatorKey, partnerKey] of [
       );
       await partnerGotAccepted;
       expect(await partnerAcceptedToasts()).toBe(0);
+      expect(await creatorAcceptedToasts()).toBe(1);
       title = await currentTitle(partner.page);
       await expect(titleOnCard(creator.page)).toHaveText(title);
     });
@@ -183,6 +199,10 @@ for (const [creatorKey, partnerKey] of [
 
     await test.step("5. the partner ends the session; both leave the swipe screen without a reload; only the creator gets the event toast", async () => {
       const partnerGotEnded = nextPairEvent(partner.page, "session-ended");
+      const creatorEndedToasts = await countNewToasts(
+        creator.page,
+        "Swipe session ended",
+      );
       const partnerEndedToasts = await countNewToasts(
         partner.page,
         "Swipe session ended",
@@ -196,6 +216,7 @@ for (const [creatorKey, partnerKey] of [
       );
       await partnerGotEnded;
       expect(await partnerEndedToasts()).toBe(0);
+      expect(await creatorEndedToasts()).toBe(1);
       for (const user of both) {
         await expect(swipeButton(user.page, "right")).toHaveCount(0);
         await expect(
@@ -248,6 +269,10 @@ for (const [creatorKey, partnerKey] of [
         creator.page,
         "Swipe session ended",
       );
+      const partnerEndedToasts = await countNewToasts(
+        partner.page,
+        "Swipe session ended",
+      );
       await creator.page
         .getByRole("button", { name: "End Session", exact: true })
         .click();
@@ -257,6 +282,7 @@ for (const [creatorKey, partnerKey] of [
       );
       await creatorGotEnded;
       expect(await creatorEndedToasts()).toBe(0);
+      expect(await partnerEndedToasts()).toBe(1);
     });
   });
 }
