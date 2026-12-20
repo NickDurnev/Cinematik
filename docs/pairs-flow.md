@@ -66,7 +66,7 @@ The service loads the pair through `session.pair_id`.
 | Socket | `filters-accepted` to `pair:<pairId>` |
 | Web reaction | the accepting user's mutation invalidates the active-session query; on the creator's side `usePairEvents` invalidates it on `filters-accepted`. When `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
 
-The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `session-created`, `filters-proposed`, `filters-accepted` and `session-ended`.
+The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast, except in the tab that made the change: the mutation hook records the action (`services/pairs/own-actions.ts`, valid 15 s), and the handler skips the toast for the matching event. The refetch on the event still runs. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `session-created`, `filters-proposed`, `filters-accepted` and `session-ended`.
 
 ## 6. Swipe
 
