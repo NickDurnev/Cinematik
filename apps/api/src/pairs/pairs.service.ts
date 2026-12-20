@@ -878,8 +878,11 @@ export class PairsService {
     this.logger.log("Running scheduled cleanup of old swipes...");
 
     try {
-      const deletedCount = await this.pairsRepository.deleteOldSwipes(30);
-      this.logger.log(`Deleted ${deletedCount} swipes older than 30 days`);
+      const deletedCount =
+        await this.pairsRepository.deleteOldSwipesOfCompletedSessions(30);
+      this.logger.log(
+        `Deleted ${deletedCount} swipes older than 30 days of completed sessions`,
+      );
     } catch (error) {
       this.logger.error("Failed to cleanup old swipes", error.stack);
     }

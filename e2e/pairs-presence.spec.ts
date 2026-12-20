@@ -1,0 +1,132 @@
+import { resetDb } from "./helpers/db";
+import { expect, test } from "./helpers/fixtures";
+import {
+  acceptFiltersButton,
+  controlPairSocket,
+  currentTitle,
+  nextPairEvent,
+  openPairByLink,
+  openPairsPage,
+  openPairTogether,
+  type PairUser,
+  pairUp,
+  partnerJoinsRoom,
+  reachSwipeScreen,
+  startSession,
+  titleOnCard,
+} from "./helpers/pairs";
+import { signIn } from "./helpers/sign-in";
+import { USERS } from "./helpers/users";
+
+// Every run starts from an empty database with Alice and Bob only.
+test.beforeEach(() => {
+  resetDb();
+});
+
+/** The partner status in the header of the swipe screen. */
+function partnerStatus(user: PairUser, status: "Online" | "Offline") {
+  return user.page.getByText(`Partner ${status}`, { exact: true });
+}
+
+// "Online" means that the partner is connected to the app, whichever page the
+// partner has open.
+test("both partners see each other online; a partner who leaves goes offline and comes back online", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  // Before the first socket of Alice's page opens, so that step 3 can cut it.
+  const aliceSocket = await controlPairSocket(aliceSession.page);
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  let pairId = "";
+
+  await test.step("1. both reach the swipe screen: Bob opens the pair first, Alice second", async () => {
+    ({ pairId } = await reachSwipeScreen(alice, bob));
+  });
+
+  await test.step("2. the user who arrived second and the user who arrived first both see the partner online", async () => {
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+
+  await test.step("3. Alice's tab loses its connection: she sees Bob offline until it comes back", async () => {
+    aliceSocket.drop();
+    await expect(partnerStatus(alice, "Offline")).toBeVisible();
+    // Alice's new socket joins the pair room again after the reconnect.
+    const aliceJoined = partnerJoinsRoom(bob.page);
+    aliceSocket.restore();
+    await aliceJoined;
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+  });
+
+  await test.step("4. Bob closes the app; Alice sees him offline", async () => {
+    await bobSession.context.close();
+    await expect(partnerStatus(alice, "Offline")).toBeVisible();
+  });
+
+  await test.step("5. Bob signs in again; each sees the other online", async () => {
+    const bobAgain = await newUserContext();
+    await signIn(bobAgain.page, USERS.bob);
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    // The session is still active, so the pair opens on the swipe screen.
+    await openPairByLink(bobAgain.page, pairId);
+    await expect(
+      partnerStatus({ page: bobAgain.page, name: bob.name }, "Online"),
+    ).toBeVisible();
+  });
+});
+
+// A pair event sent while a tab has no connection does not reach the tab: the
+// tab reads the session again when its socket connects.
+test("Alice's tab loses its connection while Bob accepts the filters: she reaches the swipe screen when it comes back", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  // Before the first socket of Alice's page opens, so that step 2 can cut it.
+  const aliceSocket = await controlPairSocket(aliceSession.page);
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice starts a session on the open pair; Bob can accept the filters", async () => {
+    await pairUp(alice, bob);
+    await openPairTogether(alice, bob);
+    await startSession(alice);
+    await expect(acceptFiltersButton(bob.page)).toBeVisible();
+  });
+
+  let title = "";
+
+  await test.step("2. Alice's tab loses its connection; Bob accepts the filters and reaches the swipe screen", async () => {
+    // The server has closed Alice's socket when Bob gets user-offline.
+    const aliceOffline = nextPairEvent(bob.page, "user-offline");
+    aliceSocket.drop();
+    await aliceOffline;
+    await acceptFiltersButton(bob.page).click();
+    title = await currentTitle(bob.page);
+    await expect(
+      alice.page.getByText("Waiting for partner to accept filters..."),
+    ).toBeVisible();
+  });
+
+  await test.step("3. the connection comes back: Alice reaches the swipe screen on Bob's title, without a reload", async () => {
+    aliceSocket.restore();
+    await expect(titleOnCard(alice.page)).toHaveText(title);
+  });
+});

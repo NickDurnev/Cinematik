@@ -8,7 +8,7 @@
 - Write the title and body as the developer. Keep them short and reviewer-oriented; follow the style of recent PRs.
 - The repository has a PR template (`.github/pull_request_template.md`). The body contains:
   - **What and why**: the change and the problem it solves.
-  - **How it was verified**: `make ci` (and `make doctor` for web changes), the tests you added, and the `run-local` result (what you did as Alice and Bob, what you saw). If you could not verify in the app, say so.
+  - **How it was verified**: `make ci` (and `make doctor` for web changes, `make e2e` for a change to the pair flow), the tests you added, and the `run-local` result (what you did as Alice and Bob, what you saw). If you could not verify in the app, say so.
   - **Contract changes**: REST routes, socket events or tables that changed, and the docs you updated.
   - **Deferred findings**: review findings you did not fix, and the GitHub issues you opened for faults outside the scope.
 - Link related issues. Do not paste env values, tokens or logs that contain them.

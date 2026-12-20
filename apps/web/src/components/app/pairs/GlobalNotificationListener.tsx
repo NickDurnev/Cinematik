@@ -79,10 +79,16 @@ export function GlobalNotificationListener() {
     const unsubMatchFound = ws.onMatchFound(
       ({
         data,
-      }: WebSocketEvent<{ title: string; poster_path: string | null }>) => {
+      }: WebSocketEvent<{
+        id: string;
+        title: string;
+        poster_path: string | null;
+      }>) => {
+        // The swiper who completes the match also gets the REST answer toast
+        // (SwipeScreen); both use the match id as toastId, so one toast shows.
         showMatchToast(
           { title: data.title, poster_path: data.poster_path },
-          { onClick: goToPairs },
+          { onClick: goToPairs, toastId: data.id },
         );
       },
     );

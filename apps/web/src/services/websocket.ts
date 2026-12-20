@@ -21,6 +21,22 @@ export class PairsWebSocketService {
   private socket: Socket | null = null;
   private eventHandlers: Map<string, Set<EventCallback>> = new Map();
   private isInitialized = false;
+  // Pair rooms this tab is in. The server drops the rooms of a closed socket, so
+  // every connect (the first one and each reconnect) joins them again.
+  private joinedPairs: Set<string> = new Set();
+  // The ids of the connected users. `online-users` arrives once per connect,
+  // before a view that shows presence may mount, so the tab keeps the set.
+  // Each change replaces the set, so a reader can compare it by reference.
+  // While the tab has no connection the set is empty: the tab cannot know who
+  // is online. The next connect sends `online-users` again.
+  private onlineUsers: ReadonlySet<string> = new Set();
+  // Readers of `onlineUsers` (usePresence). `disconnect()` keeps them: each
+  // reader removes itself.
+  private presenceListeners: Set<() => void> = new Set();
+  // Called after each connect (the first one and each reconnect), after the
+  // pair rooms are joined again. `disconnect()` keeps them: each one removes
+  // itself.
+  private connectListeners: Set<() => void> = new Set();
 
   constructor() {
     // Prevent multiple initializations
@@ -67,6 +83,8 @@ export class PairsWebSocketService {
       this.socket = null;
       this.isInitialized = false;
       this.eventHandlers.clear();
+      this.joinedPairs.clear();
+      this.setOnlineUsers(new Set());
       console.log("WebSocket disconnected");
     }
   }
@@ -89,10 +107,22 @@ export class PairsWebSocketService {
     // Connection events
     this.socket.on("connect", () => {
       console.log("WebSocket connected:", this.socket?.id);
+      // The socket is connected inside this handler, so emit() sends.
+      for (const pairId of this.joinedPairs) {
+        this.emit("join-pair", pairId);
+      }
+      for (const listener of this.connectListeners) {
+        listener();
+      }
     });
 
+    const socket = this.socket;
     this.socket.on("disconnect", reason => {
       console.log("WebSocket disconnected:", reason);
+      // A replaced socket closes after the new one may have connected.
+      if (socket === this.socket) {
+        this.setOnlineUsers(new Set());
+      }
     });
 
     this.socket.on("connect_error", error => {
@@ -143,9 +173,77 @@ export class PairsWebSocketService {
           "type" in payload
             ? (payload as { data: unknown }).data
             : payload;
+        this.trackPresence(event, data);
         this.notifyHandlers(event, data);
       });
     });
+  }
+
+  /**
+   * Keep the set of connected users from the presence events, before the
+   * handlers of the event run. A payload without string user ids is ignored.
+   */
+  private trackPresence(event: string, data: unknown): void {
+    if (event === "online-users") {
+      if (Array.isArray(data)) {
+        this.setOnlineUsers(
+          new Set(data.filter((id): id is string => typeof id === "string")),
+        );
+      }
+      return;
+    }
+    if (event !== "user-online" && event !== "user-offline") {
+      return;
+    }
+    const userId = (data as Partial<UserOnlineEvent> | null)?.userId;
+    if (typeof userId !== "string") {
+      return;
+    }
+    const next = new Set(this.onlineUsers);
+    if (event === "user-online") {
+      next.add(userId);
+    } else {
+      next.delete(userId);
+    }
+    this.setOnlineUsers(next);
+  }
+
+  private setOnlineUsers(next: ReadonlySet<string>): void {
+    this.onlineUsers = next;
+    for (const listener of this.presenceListeners) {
+      listener();
+    }
+  }
+
+  /**
+   * The ids of the connected users, as the server last reported them; empty
+   * while the tab has no connection
+   */
+  getOnlineUsers(): ReadonlySet<string> {
+    return this.onlineUsers;
+  }
+
+  /**
+   * Call `listener` after each change of the connected users
+   * @returns Unsubscribe function
+   */
+  subscribePresence(listener: () => void): () => void {
+    this.presenceListeners.add(listener);
+    return () => {
+      this.presenceListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Call `listener` after each connect of the socket, the first one and each
+   * reconnect. Events sent while the tab had no connection do not arrive later.
+   * @returns Unsubscribe function
+   */
+  onConnect(listener: () => void): () => void {
+    this.connectListeners.add(listener);
+    return () => {
+      this.connectListeners.delete(listener);
+    };
   }
 
   /**
@@ -196,17 +294,24 @@ export class PairsWebSocketService {
   // ============ Pair-specific methods ============
 
   /**
-   * Join a pair room to receive real-time updates
+   * Join a pair room to receive real-time updates. Before the socket connects,
+   * the connect handler sends the join; it sends it again after a reconnect.
    */
   joinPair(pairId: string): void {
-    this.emit("join-pair", pairId);
+    this.joinedPairs.add(pairId);
+    if (this.isConnected()) {
+      this.emit("join-pair", pairId);
+    }
   }
 
   /**
    * Leave a pair room
    */
   leavePair(pairId: string): void {
-    this.emit("leave-pair", pairId);
+    this.joinedPairs.delete(pairId);
+    if (this.isConnected()) {
+      this.emit("leave-pair", pairId);
+    }
   }
 
   /**

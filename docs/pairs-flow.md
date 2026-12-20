@@ -6,7 +6,7 @@ All routes are in `apps/api/src/pairs/pairs.controller.ts` and need a Bearer acc
 
 ## Before the flow: sockets
 
-Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` only while the swipe screen is open.
+Every page under `/app` mounts `GlobalNotificationListener` and `NotificationListener` (`apps/web/src/app/app/layout.tsx`). Both call `useWebSocket`, which connects the tab's socket with the access token. The socket joins `user:<id>` at connect. It joins `pair:<pairId>` while the pair is open: `SessionView` calls `usePairEvents(pairId)`, so the waiting view and the swipe screen both get the pair events. `PairsWebSocketService` keeps the pair ids it joined and emits `join-pair` for each of them on every `connect` (the first connect and each reconnect), so a pair opened before the socket connects, or a socket that reconnects, is in the room again; the server still checks membership. Events sent while the tab has no connection do not arrive later, so after each `connect` `usePairEvents` invalidates the active-session query of the open pair (`onConnect` of the service). The active-session query has `staleTime: 0`: each time a pair opens, the view reads the session again, because the partner can change it while the view is closed.
 
 ## 1. Pair request
 
@@ -38,8 +38,8 @@ The pair page keeps the selected pair in the URL (`/app/pairs?pair=<pairId>`) an
 | REST | `POST /pairs/:pairId/sessions` with `{ mediaType: "movie" \| "tv" }` → `createSession` |
 | Checks | the pair exists (404); the caller is a member (403); the pair has no session in `filter_pending` or `active` (400) |
 | Writes | a `pair_sessions` row, `status: "filter_pending"`, `created_by_user_id` = caller |
-| Socket | `session-created` to `pair:<pairId>` and to `user:<id>` of both members |
-| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs` |
+| Socket | `session-created` to `pair:<pairId>` and to `user:<id>` of both members, in one broadcast |
+| Web reaction | `GlobalNotificationListener` shows a toast with a link to `/app/pairs`. When the partner has the pair open, `usePairEvents` invalidates the active-session query. The gateway sends one broadcast to the three rooms, so a socket that is in the pair room and its user room gets the event once |
 
 ## 4. Propose filters
 
@@ -52,6 +52,7 @@ The pair page keeps the selected pair in the URL (`/app/pairs?pair=<pairId>`) an
 | Checks | the session and its pair exist (404); the caller is a member (403); `status` is `filter_pending` (400); `yearMin` ≤ `yearMax` (400) |
 | Writes | inserts or updates the one `session_filters` row of the session; sets `filters_proposed_at` |
 | Socket | `filters-proposed` to `pair:<pairId>` |
+| Web reaction | when the partner has the pair open, `usePairEvents` invalidates the active-session query; the refetched session has `filters_proposed_at`, and `SessionView` shows the accept button to the partner who did not create the session |
 
 The service loads the pair through `session.pair_id`.
 
@@ -63,13 +64,13 @@ The service loads the pair through `session.pair_id`.
 | Checks | the caller is a member (403); the caller is not `created_by_user_id` (400); `status` is `filter_pending` and `filters_proposed_at` is set (400); a `session_filters` row exists (404) |
 | Writes | `status: "active"`, `filters_accepted_at` |
 | Socket | `filters-accepted` to `pair:<pairId>` |
-| Web reaction | when `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
+| Web reaction | the accepting user's mutation invalidates the active-session query; on the creator's side `usePairEvents` invalidates it on `filters-accepted`. When `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
 
-The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query.
+The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `session-created`, `filters-proposed`, `filters-accepted` and `session-ended`.
 
 ## 6. Swipe
 
-`SwipeScreen` calls `usePairEvents(pairId)`, which emits `join-pair`. The partner's open swipe screen receives `pair-user-online`. On unmount it emits `leave-pair`.
+`SessionView` calls `usePairEvents(pairId)` when the pair opens, which emits `join-pair`. When the pair closes it emits `leave-pair`. `SwipeScreen` shows the partner as online while the partner is connected to the app, on any page: `usePresence` reads the connected users that the socket service keeps from `online-users`, `user-online` and `user-offline`. The partner goes offline when the partner's last socket closes. While the user's own tab has no connection, the service empties the set and the partner shows offline; the next connect sends `online-users` again.
 
 Next title:
 
@@ -105,6 +106,7 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 | Checks | member (403); `status` is not `completed` (400). A `filter_pending` session can also be ended |
 | Writes | `status: "completed"`, `ended_at`; deletes the session deck |
 | Socket | `session-ended` to `pair:<pairId>` |
+| Web reaction | the user who ends it leaves the pair (`onExit`); on the partner's side `usePairEvents` invalidates the active-session query, which now returns `null`, so `SessionView` leaves the swipe screen |
 
 `SwipeScreen` has the end button. After the end, the pair can create a new session.
 
@@ -121,7 +123,7 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 ## Other pair operations
 
 - `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, decks, swipes and matches. No socket event.
-- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days. The same job deletes the deck of a session whose last update is older than 30 days and that has no swipe in the last 30 days.
+- `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days that belong to a completed session. A session that is not completed (`filter_pending` or `active`) keeps all its swipes, so a partner never gets a title that was already swiped. The same job deletes the deck of a session whose last update is older than 30 days and that has no swipe in the last 30 days.
 - `GET /pairs/requests` returns rows with `status` `pending` where the caller is `requested_id`.
 
 ## Session states

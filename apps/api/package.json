@@ -16,6 +16,7 @@
     "lint:fix": "biome lint --write .",
     "db:migrate": "npx drizzle-kit migrate",
     "db:seed:local": "STAGE=local ts-node -r tsconfig-paths/register scripts/seed-local.ts",
+    "db:e2e:prepare": "STAGE=test ts-node -r tsconfig-paths/register scripts/prepare-e2e-db.ts",
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "test": "STAGE=test jest",
@@ -91,19 +92,22 @@
       "json",
       "ts"
     ],
-    "rootDir": "src",
+    "rootDir": ".",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "src/**/*.(t|j)s"
     ],
-    "coverageDirectory": "../coverage",
+    "coverageDirectory": "coverage",
     "testEnvironment": "node",
     "watchman": false,
     "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/$1"
-    }
+      "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "roots": [
+      "<rootDir>/test/unit"
+    ]
   }
 }

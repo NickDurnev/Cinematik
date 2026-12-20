@@ -35,13 +35,15 @@ Run `make help` for the list. From the root `Makefile`:
 | `make openapi` | Writes `docs/openapi.json` from the running API ([api-contract.md](api-contract.md)) |
 | `make db-test` | Starts the test Postgres (`apps/api/docker-compose.test.yml`, port 5432) and waits until it is healthy |
 | `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, runs `make db-test`, builds the API, then runs `npm run test:integration -w cinematik-api` (stage `test`). The jest global setup applies the migrations to the test database |
+| `make e2e-install` | Downloads the Chromium build that the browser suite uses (`npx playwright install --no-shell chromium`). Run it once per machine |
+| `make e2e` | Runs the guard on `apps/api/.env.stage.test`, runs `make db-test`, then `npm run e2e:build && npm run e2e`: builds the API and the web app, then runs the browser suite in `e2e/` (see [Browser suite](#browser-suite)). Restores `apps/api/generated/i18n.generated.ts` when it was clean before the run |
 | `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`, `scripts/test-check-single-copy.sh`), the single-copy check (`scripts/check-single-copy.sh`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests), `make test-integration` (API integration tests, last). It needs Docker for the test database. The same checks as CI. Run it before a PR |
 | `make doctor` | Fetches `origin/dev`, then runs react-doctor on the web files changed against it |
 | `make doctor-score` | Shows the react-doctor score of the whole web app. No gate |
 | `make browsers` | Opens two Chrome windows on `/login` with debug ports 9225 (`user1`) and 9226 (`user2`) and profiles in `local/browser-profiles/`; skips a port already in use |
 | `make browsers-down` / `make browsers-reset` | Closes only those two windows / also deletes both profiles |
 
-`db-migrate`, `db-seed`, `db-reset`, `api` and `dev` first run the guard `scripts/assert-local-db.sh` on `apps/api/.env.stage.local`; `test-integration` runs it on `apps/api/.env.stage.test`. The guard resolves `DB_HOST` from the file with the same `dotenv` package the API uses, and also checks a `DB_HOST` set in your shell. Anything but `localhost` or `127.0.0.1` stops the target. The file names are fixed in the `Makefile`. `GUARD_TEST_ENV_FILE=<file>` (only to test the guard) adds one more file to check; the real file is always checked too.
+`db-migrate`, `db-seed`, `db-reset`, `api` and `dev` first run the guard `scripts/assert-local-db.sh` on `apps/api/.env.stage.local`; `test-integration` and `e2e` run it on `apps/api/.env.stage.test`. The guard resolves `DB_HOST` from the file with the same `dotenv` package the API uses, and also checks a `DB_HOST` set in your shell. Anything but `localhost` or `127.0.0.1` stops the target. The file names are fixed in the `Makefile`. `GUARD_TEST_ENV_FILE=<file>` (only to test the guard) adds one more file to check; the real file is always checked too.
 
 ## Stages
 
@@ -50,7 +52,7 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 | Stage | Env file | Database | Used by |
 | --- | --- | --- | --- |
 | `local` | `apps/api/.env.stage.local` | Docker Postgres on port 5433 (`docker-compose.yml`) | the `make` targets `db-migrate`, `db-seed`, `db-reset`, `api` and `dev` (and `setup` through them); the default of `drizzle.config.ts` and of every API script that sets no other stage (`start:dev`, `start:debug`, `db:migrate`, `test:watch`, `test:cov`, `test:debug`) |
-| `test` | `apps/api/.env.stage.test` (created by `make setup` from the `.example` file) | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`; the CI `api` job runs it directly after the guard) and `test:integration:watch` |
+| `test` | `apps/api/.env.stage.test` (created by `make setup` from the `.example` file) | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`; the CI `api` job runs it directly after the guard) and `test:integration:watch`; the browser suite (`make e2e`), which prepares the database with `db:e2e:prepare` |
 
 **Never use the stages `dev` or `prod`.** They are not local stages, and their env files can name shared databases. The API scripts `start` and `start:prod` set `STAGE=prod`; do not run them locally.
 
@@ -80,6 +82,9 @@ The test database port is set twice: `DB_PORT` in `apps/api/.env.stage.test` and
 | Socket namespace | `http://localhost:8080/pairs` |
 | Local Postgres | `localhost:5433`, container `cinematik-local-db`, database `cinematik_local`, user `cinematik` |
 | Test Postgres | `127.0.0.1:5432`, container `cinematik-test-db`, database `cinematik_test` |
+| Browser suite: web app | `http://localhost:3100` (built app, `next start`) |
+| Browser suite: API | `http://localhost:8090` |
+| Browser suite: TMDB stub | `http://localhost:8091` |
 
 A SQL shell on the local database: `docker exec -it cinematik-local-db psql -U cinematik -d cinematik_local`.
 
@@ -121,13 +126,25 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and p
 | --- | --- |
 | `make ci` | Lint, script tests, typecheck, build, API unit tests, API integration tests (what CI runs; needs Docker) |
 | `make doctor` | react-doctor on the web files changed against `origin/dev`: fails on a new error or a PR score below 85 |
-| `npm test` | API unit tests (`*.spec.ts` next to the code, `STAGE=test`) |
-| `make test-integration` | API integration tests in `apps/api/test/`: starts the test database, builds the API, runs the suite. `make ci` runs it as its last step |
+| `npm test` | API unit tests (`apps/api/test/unit/`, `STAGE=test`) |
+| `make test-integration` | API integration tests in `apps/api/test/integration/`: starts the test database, builds the API, runs the suite. `make ci` runs it as its last step |
+| `make e2e` | The browser suite in `e2e/`: builds both apps, starts the servers, drives Alice and Bob in two browser contexts. Uses the test database, like `make test-integration` |
 | `scripts/check-socket-contract.sh` | Socket event names in [socket-contract.md](socket-contract.md) against the code |
 | `scripts/check-single-copy.sh` | Checks that packages that must exist once are installed once, from `package-lock.json` |
 | `npm run lint`, `npm run format` | Biome lint and format check |
 
 The pre-commit hook runs `biome check --write` on staged JS and TS files; the commit-msg hook runs commitlint.
+
+### Browser suite
+
+`make e2e` runs the Playwright suite in `e2e/` (the folder is not an npm workspace; `@playwright/test` is a root dev dependency). Run `make e2e-install` once first.
+
+- **What it covers.** `smoke` checks that Alice and Bob can sign in. The pair mode between two users: `pairs-main` (request, accept, session, filters, swipes, match, end), `pairs-presence` (presence, a lost connection) and `pairs-no-match` (no match, the session read again when the pair opens). Every scenario uses two browser contexts, Alice and Bob, each with its own cookies.
+- **Servers.** Playwright (`e2e/playwright.config.ts`) starts the TMDB stub (`e2e/tmdb-stub.mjs`, port 8091), the built API (`node dist/src/main.js`, stage `test`, port 8090, `TMDB_BASE_URL` pointing at the stub, `CLIENT_APP_BASE_URL` set to the web origin) and the built web app (`next start`, port 3100). `npm run e2e:build` builds both apps first, with the web variables for these ports.
+- **Database.** The suite uses the test database. Each test calls `resetDb` (`e2e/helpers/db.ts`), which runs `npm run db:e2e:prepare -w cinematik-api` (`apps/api/scripts/prepare-e2e-db.ts`): it empties every table and creates the confirmed users Alice and Bob (`Password123`). The script refuses unless `STAGE` is `test` and the database is local with a name ending in `_test`. The integration tests use the same database: never run `make e2e` and `make test-integration` (or `make ci`) at the same time.
+- **Isolation.** One worker, tests in order. The fixtures (`e2e/helpers/fixtures.ts`) block `api.themoviedb.org` and `image.tmdb.org`, and fail a test that sends any other request to a host that is not local.
+- **Browser.** Chromium only (`channel: "chromium"`). Failures keep a trace and a screenshot in `e2e/test-results/`; the HTML report is in `e2e/playwright-report/`. Both folders are gitignored.
+- **Rules for the suite:** [.claude/rules/e2e.md](../.claude/rules/e2e.md).
 
 ### What CI runs
 
