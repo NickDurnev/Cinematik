@@ -257,6 +257,12 @@ for (const [creatorKey, partnerKey] of [
     });
 
     await test.step("7. the partner starts a second session and the creator ends it; the partner, who ended the first one, gets one event toast", async () => {
+      // The partner's tab keeps the record of its own end of the session for
+      // 15 s at most (own-actions.ts). This step shows that the record is gone
+      // after use only when the creator's end comes less than 15 s after the
+      // partner's end in step 5; later, an expired record gives the same
+      // result. No faster second end of the same kind exists: a new session
+      // has to be started and accepted first.
       const partnerJoined = partnerJoinsRoom(creator.page);
       await openPair(partner);
       await partnerJoined;
