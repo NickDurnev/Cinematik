@@ -57,7 +57,7 @@ describe("Pairs API (e2e)", () => {
     try {
       await pool.query(
         `INSERT INTO pair_requests (requester_id, requested_id, status, expires_at)
-         VALUES ($1, $2, 'pending', now() - interval '1 hour')`,
+         VALUES ($1, $2, 'pending', (now() at time zone 'utc') - interval '1 hour')`,
         [from.user.id, to.user.id],
       );
     } finally {
