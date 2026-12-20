@@ -6,6 +6,8 @@ import {
   countPairSockets,
   currentTitle,
   nextPairEvent,
+  nextSocketReady,
+  openPair,
   openPairByLink,
   openPairsPage,
   openPairTogether,
@@ -129,6 +131,47 @@ test("Alice's tab loses its connection while Bob accepts the filters: she reache
   await test.step("3. the connection comes back: Alice reaches the swipe screen on Bob's title, without a reload", async () => {
     aliceSocket.restore();
     await expect(titleOnCard(alice.page)).toHaveText(title);
+  });
+});
+
+// After the reconnect attempts end, the tab has no connection. The next view
+// that uses the socket connects again, without a reload.
+test("Alice's tab stops its reconnect attempts; opening the pair connects it again", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  // Before the first socket of Alice's page opens, so that step 2 can cut it.
+  const aliceSocket = await controlPairSocket(aliceSession.page);
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice and Bob pair up; both see the pair in the list", async () => {
+    await pairUp(alice, bob);
+  });
+
+  await test.step("2. Alice's tab loses its connection and every reconnect attempt fails", async () => {
+    aliceSocket.refuse();
+    // WEBSOCKET_CONFIG.options.reconnectionAttempts in apps/web.
+    await aliceSocket.refused(5);
+    aliceSocket.restore();
+  });
+
+  await test.step("3. Alice opens the pair: her tab connects again, and Bob opening the pair reaches it", async () => {
+    const aliceReady = nextSocketReady(alice.page);
+    await openPair(alice);
+    await aliceReady;
+    // Alice's new socket is in the pair room: Bob's join reaches her tab.
+    const bobJoined = partnerJoinsRoom(alice.page);
+    await openPair(bob);
+    await bobJoined;
   });
 });
 

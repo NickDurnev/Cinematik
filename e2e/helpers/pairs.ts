@@ -61,7 +61,7 @@ export function nextPairEvent(page: Page, event: string): Promise<unknown> {
  * which the server sends to a socket after its handshake, when the socket is in
  * its `user:<id>` room. Register it before the navigation that opens the socket.
  */
-function nextSocketReady(page: Page): Promise<void> {
+export function nextSocketReady(page: Page): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       page.off("websocket", onSocket);
@@ -138,6 +138,17 @@ export async function holdPairSocket(page: Page): Promise<() => void> {
 export interface PairSocketControl {
   /** Closes the open connections on both sides; new ones wait until `restore`. */
   drop: () => void;
+  /**
+   * Closes the open connections on both sides; each new one fails at once (the
+   * page gets a frame that it cannot read), until `restore`.
+   */
+  refuse: () => void;
+  /**
+   * Resolves when the page has closed `count` failed connections since the
+   * last `refuse`. The page closes a failed connection after it handled the
+   * failure.
+   */
+  refused: (count: number) => Promise<void>;
   /** Lets the waiting and the next connections reach the server. */
   restore: () => void;
 }
@@ -153,25 +164,62 @@ export async function controlPairSocket(
   const open: { page: WebSocketRoute; server: WebSocketRoute }[] = [];
   let gate: Promise<void> = Promise.resolve();
   let openGate: () => void = () => undefined;
+  let refusing = false;
+  let refusedCount = 0;
+  let refusedWaiters: { count: number; resolve: () => void }[] = [];
   await page.routeWebSocket(
     /^ws:\/\/localhost:8090\/socket\.io\//,
     async ws => {
+      if (refusing) {
+        ws.onClose(() => {
+          refusedCount += 1;
+          refusedWaiters = refusedWaiters.filter(waiter => {
+            if (refusedCount < waiter.count) {
+              return true;
+            }
+            waiter.resolve();
+            return false;
+          });
+        });
+        // Not an engine.io packet: the client reports an error and closes.
+        ws.send("x");
+        return;
+      }
       await gate;
       open.push({ page: ws, server: ws.connectToServer() });
     },
   );
+  const closeOpen = () => {
+    for (const connection of open.splice(0)) {
+      // An earlier socket of the page can be closed already.
+      connection.page.close().catch(() => undefined);
+      connection.server.close().catch(() => undefined);
+    }
+  };
   return {
     drop: () => {
       gate = new Promise<void>(resolve => {
         openGate = resolve;
       });
-      for (const connection of open.splice(0)) {
-        // An earlier socket of the page can be closed already.
-        connection.page.close().catch(() => undefined);
-        connection.server.close().catch(() => undefined);
-      }
+      closeOpen();
     },
-    restore: () => openGate(),
+    refuse: () => {
+      refusing = true;
+      refusedCount = 0;
+      closeOpen();
+    },
+    refused: count =>
+      new Promise<void>(resolve => {
+        if (refusedCount >= count) {
+          resolve();
+          return;
+        }
+        refusedWaiters.push({ count, resolve });
+      }),
+    restore: () => {
+      refusing = false;
+      openGate();
+    },
   };
 }
 
