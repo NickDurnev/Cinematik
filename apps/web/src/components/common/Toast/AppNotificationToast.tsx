@@ -8,6 +8,8 @@ export interface AppNotificationToastData {
   title: string;
   message?: string;
   onGoToPairs?: () => void;
+  closeLabel: string;
+  goToPairsLabel?: string;
 }
 
 export function AppNotificationToast({
@@ -57,7 +59,7 @@ export function AppNotificationToast({
           component="button"
           type="button"
           onClick={handleGoToPairs}
-          aria-label={payload.onGoToPairs ? "Click to go to Pairs" : undefined}
+          aria-label={payload.goToPairsLabel}
           sx={{
             flex: 1,
             minWidth: 0,
@@ -86,7 +88,7 @@ export function AppNotificationToast({
           right: 4,
           color: "text.secondary",
         }}
-        aria-label="Close"
+        aria-label={payload.closeLabel}
       >
         <Close fontSize="small" />
       </IconButton>

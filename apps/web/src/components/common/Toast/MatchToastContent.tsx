@@ -5,7 +5,9 @@ import { Box, IconButton, Typography } from "@mui/material";
 import type { ToastContentProps } from "react-toastify";
 
 export interface MatchToastData {
-  title: string;
+  heading: string;
+  body: string;
+  closeLabel: string;
   poster_path: string | null;
 }
 
@@ -15,7 +17,10 @@ export function MatchToastContent({
   closeToast,
   data,
 }: ToastContentProps<MatchToastData>) {
-  const payload = data ?? { title: "", poster_path: null };
+  if (!data) {
+    return null;
+  }
+  const payload = data;
   const posterUrl = payload.poster_path
     ? `${POSTER_BASE}${payload.poster_path}`
     : null;
@@ -50,10 +55,10 @@ export function MatchToastContent({
           variant="subtitle1"
           sx={{ fontWeight: 600, color: "text.primary" }}
         >
-          New Match! 🎉
+          {payload.heading}
         </Typography>
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          You both liked &quot;{payload.title}&quot;!
+          {payload.body}
         </Typography>
       </Box>
       <IconButton
@@ -65,7 +70,7 @@ export function MatchToastContent({
           right: 4,
           color: "text.secondary",
         }}
-        aria-label="Close"
+        aria-label={payload.closeLabel}
       >
         <Close fontSize="small" />
       </IconButton>

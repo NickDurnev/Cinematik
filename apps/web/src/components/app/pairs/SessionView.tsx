@@ -77,7 +77,7 @@ export const SessionView = ({ pair, onExit }: SessionViewProps) => {
   };
 
   if (isLoading) {
-    return <div>Loading session...</div>;
+    return <div>{t("sessionLoading")}</div>;
   }
 
   // Active Swiping Session

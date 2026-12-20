@@ -236,6 +236,13 @@
       "notificationSessionEnded": "Сесію свайпів завершено",
       "notificationSessionEndedMessage": "Натисніть, щоб відкрити Пари.",
       "notificationMatchMessage": "Натисніть, щоб відкрити Пари.",
+      "toastClose": "Закрити",
+      "toastGoToPairs": "Натисніть, щоб перейти до Пар",
+      "matchToastTitle": "Новий збіг! 🎉",
+      "matchToastBody": "Вам обом сподобався фільм \"{title}\"!",
+      "sessionLoading": "Завантаження сесії...",
+      "pairRequestAcceptedTitle": "Запит на пару прийнято! 🎉",
+      "pairRequestAcceptedMessage": "Ваш запит на пару прийнято!",
       "goToPairs": "До пар"
     }
   },

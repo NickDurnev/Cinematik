@@ -31,6 +31,8 @@ export function GlobalNotificationListener() {
             title: t("notificationSessionCreated"),
             message: t("notificationSessionCreatedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -44,6 +46,8 @@ export function GlobalNotificationListener() {
             title: t("notificationFiltersProposed"),
             message: t("notificationFiltersProposedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -57,6 +61,8 @@ export function GlobalNotificationListener() {
             title: t("notificationFiltersAccepted"),
             message: t("notificationFiltersAcceptedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -70,6 +76,8 @@ export function GlobalNotificationListener() {
             title: t("notificationSessionEnded"),
             message: t("notificationSessionEndedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -87,7 +95,12 @@ export function GlobalNotificationListener() {
         // The swiper who completes the match also gets the REST answer toast
         // (SwipeScreen); both use the match id as toastId, so one toast shows.
         showMatchToast(
-          { title: data.title, poster_path: data.poster_path },
+          {
+            heading: t("matchToastTitle"),
+            body: t("matchToastBody", { title: data.title }),
+            closeLabel: t("toastClose"),
+            poster_path: data.poster_path,
+          },
           { onClick: goToPairs, toastId: data.id },
         );
       },
@@ -96,7 +109,14 @@ export function GlobalNotificationListener() {
     const unsubPairRequestResponse = ws.onPairRequestResponse(
       ({ data }: WebSocketEvent<{ accepted: boolean }>) => {
         if (data.accepted) {
-          showPairRequestAcceptedToast({ onClick: goToPairs });
+          showPairRequestAcceptedToast(
+            {
+              heading: t("pairRequestAcceptedTitle"),
+              body: t("pairRequestAcceptedMessage"),
+              closeLabel: t("toastClose"),
+            },
+            { onClick: goToPairs },
+          );
         }
       },
     );
