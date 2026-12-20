@@ -14,8 +14,8 @@ Every page under `/app` mounts `GlobalNotificationListener` and `NotificationLis
 | --- | --- |
 | UI | `InviteUI` searches users with `GET /users/search?query=` (case-insensitive match on `users.name`) and sends the request with the chosen user's e-mail |
 | REST | `POST /pairs/requests` with `{ username?, email? }` → `sendPairRequest` |
-| Checks | one of `username` / `email` is given (400); the user exists (404; `username` is compared with `users.name`, `email` with `users.email`); not yourself (400); not already paired, in either order (400); no pending request in either direction (400) |
-| Writes | a `pair_requests` row, `status: "pending"`, `expires_at` = now + 7 days. A request that is past its expiry is not listed and does not stop a new request |
+| Checks | one of `username` / `email` is given (400); the user exists (404; `username` is compared with `users.name`, `email` with `users.email`); not yourself (400); not already paired, in either order (400); no pending request that is not expired, in either direction (400) |
+| Writes | a `pair_requests` row, `status: "pending"`, `expires_at` = now + 7 days. A request that is past its expiry is not listed |
 | Socket | `pair-request` to `user:<requestedId>` |
 | Web reaction | `NotificationListener` shows a toast with accept and reject buttons. `InviteUI` also lists incoming requests from `GET /pairs/requests` (pending requests where the caller is `requested_id`) |
 
