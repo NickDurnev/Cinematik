@@ -77,6 +77,11 @@ for (const [creatorKey, partnerKey] of [
       // The partner's socket is in the pair room and in the user room: it gets
       // session-created once. The filters-proposed event came after it.
       await expect(sessionStartedToast(partner.page)).toHaveCount(1);
+      // A button inside a button is invalid HTML: the close control is a sibling.
+      await expect(sessionStartedToast(partner.page)).toBeVisible();
+      await expect(
+        sessionStartedToast(partner.page).locator("button button"),
+      ).toHaveCount(0);
     });
 
     await test.step("3. the creator reloads the pair while waiting; the partner accepts; both reach the swipe screen", async () => {
@@ -112,6 +117,13 @@ for (const [creatorKey, partnerKey] of [
       await Promise.all(
         both.map(user =>
           expect(toastWithTitle(user.page, title)).toHaveCount(1),
+        ),
+      );
+      await Promise.all(
+        both.map(user =>
+          expect(
+            toastWithTitle(user.page, title).locator("button button"),
+          ).toHaveCount(0),
         ),
       );
     });
