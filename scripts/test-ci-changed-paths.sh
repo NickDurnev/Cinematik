@@ -36,6 +36,7 @@ check "quoted path is all groups" "api=true web=true shared=true e2e=true" $'"ap
 check "e2e only" "api=false web=false shared=false e2e=true" $'e2e/pair.spec.ts\n'
 check "e2e helper" "api=false web=false shared=false e2e=true" $'e2e/helpers/db.ts\n'
 check "api is not e2e" "api=true web=false shared=false e2e=false" $'apps/api/x\n'
+check "e2e2 is not e2e" "api=false web=false shared=false e2e=false" $'e2e2/x\n'
 check "e2e as a file name is none" "api=false web=false shared=false e2e=false" $'e2e\n'
 check "e2e and web" "api=false web=true shared=false e2e=true" $'e2e/x.ts\napps/web/y.tsx\n'
 
