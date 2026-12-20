@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "react-toastify";
 
 import { Avatar, Button, Input } from "@/components/common";
@@ -17,6 +17,7 @@ import { PairRequestAction } from "@/types/pairs";
 export const InviteUI = () => {
   const t = useTranslations("app.pairs");
   const [searchQuery, setSearchQuery] = useState("");
+  const pendingHeadingId = useId();
   const debouncedSearch = useDebounce(searchQuery, 500);
 
   const { data: searchResults, isLoading: isSearching } = useSearchUsers(
@@ -108,8 +109,11 @@ export const InviteUI = () => {
       </div>
 
       {pendingRequests && pendingRequests.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="font-technovier text-foreground text-xl">
+        <section aria-labelledby={pendingHeadingId} className="space-y-4">
+          <h2
+            className="font-technovier text-foreground text-xl"
+            id={pendingHeadingId}
+          >
             {t("pendingRequests")}
           </h2>
           <div className="flex flex-col gap-2">
@@ -158,7 +162,7 @@ export const InviteUI = () => {
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

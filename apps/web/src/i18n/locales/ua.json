@@ -177,7 +177,7 @@
       "subtitle": "Знайдіть свою кіно-споріднену душу та свайпайте разом!",
       "yourPairs": "Ваші пари",
       "findFriends": "Знайти друзів",
-      "searchPlaceholder": "Пошук за email...",
+      "searchPlaceholder": "Пошук за іменем...",
       "searching": "Пошук...",
       "add": "Додати",
       "sending": "Надсилання...",
@@ -236,6 +236,13 @@
       "notificationSessionEnded": "Сесію свайпів завершено",
       "notificationSessionEndedMessage": "Натисніть, щоб відкрити Пари.",
       "notificationMatchMessage": "Натисніть, щоб відкрити Пари.",
+      "toastClose": "Закрити",
+      "toastGoToPairs": "Натисніть, щоб перейти до Пар",
+      "matchToastTitle": "Новий збіг! 🎉",
+      "matchToastBody": "Вам обом сподобалося \"{title}\"!",
+      "sessionLoading": "Завантаження сесії...",
+      "pairRequestAcceptedTitle": "Запит на пару прийнято! 🎉",
+      "pairRequestAcceptedMessage": "Ваш запит на пару прийнято!",
       "goToPairs": "До пар"
     }
   },

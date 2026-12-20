@@ -4,7 +4,17 @@ import {
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { User, users } from "@/auth/schema";
@@ -93,6 +103,7 @@ export class PairsRepository {
             eq(pairRequests.requester_id, requesterId),
             eq(pairRequests.requested_id, requestedId),
             eq(pairRequests.status, "pending"),
+            gt(pairRequests.expires_at, new Date()),
           ),
         )
         .limit(1);
@@ -132,6 +143,7 @@ export class PairsRepository {
           and(
             eq(pairRequests.requested_id, userId),
             eq(pairRequests.status, "pending"),
+            gt(pairRequests.expires_at, new Date()),
           ),
         );
 

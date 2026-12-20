@@ -8,27 +8,42 @@ export interface AppNotificationToastData {
   title: string;
   message?: string;
   onGoToPairs?: () => void;
+  closeLabel: string;
+  goToPairsLabel?: string;
 }
 
 export function AppNotificationToast({
   closeToast,
   data,
 }: ToastContentProps<AppNotificationToastData>) {
-  const payload = data ?? { title: "" };
+  const payload = data;
+  if (!payload) {
+    return null;
+  }
 
-  const handleClick = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('[aria-label="Close"]')) {
-      return;
-    }
+  const handleGoToPairs = () => {
     payload.onGoToPairs?.();
     closeToast();
   };
 
+  const text = (
+    <>
+      <Typography
+        variant="subtitle1"
+        sx={{ fontWeight: 600, color: "text.primary" }}
+      >
+        {payload.title}
+      </Typography>
+      {payload.message && (
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          {payload.message}
+        </Typography>
+      )}
+    </>
+  );
+
   return (
     <Box
-      component={payload.onGoToPairs ? "button" : "div"}
-      type={payload.onGoToPairs ? "button" : undefined}
-      onClick={handleClick}
       sx={{
         position: "relative",
         display: "flex",
@@ -37,27 +52,30 @@ export function AppNotificationToast({
         pr: 4,
         py: 0.5,
         width: "100%",
-        border: "none",
-        background: "transparent",
-        textAlign: "left",
-        cursor: payload.onGoToPairs ? "pointer" : "default",
-        font: "inherit",
       }}
-      aria-label={payload.onGoToPairs ? "Click to go to Pairs" : undefined}
     >
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          variant="subtitle1"
-          sx={{ fontWeight: 600, color: "text.primary" }}
+      {payload.onGoToPairs ? (
+        <Box
+          component="button"
+          type="button"
+          onClick={handleGoToPairs}
+          aria-label={payload.goToPairsLabel}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            border: "none",
+            background: "transparent",
+            textAlign: "left",
+            cursor: "pointer",
+            font: "inherit",
+            p: 0,
+          }}
         >
-          {payload.title}
-        </Typography>
-        {payload.message && (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {payload.message}
-          </Typography>
-        )}
-      </Box>
+          {text}
+        </Box>
+      ) : (
+        <Box sx={{ flex: 1, minWidth: 0 }}>{text}</Box>
+      )}
       <IconButton
         size="small"
         onClick={e => {
@@ -70,7 +88,7 @@ export function AppNotificationToast({
           right: 4,
           color: "text.secondary",
         }}
-        aria-label="Close"
+        aria-label={payload.closeLabel}
       >
         <Close fontSize="small" />
       </IconButton>

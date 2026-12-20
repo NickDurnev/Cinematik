@@ -4,9 +4,20 @@ import Close from "@mui/icons-material/Close";
 import { Box, IconButton, Typography } from "@mui/material";
 import type { ToastContentProps } from "react-toastify";
 
+export interface PairRequestAcceptedToastData {
+  heading: string;
+  body: string;
+  closeLabel: string;
+}
+
 export function PairRequestAcceptedToastContent({
   closeToast,
-}: ToastContentProps<Record<string, never>>) {
+  data,
+}: ToastContentProps<PairRequestAcceptedToastData>) {
+  if (!data) {
+    return null;
+  }
+
   return (
     <Box
       sx={{
@@ -23,22 +34,25 @@ export function PairRequestAcceptedToastContent({
           variant="subtitle1"
           sx={{ fontWeight: 600, color: "text.primary" }}
         >
-          Pair Request Accepted! 🎉
+          {data.heading}
         </Typography>
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          Your pair request was accepted!
+          {data.body}
         </Typography>
       </Box>
       <IconButton
         size="small"
-        onClick={closeToast}
+        onClick={e => {
+          e.stopPropagation();
+          closeToast();
+        }}
         sx={{
           position: "absolute",
           top: 4,
           right: 4,
           color: "text.secondary",
         }}
-        aria-label="Close"
+        aria-label={data.closeLabel}
       >
         <Close fontSize="small" />
       </IconButton>

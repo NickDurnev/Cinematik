@@ -177,7 +177,7 @@
       "subtitle": "Find your movie soulmate and swipe together!",
       "yourPairs": "Your Pairs",
       "findFriends": "Find Friends",
-      "searchPlaceholder": "Search by email...",
+      "searchPlaceholder": "Search by name...",
       "searching": "Searching...",
       "add": "Add",
       "sending": "Sending...",
@@ -236,6 +236,13 @@
       "notificationSessionEnded": "Swipe session ended",
       "notificationSessionEndedMessage": "Tap to open Pairs.",
       "notificationMatchMessage": "Tap to open Pairs.",
+      "toastClose": "Close",
+      "toastGoToPairs": "Click to go to Pairs",
+      "matchToastTitle": "New Match! 🎉",
+      "matchToastBody": "You both liked \"{title}\"!",
+      "sessionLoading": "Loading session...",
+      "pairRequestAcceptedTitle": "Pair Request Accepted! 🎉",
+      "pairRequestAcceptedMessage": "Your pair request was accepted!",
       "goToPairs": "Go to Pairs"
     }
   },
