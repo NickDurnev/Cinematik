@@ -37,7 +37,7 @@ Run `make help` for the list. From the root `Makefile`:
 | `make test-integration` | Runs the guard on `apps/api/.env.stage.test`, runs `make db-test`, builds the API, then runs `npm run test:integration -w cinematik-api` (stage `test`). The jest global setup applies the migrations to the test database |
 | `make e2e-install` | Downloads the Chromium build that the browser suite uses (`npx playwright install --no-shell chromium`). Run it once per machine |
 | `make e2e` | Runs the guard on `apps/api/.env.stage.test`, runs `make db-test`, then `npm run e2e:build && npm run e2e`: builds the API and the web app, then runs the browser suite in `e2e/` (see [Browser suite](#browser-suite)). Restores `apps/api/generated/i18n.generated.ts` when it was clean before the run |
-| `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`, `scripts/test-check-single-copy.sh`), the single-copy check (`scripts/check-single-copy.sh`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests), `make test-integration` (API integration tests, last). It needs Docker for the test database. The same checks as CI. Run it before a PR |
+| `make ci` | `npx biome ci .`, the script tests (`scripts/check-socket-contract.sh`, `scripts/test-assert-local-db.sh`, `scripts/test-ci-changed-paths.sh`, `scripts/test-ci-gate.sh`, `node --test scripts/test-doctor-gates.mjs`, `scripts/test-check-single-copy.sh`), the single-copy check (`scripts/check-single-copy.sh`), `npm run typecheck`, `npm run build`, `npm test` (API unit tests), `make test-integration` (API integration tests, last). It needs Docker for the test database. The CI checks except the browser suite (`make e2e`). Run it before a PR |
 | `make doctor` | Fetches `origin/dev`, then runs react-doctor on the web files changed against it |
 | `make doctor-score` | Shows the react-doctor score of the whole web app. No gate |
 | `make browsers` | Opens two Chrome windows on `/login` with debug ports 9225 (`user1`) and 9226 (`user2`) and profiles in `local/browser-profiles/`; skips a port already in use |
@@ -52,7 +52,7 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 | Stage | Env file | Database | Used by |
 | --- | --- | --- | --- |
 | `local` | `apps/api/.env.stage.local` | Docker Postgres on port 5433 (`docker-compose.yml`) | the `make` targets `db-migrate`, `db-seed`, `db-reset`, `api` and `dev` (and `setup` through them); the default of `drizzle.config.ts` and of every API script that sets no other stage (`start:dev`, `start:debug`, `db:migrate`, `test:watch`, `test:cov`, `test:debug`) |
-| `test` | `apps/api/.env.stage.test` (created by `make setup` from the `.example` file) | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`; the CI `api` job runs it directly after the guard) and `test:integration:watch`; the browser suite (`make e2e`), which prepares the database with `db:e2e:prepare` |
+| `test` | `apps/api/.env.stage.test` (created by `make setup` from the `.example` file) | Docker Postgres on port 5432 (`apps/api/docker-compose.test.yml`) | the API scripts `test` (`npm test`, also run by `make ci`), `test:integration` (through `make test-integration`; the CI `api` job runs it directly after the guard) and `test:integration:watch`; the browser suite (`make e2e`, and the CI `e2e` job), which prepares the database with `db:e2e:prepare` |
 
 **Never use the stages `dev` or `prod`.** They are not local stages, and their env files can name shared databases. The API scripts `start` and `start:prod` set `STAGE=prod`; do not run them locally.
 
@@ -124,7 +124,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and p
 
 | Command | What it runs |
 | --- | --- |
-| `make ci` | Lint, script tests, typecheck, build, API unit tests, API integration tests (what CI runs; needs Docker) |
+| `make ci` | Lint, script tests, typecheck, build, API unit tests, API integration tests (the CI checks except the browser suite; needs Docker) |
 | `make doctor` | react-doctor on the web files changed against `origin/dev`: fails on a new error or a PR score below 85 |
 | `npm test` | API unit tests (`apps/api/test/unit/`, `STAGE=test`) |
 | `make test-integration` | API integration tests in `apps/api/test/integration/`: starts the test database, builds the API, runs the suite. `make ci` runs it as its last step |
@@ -148,19 +148,20 @@ The pre-commit hook runs `biome check --write` on staged JS and TS files; the co
 
 ### What CI runs
 
-The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/`, `scripts/` and `packages/`.
+The workflow `CI` (`.github/workflows/ci.yml`) runs on PRs to `dev` and `main` and on pushes to `dev`. The `changes` job sorts the paths changed by the PR (or by the push to `dev`) into groups. If it cannot compute the diff, it sets every group. The group `e2e` is the folder `e2e/`. The group `shared` is the root `package.json`, `package-lock.json`, `biome.json`, `.nvmrc`, `Makefile`, `.github/workflows/`, `scripts/` and `packages/`.
 
 | Job | When it runs | What it runs |
 | --- | --- | --- |
-| `changes` | Always | Sorts the changed paths into `api`, `web` and `shared` |
+| `changes` | Always | Sorts the changed paths into `api`, `web`, `shared` and `e2e` |
 | `lint` | Always | `npx biome ci .` |
 | `api` | `api` or `shared` paths changed | API typecheck, API build, `npm test`, API integration tests against a Postgres service container (port 5432, stage `test`) |
 | `web` | `web` or `shared` paths changed | Web typecheck, web build |
+| `e2e` | `api`, `web`, `shared` or `e2e` paths changed | The browser suite: Postgres service container (port 5432, stage `test`), Playwright Chromium, `npm run e2e:build`, `npm run e2e`. On failure it uploads `e2e/test-results` and `e2e/playwright-report` as the artifact `e2e-report-<run attempt>` (7 days) |
 | `repo` | Always | The script tests and the single-copy check listed under `make ci` |
 | `react-doctor` | PRs to `dev` only, `web` or `shared` paths changed | react-doctor on the changed web files, with the score floor |
-| `checks` | Always | Reads the other jobs. `changes`, `lint` and `repo` must pass; `api`, `web` and `react-doctor` may be skipped; any failure fails it |
+| `checks` | Always | Reads the other jobs. `changes`, `lint` and `repo` must pass; `api`, `web`, `e2e` and `react-doctor` may be skipped; any failure fails it |
 
-`checks` is the single status that summarises the CI run. Read the log of a failing job to find the cause.
+`make ci` does not run the browser suite; run `make e2e` for it (CI runs it in the `e2e` job). `checks` is the single status that summarises the CI run. Read the log of a failing job to find the cause.
 
 ### Branch rules
 

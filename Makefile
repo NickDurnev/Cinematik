@@ -83,7 +83,7 @@ e2e: ## Run the browser suite (e2e/) against the test database, a TMDB stub and 
 	if [ $$clean = 1 ]; then git checkout -- $(I18N_TYPES); fi; \
 	exit $$status
 
-# The same checks as CI: lint, script tests, types, build, unit tests and API integration tests.
+# The CI checks except the browser suite (make e2e): lint, script tests, types, build, unit tests and API integration tests.
 ci: ## Run lint, script tests, typecheck, build, unit tests and API integration tests (required before a PR; needs Docker)
 	npx biome ci .
 	scripts/check-socket-contract.sh

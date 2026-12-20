@@ -10,7 +10,7 @@ Applies to `e2e/`. How to run it and what it uses: [docs/local-dev.md › Browse
 ## When a change needs a browser test
 
 - Any change to the pair flow between two users needs a scenario or a change in an existing one. This includes the pair request, the session, the filters, the swipes, the match, presence and the socket events of the `/pairs` namespace, on the API or the web side.
-- Run `make e2e` for such a change before the PR, after `make ci`. A change that touches no pair flow does not need it.
+- Run `make e2e` for such a change before the PR, after `make ci`. CI runs the suite in the `e2e` job, which `checks` requires. A change that touches no pair flow does not need it.
 - A fix for a fault in the pair flow gets a test step that fails without the fix.
 
 ## Rules

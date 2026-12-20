@@ -57,7 +57,7 @@ Never skip a step. Never commit with a failing check.
 ## Commit and PR
 
 - Commits: `commit-conventions` rule. PRs: `pr-conventions` rule.
-- CI runs the same checks as `make ci`. Never ask for a merge with a red `checks`: read the log of the failing job and fix the cause. Never weaken a check to get green.
+- CI runs the same checks as `make ci`, plus the browser suite (`make e2e`) in the `e2e` job. Never ask for a merge with a red `checks`: read the log of the failing job and fix the cause. Never weaken a check to get green.
 - One PR to `dev`. The agent never merges, never pushes to `dev` or `main`, never force-pushes a PR branch.
 - To review someone else's PR, use `pr-review`.
 

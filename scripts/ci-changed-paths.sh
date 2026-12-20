@@ -3,6 +3,7 @@
 #   api=true|false
 #   web=true|false
 #   shared=true|false
+#   e2e=true|false
 # Callers must pass unquoted names (git -c core.quotePath=false diff --no-renames --name-only).
 # Git still quotes a name with a double quote, backslash, tab or newline; a line that starts
 # with a double quote sets every group to true.
@@ -12,12 +13,14 @@ set -euo pipefail
 api=false
 web=false
 shared=false
+e2e=false
 
 while IFS= read -r path || [ -n "$path" ]; do
   case "$path" in
-    \"*) api=true web=true shared=true ;;
+    \"*) api=true web=true shared=true e2e=true ;;
     apps/api/*) api=true ;;
     apps/web/*) web=true ;;
+    e2e/*) e2e=true ;;
     package.json | package-lock.json | biome.json | .nvmrc | Makefile) shared=true ;;
     .github/workflows/* | scripts/* | packages/*) shared=true ;;
   esac
@@ -26,3 +29,4 @@ done
 echo "api=$api"
 echo "web=$web"
 echo "shared=$shared"
+echo "e2e=$e2e"
