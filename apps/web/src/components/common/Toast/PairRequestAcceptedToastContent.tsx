@@ -42,7 +42,10 @@ export function PairRequestAcceptedToastContent({
       </Box>
       <IconButton
         size="small"
-        onClick={closeToast}
+        onClick={e => {
+          e.stopPropagation();
+          closeToast();
+        }}
         sx={{
           position: "absolute",
           top: 4,

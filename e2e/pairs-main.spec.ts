@@ -126,6 +126,13 @@ for (const [creatorKey, partnerKey] of [
           ).toHaveCount(0),
         ),
       );
+      // Close only closes the toast: the page stays on the pair.
+      await expect(creator.page).toHaveURL(/\?pair=/);
+      await toastWithTitle(creator.page, title)
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await expect(toastWithTitle(creator.page, title)).toHaveCount(0);
+      await expect(creator.page).toHaveURL(/\?pair=/);
     });
 
     await test.step("5. the partner ends the session; both leave the swipe screen without a reload", async () => {
