@@ -108,7 +108,7 @@ export const InviteUI = () => {
       </div>
 
       {pendingRequests && pendingRequests.length > 0 && (
-        <div className="space-y-4">
+        <section aria-label={t("pendingRequests")} className="space-y-4">
           <h2 className="font-technovier text-foreground text-xl">
             {t("pendingRequests")}
           </h2>
@@ -158,7 +158,7 @@ export const InviteUI = () => {
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -185,11 +185,10 @@ export async function openPairByLink(
 }
 
 /**
- * `requester` finds `partner` by name and sends a pair request; `partner` accepts
- * it from the request toast. Both pages must be on the pairs list
- * (`openPairsPage`). Ends when both lists show the pair.
+ * `requester` finds `partner` by name and sends a pair request. The requester's
+ * page must be on the pairs list (`openPairsPage`).
  */
-export async function pairUp(
+export async function sendPairRequest(
   requester: PairUser,
   partner: PairUser,
 ): Promise<void> {
@@ -199,6 +198,18 @@ export async function pairUp(
     .fill(partner.name);
   await expect(page.getByText(partner.name, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Add", exact: true }).click();
+}
+
+/**
+ * `requester` finds `partner` by name and sends a pair request; `partner` accepts
+ * it from the request toast. Both pages must be on the pairs list
+ * (`openPairsPage`). Ends when both lists show the pair.
+ */
+export async function pairUp(
+  requester: PairUser,
+  partner: PairUser,
+): Promise<void> {
+  await sendPairRequest(requester, partner);
 
   const requestToast = partner.page
     .getByRole("alert")
