@@ -21,6 +21,9 @@ export class PairsWebSocketService {
   private socket: Socket | null = null;
   private eventHandlers: Map<string, Set<EventCallback>> = new Map();
   private isInitialized = false;
+  // The token of the current socket. A second connect with the same token keeps
+  // the socket that is connecting or connected.
+  private token: string | null = null;
   // Pair rooms this tab is in. The server drops the rooms of a closed socket, so
   // every connect (the first one and each reconnect) joins them again.
   private joinedPairs: Set<string> = new Set();
@@ -50,14 +53,14 @@ export class PairsWebSocketService {
    * @param token JWT access token
    */
   connect(token: string): void {
-    if (this.isInitialized && this.socket?.connected) {
-      console.warn("WebSocket already initialized");
+    if (this.socket?.active && this.token === token) {
       return;
     }
 
     if (this.socket) {
       this.socket.disconnect();
     }
+    this.token = token;
 
     const url = `${WEBSOCKET_CONFIG.url}${WEBSOCKET_CONFIG.namespace}`;
 
@@ -82,6 +85,7 @@ export class PairsWebSocketService {
       this.socket.disconnect();
       this.socket = null;
       this.isInitialized = false;
+      this.token = null;
       this.eventHandlers.clear();
       this.joinedPairs.clear();
       this.setOnlineUsers(new Set());
