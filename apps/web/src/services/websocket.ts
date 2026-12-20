@@ -20,7 +20,6 @@ type EventCallback<T = unknown> = (data: WebSocketEvent<T>) => void;
 export class PairsWebSocketService {
   private socket: Socket | null = null;
   private eventHandlers: Map<string, Set<EventCallback>> = new Map();
-  private isInitialized = false;
   // The token of the current socket. A second connect with the same token keeps
   // the socket that is connecting or connected.
   private token: string | null = null;
@@ -72,7 +71,6 @@ export class PairsWebSocketService {
 
     this.setupEventListeners();
     this.socket.connect();
-    this.isInitialized = true;
 
     console.log("WebSocket connecting to:", url);
   }
@@ -84,7 +82,6 @@ export class PairsWebSocketService {
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
-      this.isInitialized = false;
       this.token = null;
       this.eventHandlers.clear();
       this.joinedPairs.clear();
@@ -126,6 +123,16 @@ export class PairsWebSocketService {
       // A replaced socket closes after the new one may have connected.
       if (socket === this.socket) {
         this.setOnlineUsers(new Set());
+      }
+    });
+
+    // After the last reconnect attempt the socket stays active and opens no
+    // connection. Close it, so that the next connect() opens a new socket; the
+    // joined pairs stay for that connect. The online users are already empty:
+    // the "disconnect" handler above ran when the connection closed.
+    this.socket.io.on("reconnect_failed", () => {
+      if (socket === this.socket) {
+        socket.disconnect();
       }
     });
 
