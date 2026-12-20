@@ -71,8 +71,8 @@ function nextSocketReady(page: Page): Promise<void> {
       if (!new URL(ws.url()).pathname.startsWith("/socket.io")) {
         return;
       }
-      // The app can open a socket and replace it at once (each socket hook
-      // may call connect), so watch every new socket until one is ready.
+      // The page that was open before the load can still open a socket, and
+      // the load closes it: watch every new socket until one is ready.
       ws.on("framereceived", frame => {
         if (String(frame.payload).includes('"online-users"')) {
           clearTimeout(timer);
@@ -83,6 +83,20 @@ function nextSocketReady(page: Page): Promise<void> {
     }
     page.on("websocket", onSocket);
   });
+}
+
+/**
+ * Counts the socket.io connections that the page opens. Call it before the
+ * navigation; the returned function gives the count so far.
+ */
+export function countPairSockets(page: Page): () => number {
+  let count = 0;
+  page.on("websocket", ws => {
+    if (new URL(ws.url()).pathname.startsWith("/socket.io")) {
+      count += 1;
+    }
+  });
+  return () => count;
 }
 
 /**

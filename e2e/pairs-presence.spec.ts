@@ -3,6 +3,7 @@ import { expect, test } from "./helpers/fixtures";
 import {
   acceptFiltersButton,
   controlPairSocket,
+  countPairSockets,
   currentTitle,
   nextPairEvent,
   openPairByLink,
@@ -129,4 +130,30 @@ test("Alice's tab loses its connection while Bob accepts the filters: she reache
     aliceSocket.restore();
     await expect(titleOnCard(alice.page)).toHaveText(title);
   });
+});
+
+// Several components of the app layout use the socket hook; the page must
+// still open one connection.
+test("a page load opens one socket", async ({ newUserContext }) => {
+  const { page } = await newUserContext();
+  // The home page opens its own socket after sign-in; let it finish, so that
+  // the count holds the sockets of the load only. The frame can arrive before
+  // sign-in returns, so the listener starts when the socket opens.
+  const homeSocketReady = new Promise<void>(resolve => {
+    page.on("websocket", ws => {
+      if (!new URL(ws.url()).pathname.startsWith("/socket.io")) {
+        return;
+      }
+      ws.on("framereceived", frame => {
+        if (String(frame.payload).includes('"online-users"')) {
+          resolve();
+        }
+      });
+    });
+  });
+  await signIn(page, USERS.alice);
+  await homeSocketReady;
+  const sockets = countPairSockets(page);
+  await openPairsPage(page);
+  expect(sockets()).toBe(1);
 });
