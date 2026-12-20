@@ -25,9 +25,13 @@ describe("PairsGateway", () => {
   };
 
   const emit = jest.fn();
-  const makeClient = (userId: string | undefined, connected = true) =>
+  const makeClient = (
+    userId: string | undefined,
+    connected = true,
+    id = "socket-1",
+  ) =>
     ({
-      id: "socket-1",
+      id,
       connected,
       data: { userId },
       join: jest.fn(),
@@ -137,8 +141,8 @@ describe("PairsGateway", () => {
       });
       return { promise, resolve, reject };
     };
-    const lastRoomCall = (client: Socket) => {
-      const calls = [
+    const roomCalls = (client: Socket) =>
+      [
         ...(client.join as jest.Mock).mock.calls.map((c, i) => ({
           name: "join",
           arg: c[0],
@@ -149,9 +153,9 @@ describe("PairsGateway", () => {
           arg: c[0],
           order: (client.leave as jest.Mock).mock.invocationCallOrder[i],
         })),
-      ].sort((a, b) => a.order - b.order);
-      return calls[calls.length - 1];
-    };
+      ]
+        .sort((a, b) => a.order - b.order)
+        .map(({ name, arg }) => `${name} ${arg}`);
 
     it("should leave the room last when leave-pair arrives while the join lookup is pending", async () => {
       const lookup = deferred();
@@ -163,9 +167,7 @@ describe("PairsGateway", () => {
       lookup.resolve(mockPair);
       await Promise.all([joining, leaving]);
 
-      expect(lastRoomCall(client)).toEqual(
-        expect.objectContaining({ name: "leave", arg: room }),
-      );
+      expect(roomCalls(client)).toEqual([`join ${room}`, `leave ${room}`]);
       const names = emit.mock.calls.map(call => call[0]);
       expect(names).toEqual(["pair-user-online", "pair-user-offline"]);
     });
@@ -185,9 +187,11 @@ describe("PairsGateway", () => {
       first.resolve(mockPair);
       await Promise.all([a, b, c]);
 
-      expect(lastRoomCall(client)).toEqual(
-        expect.objectContaining({ name: "join", arg: room }),
-      );
+      expect(roomCalls(client)).toEqual([
+        `join ${room}`,
+        `leave ${room}`,
+        `join ${room}`,
+      ]);
       expect(emit.mock.calls.map(call => call[0])).toEqual([
         "pair-user-online",
         "pair-user-offline",
@@ -211,11 +215,27 @@ describe("PairsGateway", () => {
       expect(client.join).toHaveBeenCalledWith(room);
     });
 
+    it("should run a later join when earlier queued work throws", async () => {
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      const client = makeClient(memberId);
+      (client.leave as jest.Mock).mockImplementationOnce(() => {
+        throw new Error("leave failed");
+      });
+
+      const leaving = gateway.handleLeavePair(client, pairId);
+      const joining = gateway.handleJoinPair(client, pairId);
+
+      await expect(leaving).rejects.toThrow("leave failed");
+      await joining;
+      expect(client.join).toHaveBeenCalledTimes(1);
+      expect(client.join).toHaveBeenCalledWith(room);
+    });
+
     it("should not make a leave on one socket wait for a pending join on another socket", async () => {
       const lookup = deferred();
       mockPairsRepository.findPairById.mockReturnValue(lookup.promise);
-      const socketX = makeClient(memberId);
-      const socketY = makeClient(otherMemberId);
+      const socketX = makeClient(memberId, true, "socket-x");
+      const socketY = makeClient(otherMemberId, true, "socket-y");
 
       const joining = gateway.handleJoinPair(socketY, pairId);
       await gateway.handleLeavePair(socketX, pairId);
