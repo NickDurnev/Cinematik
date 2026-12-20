@@ -55,7 +55,7 @@ Cinematik is an npm-workspaces monorepo with two apps. The web app talks to the 
 | `CommonModule` | `apps/api/src/common/` | — | `EmailService` (Resend), `TMDBService`, `TokenService`, `FormatDataService`, e-mail templates |
 | `AppController` | `apps/api/src/app.controller.ts` | `GET /` | health check |
 
-Inside a feature module the files follow one pattern: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts`, `schema.ts` (Drizzle tables), `dto/`, `*.docs.ts` (Swagger decorator options) and `*.spec.ts` (unit tests next to the code). Integration tests are in `apps/api/test/`.
+Inside a feature module the files follow one pattern: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts`, `schema.ts` (Drizzle tables), `dto/` and `*.docs.ts` (Swagger decorator options). No test file lives in `src/`: unit tests are in `apps/api/test/unit/`, in folders that mirror `src/`, and integration tests are in `apps/api/test/integration/`.
 
 **Config.** `ConfigModule` loads `.env.stage.${STAGE}` (default `local`) and validates it with the zod schema in `apps/api/src/config.schema.ts`. See [local-dev.md](local-dev.md).
 

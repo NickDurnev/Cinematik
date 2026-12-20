@@ -26,7 +26,7 @@ Conventions are in the `api/modules`, `api/database` and `api/testing` rules (th
 7. **Module:** `<name>.module.ts` imports `AuthModule` and `DatabaseModule`, declares the controller, provides the service and repository, exports the repository. Match the export style of `reviews.module.ts`.
 8. **Register** the module in the `imports` of `apps/api/src/app.module.ts`.
 9. **Messages:** add each new i18n key to both `apps/api/src/i18n/en/*.json` and `apps/api/src/i18n/ua/*.json`.
-10. **Tests:** `<name>.controller.spec.ts`, `<name>.service.spec.ts`, and `<name>.repository.spec.ts` next to the files, using the patterns in the `api/testing` rule. Cover the error paths.
+10. **Tests:** `<name>.controller.spec.ts`, `<name>.service.spec.ts`, and `<name>.repository.spec.ts` in `apps/api/test/unit/<name>/`, using the patterns in the `api/testing` rule. Cover the error paths.
 11. **Checks:** `npm test -w cinematik-api -- <name>`, `npm run typecheck -w cinematik-api`, `npx biome check --write <changed files>`.
 12. **Contract:** start the API (`make api`), check the routes in Swagger at `http://localhost:8080/api`, run `make openapi`, add the routes to the table in `docs/api-contract.md`. If the web app calls them, add the types in `apps/web/src/types/` in the same PR. Restore `apps/api/generated/i18n.generated.ts` after the API ran.
 

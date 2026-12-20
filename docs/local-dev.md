@@ -126,8 +126,8 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs to `dev`: npm minor and p
 | --- | --- |
 | `make ci` | Lint, script tests, typecheck, build, API unit tests, API integration tests (what CI runs; needs Docker) |
 | `make doctor` | react-doctor on the web files changed against `origin/dev`: fails on a new error or a PR score below 85 |
-| `npm test` | API unit tests (`*.spec.ts` next to the code, `STAGE=test`) |
-| `make test-integration` | API integration tests in `apps/api/test/`: starts the test database, builds the API, runs the suite. `make ci` runs it as its last step |
+| `npm test` | API unit tests (`apps/api/test/unit/`, `STAGE=test`) |
+| `make test-integration` | API integration tests in `apps/api/test/integration/`: starts the test database, builds the API, runs the suite. `make ci` runs it as its last step |
 | `make e2e` | The browser suite in `e2e/`: builds both apps, starts the servers, drives Alice and Bob in two browser contexts. Uses the test database, like `make test-integration` |
 | `scripts/check-socket-contract.sh` | Socket event names in [socket-contract.md](socket-contract.md) against the code |
 | `scripts/check-single-copy.sh` | Checks that packages that must exist once are installed once, from `package-lock.json` |
