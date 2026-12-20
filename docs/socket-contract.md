@@ -16,7 +16,7 @@ No socket event changes data. A user action is a REST call (`apps/api/src/pairs/
 | URL | — | `WEBSOCKET_CONFIG` in `apps/web/src/libs/websocket/config.ts`: `NEXT_PUBLIC_API_BASE_URL` (fallback `http://localhost:8080`) plus `/pairs` |
 | CORS | `origin: CLIENT_APP_BASE_URL` (fallback `http://localhost:3000`), `credentials: true` | — |
 | Options | — | `autoConnect: false`, reconnection with 1–5 s delay and 5 attempts, transports `websocket` then `polling` |
-| Who connects | — | Each `useWebSocket` consumer (`apps/web/src/hooks/useWebSocket.ts`) reads the `accessToken` cookie and calls `connect(token)` when the tab has no connected socket. The service keeps one socket per tab: `connect` closes the previous socket before it opens a new one. |
+| Who connects | — | Each `useWebSocket` consumer (`apps/web/src/hooks/useWebSocket.ts`) reads the `accessToken` cookie and calls `connect(token)` when the tab has no connected socket. The service keeps one socket per tab: `connect` closes the previous socket before it opens a new one. A `connect` with the same token keeps a socket that is connecting or connected. After the last reconnect attempt fails, the tab has no socket; the next `useWebSocket` consumer that mounts connects again. |
 
 ### Authentication
 
