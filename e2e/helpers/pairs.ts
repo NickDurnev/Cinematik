@@ -246,12 +246,21 @@ export async function openPair(user: PairUser): Promise<string> {
 }
 
 /**
- * The creator, on the open pair, creates a movie session with the default year
- * range; the web app proposes the filters right after. Ends on the waiting view.
+ * The creator, on the open pair, creates a session of the given media type
+ * (movies by default) with the default year range; the web app proposes the
+ * filters right after. Ends on the waiting view.
  */
-export async function startSession(creator: PairUser): Promise<void> {
+export async function startSession(
+  creator: PairUser,
+  media: "movie" | "tv" = "movie",
+): Promise<void> {
   const { page } = creator;
-  await page.getByRole("button", { name: "Movies", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: media === "tv" ? "TV Shows" : "Movies",
+      exact: true,
+    })
+    .click();
   await page
     .getByRole("button", { name: "Start Swiping", exact: true })
     .click();
@@ -316,10 +325,11 @@ export async function openPairTogether(
 export async function reachSwipeScreen(
   creator: PairUser,
   partner: PairUser,
+  media: "movie" | "tv" = "movie",
 ): Promise<{ pairId: string; title: string }> {
   await pairUp(creator, partner);
   const pairId = await openPairTogether(creator, partner);
-  await startSession(creator);
+  await startSession(creator, media);
   await acceptFiltersButton(partner.page).click();
   const title = await currentTitle(creator.page);
   await expect(titleOnCard(partner.page)).toHaveText(title);
