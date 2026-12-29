@@ -28,6 +28,7 @@ function socialUserValues({ name, email, picture }: SocialUser) {
     email,
     picture: picture ?? "",
     email_confirmed: true,
+    email_confirmed_once: true,
   };
 }
 
@@ -90,7 +91,7 @@ class UsersRepository {
       return (
         await this.database
           .update(users)
-          .set({ email_confirmed: true })
+          .set({ email_confirmed: true, email_confirmed_once: true })
           .where(eq(users.id, userId))
           .returning()
       )[0];

@@ -19,6 +19,10 @@ export const users = pgTable("users", {
   password: varchar("password", { length: 255 }),
   picture: text("picture"),
   email_confirmed: boolean("email_confirmed").default(false),
+  /** The e-mail address of the account was confirmed at least one time. */
+  email_confirmed_once: boolean("email_confirmed_once")
+    .notNull()
+    .default(false),
   ...timestamps,
 });
 

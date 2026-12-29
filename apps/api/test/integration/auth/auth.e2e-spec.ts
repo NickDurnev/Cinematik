@@ -144,6 +144,9 @@ describe("Auth API (e2e)", () => {
           email_confirmed: true,
         }),
       );
+      expect(response.body.data.user).not.toHaveProperty(
+        "email_confirmed_once",
+      );
     });
 
     it("should return 401 when the e-mail is not confirmed", async () => {
@@ -398,6 +401,61 @@ describe("Auth API (e2e)", () => {
           picture: "https://example.com/google.jpg",
         })
         .expect(400);
+    });
+  });
+
+  describe("email_confirmed_once", () => {
+    const confirmedOnce = async (userId: string): Promise<boolean> => {
+      const pool = createTestPool();
+      try {
+        const result = await pool.query(
+          "SELECT email_confirmed_once FROM users WHERE id = $1",
+          [userId],
+        );
+        return result.rows[0].email_confirmed_once;
+      } finally {
+        await pool.end();
+      }
+    };
+
+    it("should stay false when the e-mail of a new account is not confirmed", async () => {
+      const signUp = await authHelper.signUp(testDataFactory.createTestUser());
+
+      expect(await confirmedOnce(signUp.user.id)).toBe(false);
+    });
+
+    it("should become true when the e-mail is confirmed", async () => {
+      const { user } = await authHelper.createConfirmedUser();
+
+      expect(await confirmedOnce(user.id)).toBe(true);
+    });
+
+    it("should stay true when the profile e-mail changes", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .patch("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ name: user.name, email: `changed_${user.email}` })
+        .expect(200);
+
+      expect(await confirmedOnce(user.id)).toBe(true);
+    });
+
+    it("should be true for an account created by Google sign-in", async () => {
+      const idToken = "google-id-token-confirmed-once";
+      t.google.accept(idToken, {
+        email: "google-confirmed-once@example.com",
+        name: "Google User",
+        picture: null,
+      });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: idToken })
+        .expect(201);
+
+      expect(await confirmedOnce(response.body.data.user.id)).toBe(true);
     });
   });
 

@@ -41,6 +41,7 @@ const mockUser = {
   email: "test@example.com",
   password: "hashedPassword",
   email_confirmed: true,
+  email_confirmed_once: true,
   picture: "https://example.com/avatar.jpg",
 };
 
@@ -259,6 +260,7 @@ describe("AuthService", () => {
       password: null,
       picture: "",
       email_confirmed: true,
+      email_confirmed_once: true,
       created_at: new Date(),
       updated_at: new Date(),
       ...overrides,
