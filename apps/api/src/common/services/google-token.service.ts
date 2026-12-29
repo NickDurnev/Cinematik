@@ -12,7 +12,14 @@ export type GoogleProfile = {
   email: string;
   name: string;
   picture: string | null;
+  /**
+   * True when Google manages the address: a Gmail address or an account of a
+   * Google Workspace domain (the `hd` claim).
+   */
+  authoritative: boolean;
 };
+
+const GMAIL_SUFFIX = "@gmail.com";
 
 /**
  * Checks a Google ID token (signature, issuer, expiry and audience = the
@@ -58,6 +65,9 @@ export class GoogleTokenService {
       email: payload.email,
       name: payload.name ?? "",
       picture: payload.picture ?? null,
+      authoritative:
+        payload.email.toLowerCase().endsWith(GMAIL_SUFFIX) ||
+        Boolean(payload.hd),
     };
   }
 

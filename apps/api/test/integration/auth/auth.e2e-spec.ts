@@ -211,6 +211,7 @@ describe("Auth API (e2e)", () => {
       email: string;
       name?: string;
       picture?: string | null;
+      authoritative?: boolean;
     }): string => {
       tokenCount += 1;
       const idToken = `google-id-token-${tokenCount}`;
@@ -218,6 +219,7 @@ describe("Auth API (e2e)", () => {
         email: profile.email,
         name: profile.name ?? "Google User",
         picture: profile.picture ?? "https://example.com/google.jpg",
+        authoritative: profile.authoritative,
       });
       return idToken;
     };
@@ -315,6 +317,41 @@ describe("Auth API (e2e)", () => {
       } finally {
         await pool.end();
       }
+    });
+
+    it("should return 409 and keep the account when it exists and Google does not manage the address", async () => {
+      const { user, credentials } = await authHelper.createConfirmedUser();
+      const idToken = googleToken({
+        email: credentials.email,
+        name: "Another Name",
+        authoritative: false,
+      });
+
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: idToken })
+        .expect(409);
+
+      const signIn = await authHelper.signIn(
+        credentials.email,
+        credentials.password,
+      );
+      expect(signIn.user).toEqual(
+        expect.objectContaining({ id: user.id, name: user.name }),
+      );
+    });
+
+    it("should create an account when the e-mail is new and Google does not manage the address", async () => {
+      const email = "google-other-domain@example.com";
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: googleToken({ email, authoritative: false }) })
+        .expect(201);
+
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({ email, email_confirmed: true }),
+      );
     });
 
     it("should return 401 when the Google token does not verify", async () => {

@@ -78,7 +78,36 @@ describe("GoogleTokenService", () => {
         email: "google.user@example.com",
         name: "Google User",
         picture: "https://example.com/google-picture.jpg",
+        authoritative: false,
       });
+    });
+
+    it.each([
+      ["a Gmail address", { email: "someone@gmail.com" }],
+      ["a Gmail address in capitals", { email: "Someone@GMAIL.COM" }],
+      ["a Google Workspace domain", { hd: "example.com" }],
+    ])("should mark the profile as authoritative when the token has %s", async (_label, fields) => {
+      verifyIdToken.mockResolvedValue(
+        ticketFor({ ...verifiedPayload, ...fields }),
+      );
+
+      await expect(service.verify("id-token")).resolves.toEqual(
+        expect.objectContaining({ authoritative: true }),
+      );
+    });
+
+    it.each([
+      ["another domain and no hd claim", {}],
+      ["an empty hd claim", { hd: "" }],
+      ["gmail.com only inside the address", { email: "a@gmail.com.example" }],
+    ])("should mark the profile as not authoritative when the token has %s", async (_label, fields) => {
+      verifyIdToken.mockResolvedValue(
+        ticketFor({ ...verifiedPayload, ...fields }),
+      );
+
+      await expect(service.verify("id-token")).resolves.toEqual(
+        expect.objectContaining({ authoritative: false }),
+      );
     });
 
     it("should check the token against the configured client id when it verifies", async () => {
@@ -101,6 +130,7 @@ describe("GoogleTokenService", () => {
         email: "google.user@example.com",
         name: "",
         picture: null,
+        authoritative: false,
       });
     });
 

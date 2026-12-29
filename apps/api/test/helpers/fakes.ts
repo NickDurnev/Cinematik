@@ -78,9 +78,18 @@ export class FakeGoogleTokenService
 {
   private readonly profiles = new Map<string, GoogleProfile>();
 
-  /** Makes `idToken` verify as `profile`. */
-  accept(idToken: string, profile: GoogleProfile): void {
-    this.profiles.set(idToken, profile);
+  /**
+   * Makes `idToken` verify as `profile`. `authoritative` (Google manages the
+   * address) is true unless the test sets it.
+   */
+  accept(
+    idToken: string,
+    profile: Omit<GoogleProfile, "authoritative"> & { authoritative?: boolean },
+  ): void {
+    this.profiles.set(idToken, {
+      ...profile,
+      authoritative: profile.authoritative ?? true,
+    });
   }
 
   async verify(idToken: string): Promise<GoogleProfile> {

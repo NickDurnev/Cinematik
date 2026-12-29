@@ -65,7 +65,7 @@ const mockUsersRepository = {
   findByEmail: jest.fn(),
   createUserByCredentials: jest.fn(),
   createUserBySocial: jest.fn(),
-  deleteUserById: jest.fn(),
+  replaceUnconfirmedUser: jest.fn(),
   updateUserPassword: jest.fn(),
   findValidTokenByUserId: jest.fn(),
   createUserToken: jest.fn(),
@@ -249,6 +249,7 @@ describe("AuthService", () => {
       email: "google.user@example.com",
       name: "Google User",
       picture: "https://example.com/google-picture.jpg",
+      authoritative: true,
     };
 
     const userRow = (overrides: Partial<User> = {}): User => ({
@@ -352,7 +353,7 @@ describe("AuthService", () => {
       await service.socialLogin({ id_token: "id-token" });
 
       expect(repository.createUserBySocial).not.toHaveBeenCalled();
-      expect(repository.deleteUserById).not.toHaveBeenCalled();
+      expect(repository.replaceUnconfirmedUser).not.toHaveBeenCalled();
       expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
         existing,
       );
@@ -366,27 +367,79 @@ describe("AuthService", () => {
       );
     });
 
-    it("should delete the existing account and create a new one when its e-mail is not confirmed", async () => {
+    it("should replace the existing account in one step when its e-mail is not confirmed", async () => {
       const unconfirmed = userRow({ id: "old-user", email_confirmed: false });
       const created = userRow({ id: "new-user", name: googleProfile.name });
       mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
       mockUsersRepository.findByEmail.mockResolvedValue(unconfirmed);
-      mockUsersRepository.deleteUserById.mockResolvedValue(unconfirmed);
+      mockUsersRepository.replaceUnconfirmedUser.mockResolvedValue(created);
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.replaceUnconfirmedUser).toHaveBeenCalledWith(
+        "old-user",
+        {
+          name: googleProfile.name,
+          email: googleProfile.email,
+          picture: googleProfile.picture,
+        },
+      );
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
+      expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
+        created,
+      );
+    });
+
+    it("should throw UnauthorizedException when the not confirmed account was not replaced", async () => {
+      mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
+      mockUsersRepository.findByEmail.mockResolvedValue(
+        userRow({ id: "old-user", email_confirmed: false }),
+      );
+      mockUsersRepository.replaceUnconfirmedUser.mockResolvedValue(null);
+
+      await expect(
+        service.socialLogin({ id_token: "id-token" }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["confirmed", true],
+      ["not confirmed", false],
+    ])("should throw ConflictException and change nothing when the account is %s and Google does not manage the address", async (_label, emailConfirmed) => {
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        authoritative: false,
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(
+        userRow({ id: "existing-user", email_confirmed: emailConfirmed }),
+      );
+
+      const call = service.socialLogin({ id_token: "id-token" });
+
+      await expect(call).rejects.toThrow(ConflictException);
+      await expect(call).rejects.toThrow("auth.googleSignInUsePassword");
+      expect(repository.replaceUnconfirmedUser).not.toHaveBeenCalled();
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+    });
+
+    it("should create a new account when the e-mail is new and Google does not manage the address", async () => {
+      const created = userRow({ id: "new-user", name: googleProfile.name });
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        authoritative: false,
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(null);
       mockUsersRepository.createUserBySocial.mockResolvedValue(created);
 
       await service.socialLogin({ id_token: "id-token" });
 
-      expect(repository.deleteUserById).toHaveBeenCalledWith("old-user");
       expect(repository.createUserBySocial).toHaveBeenCalledWith({
         name: googleProfile.name,
         email: googleProfile.email,
         picture: googleProfile.picture,
       });
-      expect(
-        mockUsersRepository.deleteUserById.mock.invocationCallOrder[0],
-      ).toBeLessThan(
-        mockUsersRepository.createUserBySocial.mock.invocationCallOrder[0],
-      );
       expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
         created,
       );

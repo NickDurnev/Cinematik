@@ -106,25 +106,45 @@ export class AuthService {
 
   /**
    * Google sign-in. The e-mail comes from the verified Google ID token only.
-   * A confirmed account with that e-mail is signed in. An account that was
-   * never confirmed is replaced by a new one for the Google identity.
+   * A new e-mail gets a new account. An existing account is used only when
+   * Google manages the address (Gmail or a Google Workspace domain): a
+   * confirmed account is signed in; an account whose e-mail is not confirmed
+   * is replaced by a new one for the Google identity.
    */
   async socialLogin({ id_token }: AuthSocialDto): Promise<AuthData> {
     const profile = await this.googleTokenService.verify(id_token);
+    const socialUser = {
+      name: socialUserName(profile),
+      email: profile.email,
+      picture: profile.picture,
+    };
 
     let user = await this.usersRepository.findByEmail(profile.email);
 
+    if (user && !profile.authoritative) {
+      throw new ConflictException(
+        this.i18n.t("auth.googleSignInUsePassword", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+
     if (user && !user.email_confirmed) {
-      await this.usersRepository.deleteUserById(user.id);
-      user = null;
+      user = await this.usersRepository.replaceUnconfirmedUser(
+        user.id,
+        socialUser,
+      );
+      if (!user) {
+        throw new UnauthorizedException(
+          this.i18n.t("auth.socialLoginFailed", {
+            lang: I18nContext.current().lang,
+          }),
+        );
+      }
     }
 
     if (!user) {
-      user = await this.usersRepository.createUserBySocial({
-        name: socialUserName(profile),
-        email: profile.email,
-        picture: profile.picture,
-      });
+      user = await this.usersRepository.createUserBySocial(socialUser);
       if (!user) {
         throw new UnauthorizedException(
           this.i18n.t("auth.socialLoginFailed", {

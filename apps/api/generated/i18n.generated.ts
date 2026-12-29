@@ -16,6 +16,7 @@ export type I18nTranslations = {
     invalidLoginCredentials: string;
     googleSignInRefused: string;
     googleSignInUnavailable: string;
+    googleSignInUsePassword: string;
     socialLoginFailed: string;
     userExists: string;
     signUpSuccessMessage: string;
