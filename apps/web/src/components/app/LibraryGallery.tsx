@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import { toast } from "react-toastify";
 
@@ -34,9 +35,11 @@ export const LibraryGallery = ({ category, title }: Props) => {
     isFetchingNextPage,
   } = useLibraryMovies(category);
 
-  if (inView && hasNextPage && !isFetchingNextPage) {
-    fetchNextPage();
-  }
+  useEffect(() => {
+    if (inView && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (isError) {
     toast.error(error?.message);
