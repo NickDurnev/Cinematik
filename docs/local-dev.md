@@ -62,8 +62,8 @@ The API picks its env file from `STAGE`: `.env.stage.${STAGE}`, in `apps/api`.
 
 | File | Template | Notes |
 | --- | --- | --- |
-| `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in. `TMDB_BASE_URL` is optional and defaults to `https://api.themoviedb.org/3` |
-| `apps/api/.env.stage.test` | `apps/api/.env.stage.test.example` | Points at the test Postgres on `localhost:5432`. The values are dummies: no real TMDB key is needed, because the integration tests use fakes for e-mail and TMDB. The jest global setup refuses to run unless `DB_HOST` is local and `DB_NAME` ends with `_test` |
+| `apps/api/.env.stage.local` | `apps/api/.env.stage.local.example` | `JWT_SECRET` is set to a random value. `TMDB_API_KEY` is copied from another API or web env file when one exists; otherwise fill it in. `TMDB_BASE_URL` is optional and defaults to `https://api.themoviedb.org/3`. `GOOGLE_CLIENT_ID` is optional: the OAuth client id of the Google sign-in; when it is empty, `POST /auth/social` answers 503 |
+| `apps/api/.env.stage.test` | `apps/api/.env.stage.test.example` | Points at the test Postgres on `localhost:5432`. The values are dummies: no real TMDB key is needed, because the integration tests use fakes for e-mail, TMDB and the Google token check. The jest global setup refuses to run unless `DB_HOST` is local and `DB_NAME` ends with `_test` |
 | `apps/web/.env.local` | `apps/web/.env.local.example` | API and app URLs on localhost. `NEXT_PUBLIC_IMDB_API_KEY` comes from `apps/web/.env` when it exists; otherwise the script writes the TMDB key it finds in the other env files, or an empty line to fill in |
 
 The env files are gitignored. Do not commit them and do not print them.
@@ -103,7 +103,7 @@ To use both at the same time (pair mode), sign them in from two browser profiles
 
 - **E-mail.** `RESEND_API_KEY` in the local env file is a placeholder, so the Resend send step fails. Sign-up creates the user but no confirmation e-mail arrives; the account stays unconfirmed and `POST /auth/signin` refuses it. Forgot password and a profile e-mail change fail at the send step too. Use the seeded users.
 - **TMDB.** Catalogue pages in the web app need `NEXT_PUBLIC_IMDB_API_KEY`. The pair mode needs `TMDB_API_KEY` in the API env file; without it `GET /pairs/sessions/:sessionId/next` returns `null` and the swipe screen shows "no more content".
-- **Google sign-in.** It needs Google OAuth values in the web env; `apps/web/.env.local.example` has none.
+- **Google sign-in.** The API needs `GOOGLE_CLIENT_ID` in its env file; the example leaves it empty, so `POST /auth/social` answers 503. The web side needs Google OAuth values in the web env; `apps/web/.env.local.example` has none.
 
 ## Dependencies
 

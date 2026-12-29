@@ -447,11 +447,12 @@
     },
     "/auth/social": {
       "post": {
+        "description": "Verifies the Google ID token against the configured client id and requires a verified e-mail. Signs in to the confirmed account with that e-mail, or creates a confirmed account. An account with that e-mail that was never confirmed is deleted and replaced.",
         "operationId": "AuthController_socialLogin",
         "parameters": [],
         "requestBody": {
           "required": true,
-          "description": "Social login data",
+          "description": "The Google ID token",
           "content": {
             "application/json": {
               "schema": {
@@ -525,10 +526,16 @@
             }
           },
           "400": {
-            "description": "Bad request - invalid data"
+            "description": "Bad request - id_token is missing or empty"
+          },
+          "401": {
+            "description": "Unauthorized - the Google ID token does not verify or has no verified e-mail"
+          },
+          "503": {
+            "description": "Service unavailable - Google sign-in is not configured"
           }
         },
-        "summary": "Social login (Google, Facebook, etc.)",
+        "summary": "Sign in with Google",
         "tags": ["Authentication"]
       }
     },
@@ -2116,25 +2123,13 @@
       "AuthSocialDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "id_token": {
             "type": "string",
-            "description": "User's full name",
-            "example": "John",
-            "minLength": 2,
-            "maxLength": 40
-          },
-          "email": {
-            "type": "string",
-            "description": "User's email address",
-            "example": "john.doe@example.com"
-          },
-          "picture": {
-            "type": "string",
-            "description": "User's profile picture URL",
-            "example": "https://example.com/profile.jpg"
+            "description": "The Google ID token (the `credential` that Google Identity Services returns)",
+            "example": "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
           }
         },
-        "required": ["name", "email", "picture"]
+        "required": ["id_token"]
       },
       "GetUserMovieIdsDto": {
         "type": "object",
