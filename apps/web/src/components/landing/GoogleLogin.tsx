@@ -1,79 +1,79 @@
 "use client";
 
-import GoogleIcon from "@mui/icons-material/Google";
-import type { Session } from "next-auth";
-import { signIn, useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Script from "next/script";
+import { useRef } from "react";
 import { toast } from "react-toastify";
 
+import { useLocale } from "@/hooks/useLocale";
 import { useSocialLoginUser } from "@/services/user/query-hooks";
-import { INextAuthUserData } from "@/types/user";
+import type { IGoogleCredentialResponse } from "@/types/google-identity";
+import { LanguageEnum } from "@/types/user";
 
-import { Button } from "../common";
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
+/** The widest button that Google renders. */
+const MAX_BUTTON_WIDTH = 400;
 
-export const GoogleLogin = () => {
-  const t = useTranslations("landing.auth");
-  const [isLoading, setIsLoading] = useState(false);
-  const { data: nextAuthData } = useSession() as { data: Session | null };
-  const { mutate: socialLoginUser, isPending: isLoginPending } =
-    useSocialLoginUser();
+/** Google names the Ukrainian language `uk`; the app locale is `ua`. */
+const toGoogleLocale = (locale: string) =>
+  locale === LanguageEnum.UA ? "uk" : locale;
 
-  const handleLogin = () => {
-    setIsLoading(true);
-    signIn("google", { callbackUrl: "/login" })
-      .catch(error => {
-        toast.error(error.message);
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  };
+type Props = {
+  clientId: string;
+};
 
-  const socialLogin = useCallback(
-    (data: INextAuthUserData) => {
-      const payload = {
-        email: data.email,
-        name: data.name,
-        picture: data.picture,
-      };
-      socialLoginUser(payload, {
-        onSuccess: response => {
-          console.log(" response:", response);
+const GoogleIdentityButton = ({ clientId }: Props) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const locale = useLocale();
+  const router = useRouter();
+  const { mutate: socialLoginUser } = useSocialLoginUser();
+
+  const handleCredential = ({ credential }: IGoogleCredentialResponse) => {
+    socialLoginUser(
+      { id_token: credential },
+      {
+        onSuccess: () => {
+          router.replace("/app/home");
         },
         onError: error => {
-          console.log(" error:", error);
           toast.error(error?.message);
         },
-      });
-    },
-    [socialLoginUser],
-  );
+      },
+    );
+  };
 
-  useEffect(() => {
-    if (nextAuthData) {
-      const userData = {
-        name: nextAuthData.user?.name ?? "",
-        email: nextAuthData?.user?.email ?? "",
-        picture: nextAuthData?.user?.image ?? "",
-      };
-      socialLogin(userData);
+  const renderButton = () => {
+    const container = containerRef.current;
+    const googleId = window.google?.accounts.id;
+    if (!container || !googleId) {
+      return;
     }
-  }, [nextAuthData, socialLogin]);
+    googleId.initialize({ client_id: clientId, callback: handleCredential });
+    googleId.renderButton(container, {
+      theme: "outline",
+      size: "large",
+      width: Math.min(container.clientWidth, MAX_BUTTON_WIDTH),
+      locale: toGoogleLocale(locale),
+    });
+  };
 
   return (
-    <Button
-      onClick={handleLogin}
-      aria-label={t("continueWithGoogle")}
-      customVariant="secondary"
-      disabled={isLoading}
-      className="w-full"
-      sx={{ fontSize: 16, padding: "12px 20px" }}
-      loading={isLoginPending || isLoading}
-      loadingPosition="start"
-      startIcon={(!isLoading || !isLoginPending) && <GoogleIcon />}
-    >
-      {t("continueWithGoogle")}
-    </Button>
+    <>
+      <Script
+        src={GOOGLE_SCRIPT_URL}
+        strategy="afterInteractive"
+        onReady={renderButton}
+      />
+      <div ref={containerRef} className="flex min-h-11 w-full justify-center" />
+    </>
   );
+};
+
+/** The Google sign-in button. Renders nothing when no Google client id is configured. */
+export const GoogleLogin = () => {
+  if (!GOOGLE_CLIENT_ID) {
+    return null;
+  }
+  return <GoogleIdentityButton clientId={GOOGLE_CLIENT_ID} />;
 };

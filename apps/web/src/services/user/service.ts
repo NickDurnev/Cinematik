@@ -57,7 +57,7 @@ export const socialLoginUser = async (
 ): Promise<IAuthData> => {
   try {
     const response = await apiClient.post<IApiResponse<IAuthData>>(
-      "auth/social-login",
+      "auth/social",
       dto,
     );
 
