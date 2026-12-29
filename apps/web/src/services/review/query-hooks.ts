@@ -11,11 +11,7 @@ import {
   updateReview,
 } from "@/services/review/service";
 
-import {
-  processAddQueryData,
-  processDeleteQueryData,
-  processUpdateQueryData,
-} from "../query-utils";
+import { processDeleteQueryData, processUpdateQueryData } from "../query-utils";
 
 export const useReviews = () =>
   useInfiniteQuery({
@@ -30,14 +26,14 @@ export const useReviews = () =>
     },
   });
 
+// The reviews list is a paged (infinite) query: after a create, success or
+// failure, it is read again, so a 409 shows the review that the API stored.
 export const useAddReview = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["add-review"],
     mutationFn: addReview,
-    onSuccess: ({ data }) => {
-      processAddQueryData(queryClient, ["reviews"], data);
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["reviews"] }),
   });
 };
 
