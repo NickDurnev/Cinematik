@@ -1,7 +1,12 @@
+import { UnauthorizedException } from "@nestjs/common";
 import { CreateEmailResponse } from "resend";
 
 import { User } from "@/auth/schema";
 import EmailService from "@/common/services/email.service";
+import {
+  GoogleProfile,
+  GoogleTokenService,
+} from "@/common/services/google-token.service";
 import {
   type DiscoverPage,
   TMDBMovie,
@@ -60,6 +65,30 @@ export class FakeEmailService
   ): CreateEmailResponse {
     this.sent.push({ kind, to: user.email, token: tokenFromLink(link) });
     return { data: { id: `fake-email-${this.sent.length}` }, error: null };
+  }
+}
+
+/**
+ * Google sign-in without Google: a test registers an ID token string with the
+ * profile it stands for. Any other token is refused with 401, as the real
+ * service refuses a token that does not verify.
+ */
+export class FakeGoogleTokenService
+  implements Pick<GoogleTokenService, "verify">
+{
+  private readonly profiles = new Map<string, GoogleProfile>();
+
+  /** Makes `idToken` verify as `profile`. */
+  accept(idToken: string, profile: GoogleProfile): void {
+    this.profiles.set(idToken, profile);
+  }
+
+  async verify(idToken: string): Promise<GoogleProfile> {
+    const profile = this.profiles.get(idToken);
+    if (!profile) {
+      throw new UnauthorizedException("FakeGoogleTokenService: token refused");
+    }
+    return profile;
   }
 }
 

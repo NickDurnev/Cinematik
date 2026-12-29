@@ -11,6 +11,10 @@ import { I18n, I18nContext, I18nService } from "nestjs-i18n";
 
 import EmailService from "@/common/services/email.service";
 import FormatDataService from "@/common/services/format-data.service";
+import {
+  GoogleProfile,
+  GoogleTokenService,
+} from "@/common/services/google-token.service";
 import { TokenService } from "@/common/services/token.service";
 import { AuthData, TokensData } from "@/types";
 
@@ -22,6 +26,19 @@ import {
 import { JwtPayload } from "./jwt-payload.interface";
 import UsersRepository from "./user.repository";
 
+const NAME_MIN_LENGTH = 2;
+const NAME_MAX_LENGTH = 40;
+
+/** A name that fits the 2–40 character rule of `IsName`. */
+function socialUserName({ name, email }: GoogleProfile): string {
+  const fromProfile = name.trim().slice(0, NAME_MAX_LENGTH);
+  if (fromProfile.length >= NAME_MIN_LENGTH) {
+    return fromProfile;
+  }
+  const fromEmail = email.split("@")[0].slice(0, NAME_MAX_LENGTH);
+  return fromEmail.length >= NAME_MIN_LENGTH ? fromEmail : "User";
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -31,6 +48,7 @@ export class AuthService {
     private emailService: EmailService,
     private formatDataService: FormatDataService,
     private tokenService: TokenService,
+    private googleTokenService: GoogleTokenService,
     private readonly i18n: I18nService,
   ) {}
 
@@ -86,11 +104,27 @@ export class AuthService {
     );
   }
 
-  async socialLogin(authSocialDto: AuthSocialDto): Promise<AuthData> {
-    let user = await this.usersRepository.findByEmail(authSocialDto.email);
+  /**
+   * Google sign-in. The e-mail comes from the verified Google ID token only.
+   * A confirmed account with that e-mail is signed in. An account that was
+   * never confirmed is replaced by a new one for the Google identity.
+   */
+  async socialLogin({ id_token }: AuthSocialDto): Promise<AuthData> {
+    const profile = await this.googleTokenService.verify(id_token);
+
+    let user = await this.usersRepository.findByEmail(profile.email);
+
+    if (user && !user.email_confirmed) {
+      await this.usersRepository.deleteUserById(user.id);
+      user = null;
+    }
 
     if (!user) {
-      user = await this.usersRepository.createUserBySocial(authSocialDto);
+      user = await this.usersRepository.createUserBySocial({
+        name: socialUserName(profile),
+        email: profile.email,
+        picture: profile.picture,
+      });
       if (!user) {
         throw new UnauthorizedException(
           this.i18n.t("auth.socialLoginFailed", {

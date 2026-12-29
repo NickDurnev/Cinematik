@@ -10,7 +10,7 @@ import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { DATABASE_CONNECTION } from "@/database/database.connection";
 
-import { AuthCredentialsDto, AuthSocialDto } from "./dto/auth-credentials.dto";
+import { AuthCredentialsDto } from "./dto/auth-credentials.dto";
 import { User, UserToken, users, userTokens } from "./schema";
 
 @Injectable()
@@ -47,13 +47,19 @@ class UsersRepository {
     }
   }
 
-  async createUserBySocial(authSocialDto: AuthSocialDto): Promise<User> {
-    const { name, email, picture } = authSocialDto;
-
+  async createUserBySocial({
+    name,
+    email,
+    picture,
+  }: {
+    name: string;
+    email: string;
+    picture: string | null;
+  }): Promise<User> {
     const user = {
       name,
       email,
-      picture,
+      picture: picture ?? "",
       email_confirmed: true,
     };
     try {
@@ -84,6 +90,19 @@ class UsersRepository {
           lang: I18nContext.current().lang,
         }),
       );
+    }
+  }
+
+  async deleteUserById(userId: string): Promise<User | undefined> {
+    try {
+      const [deletedUser] = await this.database
+        .delete(users)
+        .where(eq(users.id, userId))
+        .returning();
+      return deletedUser;
+    } catch (error) {
+      console.error("Database error during user deletion:", error);
+      throw new InternalServerErrorException();
     }
   }
 

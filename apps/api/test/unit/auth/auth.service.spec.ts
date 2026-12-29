@@ -1,6 +1,7 @@
 import {
   ConflictException,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -13,11 +14,12 @@ import { AuthService } from "@/auth/auth.service";
 import {
   AuthCredentialsDto,
   AuthSignInDto,
-  AuthSocialDto,
 } from "@/auth/dto/auth-credentials.dto";
+import { User } from "@/auth/schema";
 import UsersRepository from "@/auth/user.repository";
 import EmailService from "@/common/services/email.service";
 import FormatDataService from "@/common/services/format-data.service";
+import { GoogleTokenService } from "@/common/services/google-token.service";
 import { TokenService } from "@/common/services/token.service";
 import { AuthData, TokensData, UserData } from "@/types";
 
@@ -63,6 +65,7 @@ const mockUsersRepository = {
   findByEmail: jest.fn(),
   createUserByCredentials: jest.fn(),
   createUserBySocial: jest.fn(),
+  deleteUserById: jest.fn(),
   updateUserPassword: jest.fn(),
   findValidTokenByUserId: jest.fn(),
   createUserToken: jest.fn(),
@@ -108,6 +111,10 @@ const mockTokenService = {
   cleanupExpiredTokens: jest.fn(),
 };
 
+const mockGoogleTokenService = {
+  verify: jest.fn(),
+};
+
 describe("AuthService", () => {
   let service: AuthService;
   let repository: UsersRepository;
@@ -139,6 +146,10 @@ describe("AuthService", () => {
         {
           provide: TokenService,
           useValue: mockTokenService,
+        },
+        {
+          provide: GoogleTokenService,
+          useValue: mockGoogleTokenService,
         },
         {
           provide: I18nService,
@@ -230,6 +241,168 @@ describe("AuthService", () => {
       await expect(
         service.SignIn(signInDto, { t: jest.fn() } as any),
       ).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe("socialLogin", () => {
+    const googleProfile = {
+      email: "google.user@example.com",
+      name: "Google User",
+      picture: "https://example.com/google-picture.jpg",
+    };
+
+    const userRow = (overrides: Partial<User> = {}): User => ({
+      id: "user-1",
+      name: "Existing User",
+      email: googleProfile.email,
+      password: null,
+      picture: "",
+      email_confirmed: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+      ...overrides,
+    });
+
+    it("should create a confirmed user from the verified profile when the e-mail is new", async () => {
+      const created = userRow({ id: "new-user", name: googleProfile.name });
+      mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
+      mockUsersRepository.findByEmail.mockResolvedValue(null);
+      mockUsersRepository.createUserBySocial.mockResolvedValue(created);
+
+      const result = await service.socialLogin({ id_token: "id-token" });
+
+      expect(mockGoogleTokenService.verify).toHaveBeenCalledWith("id-token");
+      expect(repository.findByEmail).toHaveBeenCalledWith(googleProfile.email);
+      expect(repository.createUserBySocial).toHaveBeenCalledWith({
+        name: "Google User",
+        email: googleProfile.email,
+        picture: googleProfile.picture,
+      });
+      expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
+        created,
+      );
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        {
+          id: "new-user",
+          name: googleProfile.name,
+          email: googleProfile.email,
+        },
+        expect.any(Object),
+      );
+      expect(result).toEqual({
+        tokens: expect.any(Object),
+        user: mockUserData,
+      });
+    });
+
+    it("should cut the name to 40 characters when Google gives a longer one", async () => {
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        name: `  ${"a".repeat(45)}  `,
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(null);
+      mockUsersRepository.createUserBySocial.mockResolvedValue(userRow());
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.createUserBySocial).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "a".repeat(40) }),
+      );
+    });
+
+    it.each([
+      ["no name", ""],
+      ["a name shorter than 2 characters", " X "],
+    ])("should use the part of the e-mail before @ when Google gives %s", async (_label, name) => {
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        name,
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(null);
+      mockUsersRepository.createUserBySocial.mockResolvedValue(userRow());
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.createUserBySocial).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "google.user" }),
+      );
+    });
+
+    it('should use "User" when neither the name nor the e-mail gives 2 characters', async () => {
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        email: "x@example.com",
+        name: "",
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(null);
+      mockUsersRepository.createUserBySocial.mockResolvedValue(userRow());
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.createUserBySocial).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "User" }),
+      );
+    });
+
+    it("should sign in to the existing account when its e-mail is confirmed", async () => {
+      const existing = userRow({ id: "existing-user" });
+      mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
+      mockUsersRepository.findByEmail.mockResolvedValue(existing);
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
+      expect(repository.deleteUserById).not.toHaveBeenCalled();
+      expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
+        existing,
+      );
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        {
+          id: "existing-user",
+          name: existing.name,
+          email: existing.email,
+        },
+        expect.any(Object),
+      );
+    });
+
+    it("should delete the existing account and create a new one when its e-mail is not confirmed", async () => {
+      const unconfirmed = userRow({ id: "old-user", email_confirmed: false });
+      const created = userRow({ id: "new-user", name: googleProfile.name });
+      mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
+      mockUsersRepository.findByEmail.mockResolvedValue(unconfirmed);
+      mockUsersRepository.deleteUserById.mockResolvedValue(unconfirmed);
+      mockUsersRepository.createUserBySocial.mockResolvedValue(created);
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.deleteUserById).toHaveBeenCalledWith("old-user");
+      expect(repository.createUserBySocial).toHaveBeenCalledWith({
+        name: googleProfile.name,
+        email: googleProfile.email,
+        picture: googleProfile.picture,
+      });
+      expect(
+        mockUsersRepository.deleteUserById.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        mockUsersRepository.createUserBySocial.mock.invocationCallOrder[0],
+      );
+      expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
+        created,
+      );
+    });
+
+    it.each([
+      ["UnauthorizedException", new UnauthorizedException()],
+      ["ServiceUnavailableException", new ServiceUnavailableException()],
+    ])("should pass the %s through without a user lookup when the verifier throws it", async (_label, error) => {
+      mockGoogleTokenService.verify.mockRejectedValue(error);
+
+      await expect(service.socialLogin({ id_token: "id-token" })).rejects.toBe(
+        error,
+      );
+      expect(repository.findByEmail).not.toHaveBeenCalled();
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
     });
   });
 

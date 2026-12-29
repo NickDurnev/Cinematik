@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 
 import { ResponseCode } from "@/types";
@@ -66,6 +67,13 @@ describe("ResponseExceptionFilter", () => {
         message: "no",
       });
       expect(body().code).toBe(403);
+    });
+
+    it("should answer 503 with code 503 when the service is unavailable", () => {
+      filter.catch(new ServiceUnavailableException("later"), host);
+
+      expect(status).toHaveBeenCalledWith(503);
+      expect(body()).toMatchObject({ code: 503, message: "later" });
     });
 
     it("should keep the output for a status without a mapping", () => {

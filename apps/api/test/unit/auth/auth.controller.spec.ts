@@ -1,4 +1,4 @@
-import { HttpStatus } from "@nestjs/common";
+import { HttpStatus, ServiceUnavailableException } from "@nestjs/common";
 import { HTTP_CODE_METADATA } from "@nestjs/common/constants";
 import { Test, TestingModule } from "@nestjs/testing";
 import { I18nService } from "nestjs-i18n";
@@ -141,12 +141,8 @@ describe("AuthController", () => {
   });
 
   describe("socialLogin", () => {
-    it("should handle social login successfully", async () => {
-      const socialDto: AuthSocialDto = {
-        name: "Google User",
-        email: "googleuser@example.com",
-        picture: "https://google.com/picture.jpg",
-      };
+    it("should pass the id token to the service when the body is valid", async () => {
+      const socialDto: AuthSocialDto = { id_token: "google-id-token" };
 
       mockAuthService.socialLogin.mockResolvedValue(mockAuthData);
 
@@ -160,6 +156,17 @@ describe("AuthController", () => {
           message: "auth.socialLoginSuccessMessage",
         }),
       );
+    });
+
+    it("should pass the 503 through when Google sign-in is not configured", async () => {
+      const error = new ServiceUnavailableException(
+        "auth.googleSignInUnavailable",
+      );
+      mockAuthService.socialLogin.mockRejectedValue(error);
+
+      await expect(
+        controller.socialLogin({ id_token: "google-id-token" }),
+      ).rejects.toBe(error);
     });
   });
 

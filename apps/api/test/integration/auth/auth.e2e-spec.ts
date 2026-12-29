@@ -2,7 +2,7 @@ import * as request from "supertest";
 
 import { createTestApp, TestApp } from "../../helpers/app.helper";
 import { AuthHelper } from "../../helpers/auth.helper";
-import { resetDatabase } from "../../helpers/database.helper";
+import { createTestPool, resetDatabase } from "../../helpers/database.helper";
 import { TestDataFactory } from "../../helpers/test-data.factory";
 
 describe("Auth API (e2e)", () => {
@@ -201,6 +201,152 @@ describe("Auth API (e2e)", () => {
         .post("/auth/refresh")
         .send({ refresh_token: "dummy_token" })
         .expect(401);
+    });
+  });
+
+  describe("POST /auth/social", () => {
+    let tokenCount = 0;
+    /** Registers a new ID token with the fake Google service. */
+    const googleToken = (profile: {
+      email: string;
+      name?: string;
+      picture?: string | null;
+    }): string => {
+      tokenCount += 1;
+      const idToken = `google-id-token-${tokenCount}`;
+      t.google.accept(idToken, {
+        email: profile.email,
+        name: profile.name ?? "Google User",
+        picture: profile.picture ?? "https://example.com/google.jpg",
+      });
+      return idToken;
+    };
+
+    it("should create a confirmed account that works on GET /profile when the e-mail is new", async () => {
+      const email = "google-new@example.com";
+      const idToken = googleToken({ email, name: "Google New" });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: idToken })
+        .expect(201);
+
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({
+          email,
+          name: "Google New",
+          picture: "https://example.com/google.jpg",
+          email_confirmed: true,
+        }),
+      );
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(
+          "Authorization",
+          `Bearer ${response.body.data.tokens.access_token}`,
+        )
+        .expect(200);
+      expect(profile.body.data.id).toBe(response.body.data.user.id);
+    });
+
+    it("should sign in to the existing account when its e-mail is confirmed", async () => {
+      const { user, credentials } = await authHelper.createConfirmedUser();
+      const idToken = googleToken({
+        email: credentials.email,
+        name: "Another Name",
+      });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: idToken })
+        .expect(201);
+
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({
+          id: user.id,
+          name: user.name,
+          email_confirmed: true,
+        }),
+      );
+
+      // The password still signs in to the same account.
+      const signIn = await authHelper.signIn(
+        credentials.email,
+        credentials.password,
+      );
+      expect(signIn.user.id).toBe(user.id);
+    });
+
+    it("should replace the account and its library when its e-mail is not confirmed", async () => {
+      const userData = testDataFactory.createTestUser();
+      const old = await authHelper.signUp(userData);
+      const oldAuth = { Authorization: `Bearer ${old.accessToken}` };
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(oldAuth)
+        .send(testDataFactory.createTestMovie())
+        .expect(201);
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: googleToken({ email: userData.email }) })
+        .expect(201);
+
+      expect(response.body.data.user.id).not.toBe(old.user.id);
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({
+          email: userData.email,
+          email_confirmed: true,
+        }),
+      );
+      await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(oldAuth)
+        .expect(401);
+
+      const pool = createTestPool();
+      try {
+        const movies = await pool.query(
+          "SELECT id FROM movies WHERE user_id = $1",
+          [old.user.id],
+        );
+        expect(movies.rows).toEqual([]);
+      } finally {
+        await pool.end();
+      }
+    });
+
+    it("should return 401 when the Google token does not verify", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: "not-a-registered-token" })
+        .expect(401);
+    });
+
+    it("should return 400 when the body has no id_token", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({})
+        .expect(400);
+    });
+
+    it("should return 400 when id_token is empty", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: "" })
+        .expect(400);
+    });
+
+    it("should return 400 when the body is a name, e-mail and picture", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({
+          name: "Google User",
+          email: "profile-body@example.com",
+          picture: "https://example.com/google.jpg",
+        })
+        .expect(400);
     });
   });
 

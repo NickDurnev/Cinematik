@@ -67,3 +67,15 @@ describe("configValidationSchema PORT", () => {
     expect(result.data?.PORT).toBe(expected);
   });
 });
+
+describe("configValidationSchema GOOGLE_CLIENT_ID", () => {
+  it.each([
+    ["missing", {}],
+    ["empty", { GOOGLE_CLIENT_ID: "" }],
+    ["set", { GOOGLE_CLIENT_ID: "id.apps.googleusercontent.com" }],
+  ])("should accept the config when GOOGLE_CLIENT_ID is %s", (_name, overrides) => {
+    expect(
+      configValidationSchema.safeParse({ ...base, ...overrides }).success,
+    ).toBe(true);
+  });
+});

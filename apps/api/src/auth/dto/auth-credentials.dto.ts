@@ -1,8 +1,10 @@
+import { ApiProperty } from "@nestjs/swagger";
+import { IsNotEmpty, IsString } from "class-validator";
+
 import {
   IsEmail,
   IsName,
   IsPassword,
-  IsPictureUrl,
 } from "@/common/decorators/dto.decorators";
 
 export class AuthCredentialsDto {
@@ -17,14 +19,14 @@ export class AuthCredentialsDto {
 }
 
 export class AuthSocialDto {
-  @IsName()
-  name: string;
-
-  @IsEmail()
-  email: string;
-
-  @IsPictureUrl()
-  picture: string;
+  @ApiProperty({
+    description:
+      "The Google ID token (the `credential` that Google Identity Services returns)",
+    example: "eyJhbGciOiJSUzI1NiIsImtpZCI6...",
+  })
+  @IsString()
+  @IsNotEmpty()
+  id_token: string;
 }
 
 export class AuthSignInDto {

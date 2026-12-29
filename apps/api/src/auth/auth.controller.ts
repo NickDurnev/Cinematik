@@ -96,10 +96,28 @@ export class AuthController {
   }
 
   @Post("/social")
-  @ApiOperation({ summary: "Social login (Google, Facebook, etc.)" })
+  @ApiOperation({
+    summary: "Sign in with Google",
+    description:
+      "Verifies the Google ID token against the configured client id and requires a verified " +
+      "e-mail. Signs in to the confirmed account with that e-mail, or creates a confirmed account. " +
+      "An account with that e-mail that was never confirmed is deleted and replaced.",
+  })
   @ApiBody(SocialLoginApiBody)
   @ApiResponse(SignUpApiResponse)
-  @ApiResponse({ status: 400, description: "Bad request - invalid data" })
+  @ApiResponse({
+    status: 400,
+    description: "Bad request - id_token is missing or empty",
+  })
+  @ApiResponse({
+    status: 401,
+    description:
+      "Unauthorized - the Google ID token does not verify or has no verified e-mail",
+  })
+  @ApiResponse({
+    status: 503,
+    description: "Service unavailable - Google sign-in is not configured",
+  })
   async socialLogin(
     @Body() authSocialDto: AuthSocialDto,
   ): Promise<ResponseWrapper<AuthData>> {

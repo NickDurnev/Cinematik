@@ -24,6 +24,7 @@ export const configValidationSchema = z
     CLIENT_APP_BASE_URL: z.string(),
     TMDB_API_KEY: z.string(),
     TMDB_BASE_URL: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string().optional(),
   })
   .superRefine((config, ctx) => {
     if (
