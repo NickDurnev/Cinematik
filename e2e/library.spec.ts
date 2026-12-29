@@ -138,10 +138,13 @@ test("a title goes into the library, changes category and leaves it", async ({
     await expect(remove).toBeEnabled();
   });
 
-  await test.step("4. The favourites gallery opens each title page", async () => {
+  await test.step("4. The favourites gallery shows the genres and opens each title page", async () => {
     await openGallery(page, "favorites");
     await expect(card(LIBRARY_SHOW.name)).toBeVisible();
     await expect(card(LIBRARY_MOVIE.title)).toBeVisible();
+    // Each card shows the first genre of its stored entry.
+    await expect(card(LIBRARY_SHOW.name)).toContainText(LIBRARY_SHOW.genre);
+    await expect(card(LIBRARY_MOVIE.title)).toContainText(LIBRARY_MOVIE.genre);
 
     await card(LIBRARY_SHOW.name).click();
     await expect(page).toHaveURL(new RegExp(`${SHOW_PAGE}$`));

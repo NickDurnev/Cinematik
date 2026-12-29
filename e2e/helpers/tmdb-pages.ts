@@ -4,19 +4,27 @@ import type { BrowserContext, Route } from "@playwright/test";
  * The titles that `serveTitlePages` serves. The web app reads TMDB from the
  * browser (`imdbApiClient`), so the title pages need TMDB data in the page.
  */
-export const LIBRARY_MOVIE = { id: 910001, title: "Library Movie" } as const;
-export const LIBRARY_SHOW = { id: 910001, name: "Library Show" } as const;
+export const LIBRARY_MOVIE = {
+  id: 910001,
+  title: "Library Movie",
+  genre: "Action",
+} as const;
+export const LIBRARY_SHOW = {
+  id: 910001,
+  name: "Library Show",
+  genre: "Action & Adventure",
+} as const;
 
 const TMDB_API = "https://api.themoviedb.org/3/";
 
 const MOVIE_GENRES = [
-  { id: 28, name: "Action" },
+  { id: 28, name: LIBRARY_MOVIE.genre },
   { id: 35, name: "Comedy" },
   { id: 18, name: "Drama" },
 ];
 
 const TV_GENRES = [
-  { id: 10759, name: "Action & Adventure" },
+  { id: 10759, name: LIBRARY_SHOW.genre },
   { id: 35, name: "Comedy" },
   { id: 18, name: "Drama" },
 ];
