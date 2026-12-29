@@ -14,6 +14,7 @@ import {
 import { useLibraryMovies } from "@/services/library/query-hooks";
 import { CategoryEnum } from "@/types/library";
 import { IMovie } from "@/types/movie";
+import { MediaType } from "@/types/pairs";
 
 interface Props {
   category: CategoryEnum;
@@ -74,7 +75,9 @@ export const LibraryGallery = ({ category, title }: Props) => {
         <ul className="gallery-container">
           {items.map(item => (
             <li key={item.id}>
-              <CustomLink href={`/app/movies/${item.id}`}>
+              <CustomLink
+                href={`/app/${item.media_type === MediaType.TV ? "tv-shows" : "movies"}/${item.idb_id}`}
+              >
                 <ContentCard data={item as unknown as IMovie} />
               </CustomLink>
             </li>
