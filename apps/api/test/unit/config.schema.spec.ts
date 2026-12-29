@@ -55,3 +55,15 @@ describe("configValidationSchema TMDB_BASE_URL", () => {
     expect(result.success).toBe(true);
   });
 });
+
+describe("configValidationSchema PORT", () => {
+  it.each([
+    ["unset", undefined, 8080],
+    ["empty", "", 8080],
+    ["a number string", "8090", 8090],
+  ])("should read PORT when it is %s", (_label, port, expected) => {
+    const result = configValidationSchema.safeParse({ ...base, PORT: port });
+    expect(result.success).toBe(true);
+    expect(result.data?.PORT).toBe(expected);
+  });
+});

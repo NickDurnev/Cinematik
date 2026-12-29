@@ -1,4 +1,5 @@
 import { Logger, ValidationPipe } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 
@@ -33,7 +34,7 @@ async function bootstrap() {
 
   SwaggerModule.setup("api", app, document);
 
-  const PORT = process.env.PORT;
+  const PORT = app.get(ConfigService).get<number>("PORT");
   await app.listen(PORT);
   logger.log(`Application is running on port ${PORT}`);
 }

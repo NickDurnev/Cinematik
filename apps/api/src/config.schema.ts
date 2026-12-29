@@ -8,7 +8,10 @@ import {
 
 export const configValidationSchema = z
   .object({
-    PORT: z.coerce.number().default(8080),
+    PORT: z.preprocess(
+      value => (value === "" ? undefined : value),
+      z.coerce.number().default(8080),
+    ),
     STAGE: z.string(),
     DB_USER: z.string(),
     DB_PASSWORD: z.string(),
