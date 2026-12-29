@@ -124,6 +124,8 @@ describe("Profile API (e2e)", () => {
       let auth: { Authorization: string };
       let credentials: { email: string; password: string };
       let userId: string;
+      let reviewId: string;
+      let movieId: string;
 
       beforeAll(async () => {
         const created = await authHelper.createConfirmedUser();
@@ -131,16 +133,20 @@ describe("Profile API (e2e)", () => {
         userId = created.user.id;
         auth = { Authorization: `Bearer ${created.accessToken}` };
 
-        await request(t.app.getHttpServer())
+        const review = await request(t.app.getHttpServer())
           .post("/reviews")
           .set(auth)
           .send({ text: "A review long enough to pass.", rating: "5" })
           .expect(201);
-        await request(t.app.getHttpServer())
+        reviewId = review.body.data.id;
+        const movie = await request(t.app.getHttpServer())
           .post("/movies")
           .set(auth)
           .send(factory.createTestMovie())
           .expect(201);
+        movieId = movie.body.data.id;
+        expect(reviewId).toEqual(expect.any(String));
+        expect(movieId).toEqual(expect.any(String));
       });
 
       it("should be deleted with its review and its library", async () => {
@@ -166,6 +172,18 @@ describe("Profile API (e2e)", () => {
           );
           expect(reviews.rows).toEqual([]);
           expect(movies.rows).toEqual([]);
+
+          // The rows themselves are gone, not kept with a null user id.
+          const reviewRows = await pool.query(
+            "SELECT id FROM reviews WHERE id = $1",
+            [reviewId],
+          );
+          const movieRows = await pool.query(
+            "SELECT id FROM movies WHERE id = $1",
+            [movieId],
+          );
+          expect(reviewRows.rows).toEqual([]);
+          expect(movieRows.rows).toEqual([]);
         } finally {
           await pool.end();
         }
