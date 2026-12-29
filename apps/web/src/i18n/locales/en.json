@@ -94,6 +94,10 @@
       "movie": "Movie",
       "tvShow": "TV Show"
     },
+    "library": {
+      "emptyTitle": "Nothing here yet",
+      "emptyText": "Titles you add will show up here."
+    },
     "search": {
       "placeholder": "Search..."
     },

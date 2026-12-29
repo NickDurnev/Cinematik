@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import { toast } from "react-toastify";
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export const LibraryGallery = ({ category, title }: Props) => {
+  const t = useTranslations("app.library");
   const { ref: listRef, inView } = useInView({ threshold: 0.1 });
 
   const {
@@ -67,11 +69,9 @@ export const LibraryGallery = ({ category, title }: Props) => {
         fallback={
           <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-hairline border-dashed p-10 text-center">
             <h2 className="font-technovier text-foreground text-xl uppercase">
-              Nothing here yet
+              {t("emptyTitle")}
             </h2>
-            <p className="text-muted-foreground">
-              Titles you add will show up here.
-            </p>
+            <p className="text-muted-foreground">{t("emptyText")}</p>
           </div>
         }
       >
