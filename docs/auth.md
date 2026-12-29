@@ -19,7 +19,7 @@ Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps
 | Flow | Route | What happens |
 | --- | --- | --- |
 | Sign-up | `POST /auth/signup` `{ name, email, password }` | Validation (`apps/api/src/common/decorators/dto.decorators.ts`): name 2–40 chars, password 8–32 chars with an upper-case letter, a lower-case letter and a digit or symbol. 409 when the e-mail exists. Creates the user (bcrypt hash, `email_confirmed: false`), stores an `email_confirmation` token in `user_tokens` (32 random bytes, hex, 24 h), sends the e-mail with the link `${CLIENT_APP_BASE_URL}/confirm-email?token=…`, returns tokens and user |
-| Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
+| Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true` and `email_confirmed_once: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
 | Sign-in | `POST /auth/signin` `{ email, password }` | bcrypt compare (401 on mismatch); 401 when `email_confirmed` is false; returns tokens and user |
 | Google sign-in | `POST /auth/social` `{ id_token }` | 400 when `id_token` is missing, empty or longer than 8192 characters. 503 when `GOOGLE_CLIENT_ID` is not set. `GoogleTokenService` (`apps/api/src/common/services/google-token.service.ts`) verifies the Google ID token with `google-auth-library` (signature, issuer, expiry, audience = `GOOGLE_CLIENT_ID`) and requires `email_verified: true`; otherwise 401. A refused token is logged as a fixed line. The verified e-mail then decides the account (see [Google sign-in and existing accounts](#google-sign-in-and-existing-accounts)). Returns tokens and user (status 201) |
 | Refresh | `POST /auth/refresh` `{ refresh_token }` | Gives a new access token when the old one expires; 401 for an invalid refresh token |
@@ -34,12 +34,15 @@ The API signs in to an existing account only when Google manages the address: a 
 
 | An account with the verified e-mail | Result |
 | --- | --- |
-| Does not exist | A new account: `email_confirmed: true`, no password, Google's picture. The name is Google's name, trimmed and cut to 40 characters; when that is shorter than 2 characters, the part of the e-mail before `@` (cut to 40), else `User` |
+| Does not exist | A new account: `email_confirmed: true` and `email_confirmed_once: true`, no password, Google's picture. The name is Google's name, trimmed and cut to 40 characters; when that is shorter than 2 characters, the part of the e-mail before `@` (cut to 40), else `User` |
 | Exists, Google does not manage the address | 409 with a message that asks the user to sign in with the password of the account. Nothing changes |
 | Exists, `email_confirmed: true` | Sign-in to that account. Its name, picture and password stay as they are |
-| Exists, `email_confirmed: false` | The API deletes that account (its library, reviews and pairs go with it by the foreign keys, and its tokens answer 401) and creates a new account as in the first row. The delete and the insert run in one transaction, and the delete matches the account only while it is still not confirmed |
+| Exists, `email_confirmed: false`, `email_confirmed_once: true` (a profile e-mail change waits for confirmation) | 409 with a message that asks the user to confirm the new e-mail address first. Nothing changes |
+| Exists, `email_confirmed: false`, `email_confirmed_once: false` (the e-mail was never confirmed) | The API deletes that account (its library, reviews and pairs go with it by the foreign keys, and its tokens answer 401) and creates a new account as in the first row. The delete and the insert run in one transaction, and the delete matches the account only while its e-mail is still not confirmed and was never confirmed |
 
-E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail.
+The API checks the rows in this order: first whether Google manages the address, then the confirmation state of the account.
+
+E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail; `email_confirmed_once` stays as it is. Confirming an e-mail (`GET /auth/confirm-email`) sets both `email_confirmed` and `email_confirmed_once` to true.
 
 ## Guards
 

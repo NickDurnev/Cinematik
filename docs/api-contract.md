@@ -31,7 +31,7 @@ The REST surface of the API, per module: method, path, auth and purpose. Request
 | --- | --- | --- | --- |
 | POST | `/auth/signup` | — | Create an account from name, e-mail and password; send a confirmation e-mail; return tokens and user |
 | POST | `/auth/signin` | — | E-mail and password sign-in; refuses an unconfirmed e-mail; returns tokens and user |
-| POST | `/auth/social` | — | Google sign-in: verify the Google ID token in `{ id_token }` against `GOOGLE_CLIENT_ID` (verified e-mail required), sign in to or create the account, return tokens and user; 400 without `id_token` or with one longer than 8192 characters, 401 for a token that does not verify, 409 when the account exists and Google does not manage the address, 503 when `GOOGLE_CLIENT_ID` is not set ([auth.md](auth.md#google-sign-in-and-existing-accounts)) |
+| POST | `/auth/social` | — | Google sign-in: verify the Google ID token in `{ id_token }` against `GOOGLE_CLIENT_ID` (verified e-mail required), sign in to or create the account, return tokens and user; 400 without `id_token` or with one longer than 8192 characters, 401 for a token that does not verify, 409 when the account exists and Google does not manage the address or the account waits for the confirmation of a new e-mail, 503 when `GOOGLE_CLIENT_ID` is not set ([auth.md](auth.md#google-sign-in-and-existing-accounts)) |
 | POST | `/auth/refresh` | — | Exchange `refresh_token` for a new access token |
 | POST | `/auth/forgot-password` | — | Create a reset token and send the reset e-mail |
 | POST | `/auth/reset-password` | — | Set a new password with a reset token |
