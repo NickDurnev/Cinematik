@@ -55,24 +55,21 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
     isRemovePending;
   const isWatched = libraryEntry?.category === CategoryEnum.WATCHED;
 
-  const handleMainClick = () => {
-    if (!libraryEntry) {
-      addToLibrary(
-        { ...entry, category: CategoryEnum.FAVORITES },
-        { onError: showError },
-      );
-      return;
-    }
-    updateEntry(
-      {
-        id: libraryEntry.id,
-        category:
-          libraryEntry.category === CategoryEnum.FAVORITES
-            ? CategoryEnum.WATCHED
-            : CategoryEnum.FAVORITES,
-      },
+  const handleAddClick = () => {
+    addToLibrary(
+      { ...entry, category: CategoryEnum.FAVORITES },
       { onError: showError },
     );
+  };
+
+  // Only a favourite can move: the control is disabled for a watched title.
+  const handleWatchedClick = () => {
+    if (libraryEntry) {
+      updateEntry(
+        { id: libraryEntry.id, category: CategoryEnum.WATCHED },
+        { onError: showError },
+      );
+    }
   };
 
   const handleRemoveClick = () => {
@@ -86,7 +83,7 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
       when={libraryEntry}
       fallback={
         <Button
-          onClick={handleMainClick}
+          onClick={handleAddClick}
           disabled={isBusy}
           endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
           loading={isAddPending}
@@ -99,7 +96,7 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
       }
     >
       <Button
-        onClick={handleMainClick}
+        onClick={handleWatchedClick}
         disabled={isBusy || isWatched}
         endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
         loading={isUpdatePending}
