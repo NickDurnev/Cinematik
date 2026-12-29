@@ -8,7 +8,10 @@ import {
   type AppNotificationToastData,
 } from "./AppNotificationToast";
 import { MatchToastContent, type MatchToastData } from "./MatchToastContent";
-import { PairRequestAcceptedToastContent } from "./PairRequestAcceptedToastContent";
+import {
+  PairRequestAcceptedToastContent,
+  type PairRequestAcceptedToastData,
+} from "./PairRequestAcceptedToastContent";
 
 type ToastOptionsWithoutData = Omit<ToastOptions, "data">;
 
@@ -29,9 +32,11 @@ export function showMatchToast(
 
 /** Show in-app toast when a pair request was accepted (replaces browser Notification). */
 export function showPairRequestAcceptedToast(
+  data: PairRequestAcceptedToastData,
   options?: ToastOptionsWithoutData,
 ) {
   toast(PairRequestAcceptedToastContent, {
+    data,
     type: "success",
     autoClose: 5000,
     closeOnClick: true,

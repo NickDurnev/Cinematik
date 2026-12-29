@@ -10,6 +10,7 @@ import type {
   SendPairRequestDto,
 } from "@/types/pairs";
 
+import { clearOwnAction, markOwnAction } from "./own-actions";
 import { pairsService } from "./service";
 
 // ==================== Query Keys ====================
@@ -114,6 +115,9 @@ export function useCreateSession() {
       pairId: string;
       data: CreateSessionDto;
     }) => pairsService.createSession(pairId, data),
+    // The API sends the session-created event to this tab too: skip its toast here.
+    onMutate: ({ pairId }) => markOwnAction("session-created", pairId),
+    onError: (_error, { pairId }) => clearOwnAction("session-created", pairId),
     onSuccess: (_, { pairId }) => {
       queryClient.invalidateQueries({
         queryKey: pairsKeys.sessions.active(pairId),
@@ -146,6 +150,9 @@ export function useProposeFilters() {
       sessionId: string;
       data: ProposeFiltersDto;
     }) => pairsService.proposeFilters(pairId, sessionId, data),
+    // The API sends the filters-proposed event to this tab too: skip its toast here.
+    onMutate: ({ pairId }) => markOwnAction("filters-proposed", pairId),
+    onError: (_error, { pairId }) => clearOwnAction("filters-proposed", pairId),
     onSuccess: (_, { pairId }) => {
       queryClient.invalidateQueries({
         queryKey: pairsKeys.sessions.active(pairId),
@@ -165,6 +172,9 @@ export function useAcceptFilters() {
       pairId: string;
       sessionId: string;
     }) => pairsService.acceptFilters(pairId, sessionId),
+    // The API sends the filters-accepted event to this tab too: skip its toast here.
+    onMutate: ({ pairId }) => markOwnAction("filters-accepted", pairId),
+    onError: (_error, { pairId }) => clearOwnAction("filters-accepted", pairId),
     onSuccess: (_, { pairId }) => {
       queryClient.invalidateQueries({
         queryKey: pairsKeys.sessions.active(pairId),
@@ -184,6 +194,9 @@ export function useEndSession() {
       pairId: string;
       sessionId: string;
     }) => pairsService.endSession(pairId, sessionId),
+    // The API sends the session-ended event to this tab too: skip its toast here.
+    onMutate: ({ pairId }) => markOwnAction("session-ended", pairId),
+    onError: (_error, { pairId }) => clearOwnAction("session-ended", pairId),
     onSuccess: (_, { pairId }) => {
       queryClient.invalidateQueries({
         queryKey: pairsKeys.sessions.active(pairId),

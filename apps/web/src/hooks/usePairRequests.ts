@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { pairsKeys } from "@/services/pairs/query-hooks";
 import type {
   PairRequestEvent,
   PairRequestResponseEvent,
@@ -27,7 +28,7 @@ export function usePairRequests() {
 
         // Invalidate pending requests query
         queryClient.invalidateQueries({
-          queryKey: ["pairs", "pending-requests"],
+          queryKey: pairsKeys.requests.pending(),
         });
 
         // In-app toast for new request is shown by NotificationListener

@@ -8,4 +8,7 @@ export {
   showMatchToast,
   showPairRequestAcceptedToast,
 } from "./notify";
-export { PairRequestAcceptedToastContent } from "./PairRequestAcceptedToastContent";
+export {
+  PairRequestAcceptedToastContent,
+  type PairRequestAcceptedToastData,
+} from "./PairRequestAcceptedToastContent";

@@ -41,7 +41,8 @@ function tvShow(index) {
     poster_path: `/stub-show-${pad(index)}.jpg`,
     overview: `Overview of Stub Show ${pad(index)}.`,
     vote_average: 7,
-    first_air_date: "2020-01-01",
+    // Dateless on purpose: a show without a date must still get the TV details route.
+    first_air_date: "",
     genre_ids: [TV_GENRES[index % TV_GENRES.length].id],
   };
 }

@@ -10,6 +10,7 @@ import {
   showPairRequestAcceptedToast,
 } from "@/components/common/Toast";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { consumeOwnAction } from "@/services/pairs/own-actions";
 import type { WebSocketEvent } from "@/types/websocket";
 
 const PAIRS_PATH = "/app/pairs";
@@ -26,11 +27,18 @@ export function GlobalNotificationListener() {
   useEffect(() => {
     const unsubSessionCreated = ws.onSessionCreated(
       ({ data }: WebSocketEvent<{ pair_id?: string; pairId?: string }>) => {
+        const pairId = data.pair_id ?? data.pairId;
+        // This tab created the session: no toast for its own action.
+        if (pairId && consumeOwnAction("session-created", pairId)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationSessionCreated"),
             message: t("notificationSessionCreatedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -39,11 +47,16 @@ export function GlobalNotificationListener() {
 
     const unsubFiltersProposed = ws.onFiltersProposed(
       ({ data }: WebSocketEvent<{ session: { pair_id: string } }>) => {
+        if (consumeOwnAction("filters-proposed", data.session.pair_id)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationFiltersProposed"),
             message: t("notificationFiltersProposedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -52,11 +65,16 @@ export function GlobalNotificationListener() {
 
     const unsubFiltersAccepted = ws.onFiltersAccepted(
       ({ data }: WebSocketEvent<{ session: { pair_id: string } }>) => {
+        if (consumeOwnAction("filters-accepted", data.session.pair_id)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationFiltersAccepted"),
             message: t("notificationFiltersAcceptedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -65,11 +83,16 @@ export function GlobalNotificationListener() {
 
     const unsubSessionEnded = ws.onSessionEnded(
       ({ data }: WebSocketEvent<{ pair_id: string }>) => {
+        if (consumeOwnAction("session-ended", data.pair_id)) {
+          return;
+        }
         showAppNotificationToast(
           {
             title: t("notificationSessionEnded"),
             message: t("notificationSessionEndedMessage"),
             onGoToPairs: goToPairs,
+            closeLabel: t("toastClose"),
+            goToPairsLabel: t("toastGoToPairs"),
           },
           { onClick: goToPairs },
         );
@@ -87,7 +110,12 @@ export function GlobalNotificationListener() {
         // The swiper who completes the match also gets the REST answer toast
         // (SwipeScreen); both use the match id as toastId, so one toast shows.
         showMatchToast(
-          { title: data.title, poster_path: data.poster_path },
+          {
+            heading: t("matchToastTitle"),
+            body: t("matchToastBody", { title: data.title }),
+            closeLabel: t("toastClose"),
+            poster_path: data.poster_path,
+          },
           { onClick: goToPairs, toastId: data.id },
         );
       },
@@ -96,7 +124,14 @@ export function GlobalNotificationListener() {
     const unsubPairRequestResponse = ws.onPairRequestResponse(
       ({ data }: WebSocketEvent<{ accepted: boolean }>) => {
         if (data.accepted) {
-          showPairRequestAcceptedToast({ onClick: goToPairs });
+          showPairRequestAcceptedToast(
+            {
+              heading: t("pairRequestAcceptedTitle"),
+              body: t("pairRequestAcceptedMessage"),
+              closeLabel: t("toastClose"),
+            },
+            { onClick: goToPairs },
+          );
         }
       },
     );

@@ -14,8 +14,8 @@ Every page under `/app` mounts `GlobalNotificationListener` and `NotificationLis
 | --- | --- |
 | UI | `InviteUI` searches users with `GET /users/search?query=` (case-insensitive match on `users.name`) and sends the request with the chosen user's e-mail |
 | REST | `POST /pairs/requests` with `{ username?, email? }` → `sendPairRequest` |
-| Checks | one of `username` / `email` is given (400); the user exists (404; `username` is compared with `users.name`, `email` with `users.email`); not yourself (400); not already paired, in either order (400); no pending request in either direction (400) |
-| Writes | a `pair_requests` row, `status: "pending"`, `expires_at` = now + 7 days |
+| Checks | one of `username` / `email` is given (400); the user exists (404; `username` is compared with `users.name`, `email` with `users.email`); not yourself (400); not already paired, in either order (400); no pending request that is not expired, in either direction (400) |
+| Writes | a `pair_requests` row, `status: "pending"`, `expires_at` = now + 7 days. A request that is past its expiry is not listed |
 | Socket | `pair-request` to `user:<requestedId>` |
 | Web reaction | `NotificationListener` shows a toast with accept and reject buttons. `InviteUI` also lists incoming requests from `GET /pairs/requests` (pending requests where the caller is `requested_id`) |
 
@@ -66,7 +66,7 @@ The service loads the pair through `session.pair_id`.
 | Socket | `filters-accepted` to `pair:<pairId>` |
 | Web reaction | the accepting user's mutation invalidates the active-session query; on the creator's side `usePairEvents` invalidates it on `filters-accepted`. When `GET .../sessions/active` returns an `active` session, `SessionView` renders `SwipeScreen` |
 
-The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `session-created`, `filters-proposed`, `filters-accepted` and `session-ended`.
+The web handlers for `session-created`, `filters-proposed`, `filters-accepted` and `session-ended` show a toast, except in the tab that made the change: the mutation hook records the action (`services/pairs/own-actions.ts`, valid 15 s), and the handler skips the toast for the matching event. The refetch on the event still runs. The caller's mutation hooks invalidate the active-session query; on the partner's side `usePairEvents` invalidates it on `session-created`, `filters-proposed`, `filters-accepted` and `session-ended`.
 
 ## 6. Swipe
 

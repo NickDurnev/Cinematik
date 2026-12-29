@@ -22,13 +22,15 @@ import {
   useRecordSwipe,
 } from "@/services/pairs/query-hooks";
 import { IMovie } from "@/types/movie";
-import { SwipeDirection } from "@/types/pairs";
+import { MediaType, SwipeDirection } from "@/types/pairs";
 import type { PartnerSwipedEvent } from "@/types/websocket";
 import { SPRING, useMotionSafe } from "@/utils/motion";
 
 interface SwipeScreenProps {
   pairId: string;
   sessionId: string;
+  // The media type of the session (session.media_type in SessionView).
+  mediaType: MediaType;
   onExit: () => void;
   // Whether the partner is connected to the app (usePresence in SessionView).
   isPartnerOnline: boolean;
@@ -42,6 +44,7 @@ const SWIPE_THRESHOLD = 100;
 export const SwipeScreen = ({
   pairId,
   sessionId,
+  mediaType,
   onExit,
   isPartnerOnline,
   isPartnerTyping,
@@ -131,9 +134,9 @@ export const SwipeScreen = ({
 
   const controlsDisabled = recordSwipe.isPending;
 
-  // Movies carry releaseDate, TV shows firstAirDate — route accordingly.
+  // The session media type picks the details route, not the dates of the title.
   const detailHref = `/app/${
-    content.firstAirDate && !content.releaseDate ? "tv-shows" : "movies"
+    mediaType === MediaType.TV ? "tv-shows" : "movies"
   }/${content.id}`;
 
   // A tap (no drag) opens the details page. The session is keyed by the pair in

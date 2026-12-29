@@ -20,7 +20,9 @@ type EventCallback<T = unknown> = (data: WebSocketEvent<T>) => void;
 export class PairsWebSocketService {
   private socket: Socket | null = null;
   private eventHandlers: Map<string, Set<EventCallback>> = new Map();
-  private isInitialized = false;
+  // The token of the current socket. A second connect with the same token keeps
+  // the socket that is connecting or connected.
+  private token: string | null = null;
   // Pair rooms this tab is in. The server drops the rooms of a closed socket, so
   // every connect (the first one and each reconnect) joins them again.
   private joinedPairs: Set<string> = new Set();
@@ -50,14 +52,14 @@ export class PairsWebSocketService {
    * @param token JWT access token
    */
   connect(token: string): void {
-    if (this.isInitialized && this.socket?.connected) {
-      console.warn("WebSocket already initialized");
+    if (this.socket?.active && this.token === token) {
       return;
     }
 
     if (this.socket) {
       this.socket.disconnect();
     }
+    this.token = token;
 
     const url = `${WEBSOCKET_CONFIG.url}${WEBSOCKET_CONFIG.namespace}`;
 
@@ -69,7 +71,6 @@ export class PairsWebSocketService {
 
     this.setupEventListeners();
     this.socket.connect();
-    this.isInitialized = true;
 
     console.log("WebSocket connecting to:", url);
   }
@@ -81,7 +82,7 @@ export class PairsWebSocketService {
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
-      this.isInitialized = false;
+      this.token = null;
       this.eventHandlers.clear();
       this.joinedPairs.clear();
       this.setOnlineUsers(new Set());
@@ -122,6 +123,16 @@ export class PairsWebSocketService {
       // A replaced socket closes after the new one may have connected.
       if (socket === this.socket) {
         this.setOnlineUsers(new Set());
+      }
+    });
+
+    // After the last reconnect attempt the socket stays active and opens no
+    // connection. Close it, so that the next connect() opens a new socket; the
+    // joined pairs stay for that connect. The online users are already empty:
+    // the "disconnect" handler above ran when the connection closed.
+    this.socket.io.on("reconnect_failed", () => {
+      if (socket === this.socket) {
+        socket.disconnect();
       }
     });
 

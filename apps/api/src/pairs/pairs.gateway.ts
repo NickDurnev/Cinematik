@@ -148,11 +148,28 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   // ==================== Presence ====================
 
+  // The join waits for a database read and the leave does not. The two handlers of
+  // one socket share a queue, so room changes take effect in the order the
+  // messages arrived. Other sockets do not wait.
+  private inOrder(
+    client: Socket,
+    work: () => Promise<void> | void,
+  ): Promise<void> {
+    const previous: Promise<void> = client.data.roomQueue ?? Promise.resolve();
+    const run = previous.then(work);
+    client.data.roomQueue = run.catch(() => undefined);
+    return run;
+  }
+
   @SubscribeMessage("join-pair")
-  async handleJoinPair(
+  handleJoinPair(
     @ConnectedSocket() client: Socket,
     @MessageBody() pairId: string,
-  ) {
+  ): Promise<void> {
+    return this.inOrder(client, () => this.joinPair(client, pairId));
+  }
+
+  private async joinPair(client: Socket, pairId: string) {
     const userId: string | undefined = client.data.userId;
 
     let isMember = false;
@@ -193,14 +210,16 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleLeavePair(
     @ConnectedSocket() client: Socket,
     @MessageBody() pairId: string,
-  ) {
-    client.leave(`pair:${pairId}`);
-    this.logger.log(`User ${client.data.userId} left pair room ${pairId}`);
+  ): Promise<void> {
+    return this.inOrder(client, () => {
+      client.leave(`pair:${pairId}`);
+      this.logger.log(`User ${client.data.userId} left pair room ${pairId}`);
 
-    // Notify other user in the pair
-    client.to(`pair:${pairId}`).emit("pair-user-offline", {
-      userId: client.data.userId,
-      pairId,
+      // Notify other user in the pair
+      client.to(`pair:${pairId}`).emit("pair-user-offline", {
+        userId: client.data.userId,
+        pairId,
+      });
     });
   }
 

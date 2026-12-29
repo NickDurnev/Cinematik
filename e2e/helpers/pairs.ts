@@ -61,7 +61,7 @@ export function nextPairEvent(page: Page, event: string): Promise<unknown> {
  * which the server sends to a socket after its handshake, when the socket is in
  * its `user:<id>` room. Register it before the navigation that opens the socket.
  */
-function nextSocketReady(page: Page): Promise<void> {
+export function nextSocketReady(page: Page): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       page.off("websocket", onSocket);
@@ -71,8 +71,8 @@ function nextSocketReady(page: Page): Promise<void> {
       if (!new URL(ws.url()).pathname.startsWith("/socket.io")) {
         return;
       }
-      // The app can open a socket and replace it at once (each socket hook
-      // may call connect), so watch every new socket until one is ready.
+      // The page that was open before the load can still open a socket, and
+      // the load closes it: watch every new socket until one is ready.
       ws.on("framereceived", frame => {
         if (String(frame.payload).includes('"online-users"')) {
           clearTimeout(timer);
@@ -83,6 +83,20 @@ function nextSocketReady(page: Page): Promise<void> {
     }
     page.on("websocket", onSocket);
   });
+}
+
+/**
+ * Counts the socket.io connections that the page opens. Call it before the
+ * navigation; the returned function gives the count so far.
+ */
+export function countPairSockets(page: Page): () => number {
+  let count = 0;
+  page.on("websocket", ws => {
+    if (new URL(ws.url()).pathname.startsWith("/socket.io")) {
+      count += 1;
+    }
+  });
+  return () => count;
 }
 
 /**
@@ -124,6 +138,17 @@ export async function holdPairSocket(page: Page): Promise<() => void> {
 export interface PairSocketControl {
   /** Closes the open connections on both sides; new ones wait until `restore`. */
   drop: () => void;
+  /**
+   * Closes the open connections on both sides; each new one fails at once (the
+   * page gets a frame that it cannot read), until `restore`.
+   */
+  refuse: () => void;
+  /**
+   * Resolves when the page has closed `count` failed connections since the
+   * last `refuse`. The page closes a failed connection after it handled the
+   * failure.
+   */
+  refused: (count: number) => Promise<void>;
   /** Lets the waiting and the next connections reach the server. */
   restore: () => void;
 }
@@ -139,25 +164,62 @@ export async function controlPairSocket(
   const open: { page: WebSocketRoute; server: WebSocketRoute }[] = [];
   let gate: Promise<void> = Promise.resolve();
   let openGate: () => void = () => undefined;
+  let refusing = false;
+  let refusedCount = 0;
+  let refusedWaiters: { count: number; resolve: () => void }[] = [];
   await page.routeWebSocket(
     /^ws:\/\/localhost:8090\/socket\.io\//,
     async ws => {
+      if (refusing) {
+        ws.onClose(() => {
+          refusedCount += 1;
+          refusedWaiters = refusedWaiters.filter(waiter => {
+            if (refusedCount < waiter.count) {
+              return true;
+            }
+            waiter.resolve();
+            return false;
+          });
+        });
+        // Not an engine.io packet: the client reports an error and closes.
+        ws.send("x");
+        return;
+      }
       await gate;
       open.push({ page: ws, server: ws.connectToServer() });
     },
   );
+  const closeOpen = () => {
+    for (const connection of open.splice(0)) {
+      // An earlier socket of the page can be closed already.
+      connection.page.close().catch(() => undefined);
+      connection.server.close().catch(() => undefined);
+    }
+  };
   return {
     drop: () => {
       gate = new Promise<void>(resolve => {
         openGate = resolve;
       });
-      for (const connection of open.splice(0)) {
-        // An earlier socket of the page can be closed already.
-        connection.page.close().catch(() => undefined);
-        connection.server.close().catch(() => undefined);
-      }
+      closeOpen();
     },
-    restore: () => openGate(),
+    refuse: () => {
+      refusing = true;
+      refusedCount = 0;
+      closeOpen();
+    },
+    refused: count =>
+      new Promise<void>(resolve => {
+        if (refusedCount >= count) {
+          resolve();
+          return;
+        }
+        refusedWaiters.push({ count, resolve });
+      }),
+    restore: () => {
+      refusing = false;
+      openGate();
+    },
   };
 }
 
@@ -171,6 +233,22 @@ export async function openPairByLink(
 }
 
 /**
+ * `requester` finds `partner` by name and sends a pair request. The requester's
+ * page must be on the pairs list (`openPairsPage`).
+ */
+export async function sendPairRequest(
+  requester: PairUser,
+  partner: PairUser,
+): Promise<void> {
+  const { page } = requester;
+  await page
+    .getByRole("textbox", { name: "Search by name..." })
+    .fill(partner.name);
+  await expect(page.getByText(partner.name, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+}
+
+/**
  * `requester` finds `partner` by name and sends a pair request; `partner` accepts
  * it from the request toast. Both pages must be on the pairs list
  * (`openPairsPage`). Ends when both lists show the pair.
@@ -179,12 +257,7 @@ export async function pairUp(
   requester: PairUser,
   partner: PairUser,
 ): Promise<void> {
-  const { page } = requester;
-  await page
-    .getByRole("textbox", { name: "Search by email..." })
-    .fill(partner.name);
-  await expect(page.getByText(partner.name, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await sendPairRequest(requester, partner);
 
   const requestToast = partner.page
     .getByRole("alert")
@@ -221,12 +294,21 @@ export async function openPair(user: PairUser): Promise<string> {
 }
 
 /**
- * The creator, on the open pair, creates a movie session with the default year
- * range; the web app proposes the filters right after. Ends on the waiting view.
+ * The creator, on the open pair, creates a session of the given media type
+ * (movies by default) with the default year range; the web app proposes the
+ * filters right after. Ends on the waiting view.
  */
-export async function startSession(creator: PairUser): Promise<void> {
+export async function startSession(
+  creator: PairUser,
+  media: "movie" | "tv" = "movie",
+): Promise<void> {
   const { page } = creator;
-  await page.getByRole("button", { name: "Movies", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: media === "tv" ? "TV Shows" : "Movies",
+      exact: true,
+    })
+    .click();
   await page
     .getByRole("button", { name: "Start Swiping", exact: true })
     .click();
@@ -291,10 +373,11 @@ export async function openPairTogether(
 export async function reachSwipeScreen(
   creator: PairUser,
   partner: PairUser,
+  media: "movie" | "tv" = "movie",
 ): Promise<{ pairId: string; title: string }> {
   await pairUp(creator, partner);
   const pairId = await openPairTogether(creator, partner);
-  await startSession(creator);
+  await startSession(creator, media);
   await acceptFiltersButton(partner.page).click();
   const title = await currentTitle(creator.page);
   await expect(titleOnCard(partner.page)).toHaveText(title);
@@ -336,4 +419,105 @@ export function sessionStartedToast(page: Page) {
 /** A visible toast that names the title (the match toasts quote it). */
 export function toastWithTitle(page: Page, title: string) {
   return page.getByRole("alert").filter({ hasText: title });
+}
+
+/**
+ * The toast of a pair event whose title is exactly `title`. Exact, because a
+ * REST toast can start with the same words ("Filters accepted! Starting...").
+ */
+export function eventToast(page: Page, title: string) {
+  return page
+    .getByRole("alert")
+    .filter({ has: page.getByText(title, { exact: true }) });
+}
+
+// The react-toastify class of one toast. A toast gets its `alert` role only
+// after it entered and loses it when it leaves, so the role cannot count them.
+const TOAST_CLASS = "Toastify__toast";
+
+/** The most toasts the app's `ToastContainer` shows; it queues the rest. */
+const TOAST_LIMIT = 3;
+
+/**
+ * Keeps every toast that the page puts on screen, also after it closes, so
+ * that a test can count the toasts that the user saw. Call it before the
+ * page's first load; it applies to every later load of the page.
+ */
+export async function recordToasts(page: Page): Promise<void> {
+  await page.addInitScript(toastClass => {
+    const shown: Element[] = [];
+    (window as unknown as { __shownToasts: Element[] }).__shownToasts = shown;
+    new MutationObserver(() => {
+      for (const toast of Array.from(
+        document.getElementsByClassName(toastClass),
+      )) {
+        if (!shown.includes(toast)) {
+          shown.push(toast);
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  }, TOAST_CLASS);
+}
+
+/**
+ * In one page task: how many toasts are in the DOM now, and how many toasts
+ * with the exact title the current page load showed so far.
+ */
+function readToasts(
+  page: Page,
+  title: string,
+): Promise<{ live: number; shown: number }> {
+  return page.evaluate(
+    ([toastClass, text]) => ({
+      live: document.getElementsByClassName(toastClass).length,
+      shown: (
+        window as unknown as { __shownToasts: Element[] }
+      ).__shownToasts.filter(toast =>
+        Array.from(toast.querySelectorAll("*")).some(
+          element => element.textContent?.trim() === text,
+        ),
+      ).length,
+    }),
+    [TOAST_CLASS, title] as const,
+  );
+}
+
+/**
+ * Starts to count the toasts with the exact title that the page shows from now
+ * on (the page must use `recordToasts`). Call the returned function after the
+ * page got the socket event. It lets the page handle the event and render (two
+ * animation frames), then polls until a read finds fewer than 3 toasts in the
+ * DOM, and gives the count of that same read. The container queues a toast
+ * only while it holds 3 (a leaving toast stays in the DOM until it is
+ * removed), and it mounts the next queued toast in the same update that
+ * removes one: a read with fewer than 3 toasts sees no queue. The DOM count and
+ * the recorded count come from one page task, so no render falls between them.
+ * Use it for the toasts that must show too (count 1): if the class changes,
+ * those counts fail instead of every count reading 0.
+ */
+export async function countNewToasts(
+  page: Page,
+  title: string,
+): Promise<() => Promise<number>> {
+  const before = (await readToasts(page, title)).shown;
+  return async () => {
+    await page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    let shown = 0;
+    await expect
+      .poll(
+        async () => {
+          const read = await readToasts(page, title);
+          shown = read.shown;
+          return read.live;
+        },
+        { timeout: 15_000 },
+      )
+      .toBeLessThan(TOAST_LIMIT);
+    return shown - before;
+  };
 }

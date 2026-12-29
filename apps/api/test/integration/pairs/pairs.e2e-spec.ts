@@ -48,6 +48,23 @@ describe("Pairs API (e2e)", () => {
     return response.body.data;
   }
 
+  /** Inserts a pending request that expired one hour ago. */
+  async function insertExpiredRequest(
+    from: ConfirmedUser,
+    to: ConfirmedUser,
+  ): Promise<void> {
+    const pool = createTestPool();
+    try {
+      await pool.query(
+        `INSERT INTO pair_requests (requester_id, requested_id, status, expires_at)
+         VALUES ($1, $2, 'pending', (now() at time zone 'utc') - interval '1 hour')`,
+        [from.user.id, to.user.id],
+      );
+    } finally {
+      await pool.end();
+    }
+  }
+
   /** `from` sends a request, `to` accepts it; returns the new pair. */
   async function pairUp(
     from: ConfirmedUser,
@@ -99,6 +116,22 @@ describe("Pairs API (e2e)", () => {
       );
     });
 
+    it("should create a new request when the earlier one is expired", async () => {
+      const [requester, requested] = await twoUsers();
+      await insertExpiredRequest(requester, requested);
+
+      await sendRequest(requester, requested);
+
+      const response = await request(t.app.getHttpServer())
+        .get("/pairs/requests")
+        .set(bearer(requested))
+        .expect(200);
+      expect(response.body.data).toHaveLength(1);
+      expect(
+        new Date(response.body.data[0].expires_at).getTime(),
+      ).toBeGreaterThan(Date.now());
+    });
+
     it("should return 401 when not authenticated", async () => {
       const requested = await authHelper.createConfirmedUser();
 
@@ -146,6 +179,18 @@ describe("Pairs API (e2e)", () => {
           requester: expect.objectContaining({ id: requester.user.id }),
         }),
       ]);
+    });
+
+    it("should not list an expired request", async () => {
+      const [requester, requested] = await twoUsers();
+      await insertExpiredRequest(requester, requested);
+
+      const response = await request(t.app.getHttpServer())
+        .get("/pairs/requests")
+        .set(bearer(requested))
+        .expect(200);
+
+      expect(response.body.data).toHaveLength(0);
     });
 
     it("should return 401 when not authenticated", async () => {
