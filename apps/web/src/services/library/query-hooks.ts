@@ -12,17 +12,17 @@ import {
   getLibraryMovies,
   updateLibraryMovie,
 } from "@/services/library/service";
-import { CategoryEnum } from "@/types/library";
+import { CategoryEnum, ILibraryMoviePartial } from "@/types/library";
+import { MediaType } from "@/types/pairs";
 
-import {
-  processAddQueryData,
-  processDeleteQueryData,
-  processUpdateQueryData,
-} from "../query-utils";
+export const libraryKeys = {
+  ids: ["library-ids"] as const,
+  lists: ["library-movies"] as const,
+};
 
 export const useLibraryMovies = (category: CategoryEnum) =>
   useInfiniteQuery({
-    queryKey: ["library-movies", category],
+    queryKey: [...libraryKeys.lists, category],
     queryFn: ({ pageParam = 1 }) =>
       getLibraryMovies({ page: pageParam, category }),
     initialPageParam: 1,
@@ -34,44 +34,62 @@ export const useLibraryMovies = (category: CategoryEnum) =>
     },
   });
 
-export const useAllLibraryMovies = () =>
+/**
+ * The ids, TMDB ids, categories and media types of every entry of the user's
+ * library. Only the library mutations below change it, and each invalidates it.
+ */
+export const useLibraryIds = () =>
   useQuery({
-    queryKey: ["all-library-movies"],
-    queryFn: () => getAllLibraryMovies(),
+    queryKey: libraryKeys.ids,
+    queryFn: getAllLibraryMovies,
+    select: response => response.data,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
-export const useAddMovieToLibrary = () => {
+/** The library entry of one TMDB title, or undefined when it is not in the library. */
+export const useLibraryEntry = (
+  mediaType: MediaType,
+  tmdbId: number,
+): ILibraryMoviePartial | undefined => {
+  const { data } = useLibraryIds();
+  return data?.find(
+    entry => entry.media_type === mediaType && entry.idb_id === tmdbId,
+  );
+};
+
+// Returns the promise, so the mutation stays pending until the ids are fresh.
+const useInvalidateLibrary = () => {
   const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: libraryKeys.ids }),
+      queryClient.invalidateQueries({ queryKey: libraryKeys.lists }),
+    ]);
+};
+
+export const useAddMovieToLibrary = () => {
+  const invalidateLibrary = useInvalidateLibrary();
   return useMutation({
     mutationKey: ["add-movie-to-library"],
     mutationFn: addMovieToLibrary,
-    onSuccess: ({ data }) => {
-      processAddQueryData(queryClient, ["library-movies"], data);
-      processAddQueryData(queryClient, ["all-library-movies"], data);
-    },
+    onSuccess: invalidateLibrary,
   });
 };
 
 export const useUpdateLibraryMovie = () => {
-  const queryClient = useQueryClient();
+  const invalidateLibrary = useInvalidateLibrary();
   return useMutation({
     mutationKey: ["update-library-movie"],
     mutationFn: updateLibraryMovie,
-    onSuccess: ({ data }) => {
-      processUpdateQueryData(queryClient, ["library-movies"], data);
-      processUpdateQueryData(queryClient, ["all-library-movies"], data);
-    },
+    onSuccess: invalidateLibrary,
   });
 };
 
 export const useDeleteLibraryMovie = () => {
-  const queryClient = useQueryClient();
+  const invalidateLibrary = useInvalidateLibrary();
   return useMutation({
     mutationKey: ["delete-library-movie"],
     mutationFn: deleteMovieFromLibrary,
-    onSuccess: ({ data }) => {
-      processDeleteQueryData(queryClient, ["library-movies"], data);
-      processDeleteQueryData(queryClient, ["all-library-movies"], data);
-    },
+    onSuccess: invalidateLibrary,
   });
 };

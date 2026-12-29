@@ -7,6 +7,7 @@ export { Container } from "./Container";
 export { ContentCard } from "./ContentCard";
 export { Frame } from "./Frame";
 export { ImageWrapper } from "./ImageWrapper";
+export { LibraryControls } from "./LibraryControls";
 export { Notify } from "./Notify";
 export { SearchInput } from "./SearchInput";
 export { UserMenu } from "./UserMenu";

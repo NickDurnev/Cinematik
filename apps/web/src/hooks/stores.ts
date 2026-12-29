@@ -4,7 +4,6 @@ import { create } from "zustand";
 import { PersistStorage, persist } from "zustand/middleware";
 
 import { ContentFilters, ContentType, IGenre } from "@/types/general";
-import { ILibraryMoviePartial } from "@/types/library";
 import { IMovie } from "@/types/movie";
 import { ITVShow } from "@/types/tv-show";
 import { IFormsData, IUser } from "@/types/user";
@@ -101,8 +100,6 @@ export interface ContentDataStore {
   setContentType: (contentType: ContentType) => void;
   contentFilters: ContentFilters;
   setContentFilters: (contentFilters: ContentFilters) => void;
-  library: ILibraryMoviePartial[];
-  setLibrary: (library: ILibraryMoviePartial[]) => void;
   movieInfo: IMovie | null;
   setMovieInfo: (movieInfo: IMovie | null) => void;
   tvShowInfo: ITVShow | null;
@@ -125,8 +122,6 @@ export const useContentDataStore = create<ContentDataStore>()(
       contentFilters: DEFAULT_CONTENT_FILTERS,
       setContentFilters: (contentFilters: ContentFilters) =>
         set({ contentFilters }),
-      library: [],
-      setLibrary: (library: ILibraryMoviePartial[]) => set({ library }),
       movieInfo: null,
       setMovieInfo: (movieInfo: IMovie | null) => set({ movieInfo }),
       tvShowInfo: null,
@@ -160,9 +155,6 @@ export const useTVShowInfo = () =>
   useContentDataStore(state => state.tvShowInfo);
 export const useTVShowInfoSetter = () =>
   useContentDataStore(state => state.setTVShowInfo);
-
-export const useMoviesLibrary = () =>
-  useContentDataStore(state => state.library);
 
 export const useSearchValueSetter = () =>
   useContentDataStore(state => state.setSearchValue);

@@ -1,0 +1,99 @@
+"use client";
+
+import StarIcon from "@mui/icons-material/Star";
+import TvIcon from "@mui/icons-material/Tv";
+import { useTranslations } from "next-intl";
+import { toast } from "react-toastify";
+
+import { Button, Show } from "@/components/common";
+import {
+  useAddMovieToLibrary,
+  useLibraryEntry,
+  useLibraryIds,
+  useUpdateLibraryMovie,
+} from "@/services/library/query-hooks";
+import { CategoryEnum, IAddToLibraryMovieDto } from "@/types/library";
+import { MediaType } from "@/types/pairs";
+
+interface Props {
+  mediaType: MediaType;
+  tmdbId: number;
+  /** The fields that an add sends for this title. */
+  entry: Omit<IAddToLibraryMovieDto, "category">;
+}
+
+const showError = (error: Error) => {
+  toast.error(error.message);
+};
+
+/**
+ * The library state of one title: add it to the favourites, or move it to
+ * watched. The state comes from the library ids that the API returns.
+ */
+export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
+  const t = useTranslations(
+    mediaType === MediaType.TV ? "app.tvShowInfo" : "app.movieInfo",
+  );
+  const { isPending: isIdsPending, isError: isIdsError } = useLibraryIds();
+  const libraryEntry = useLibraryEntry(mediaType, tmdbId);
+
+  const { mutate: addToLibrary, isPending: isAddPending } =
+    useAddMovieToLibrary();
+  const { mutate: updateEntry, isPending: isUpdatePending } =
+    useUpdateLibraryMovie();
+
+  // Until the library state is known, no control may send a request.
+  const isBusy = isIdsPending || isIdsError || isAddPending || isUpdatePending;
+  const isWatched = libraryEntry?.category === CategoryEnum.WATCHED;
+
+  const handleMainClick = () => {
+    if (!libraryEntry) {
+      addToLibrary(
+        { ...entry, category: CategoryEnum.FAVORITES },
+        { onError: showError },
+      );
+      return;
+    }
+    updateEntry(
+      {
+        id: libraryEntry.id,
+        category:
+          libraryEntry.category === CategoryEnum.FAVORITES
+            ? CategoryEnum.WATCHED
+            : CategoryEnum.FAVORITES,
+      },
+      { onError: showError },
+    );
+  };
+
+  return (
+    <Show
+      when={libraryEntry}
+      fallback={
+        <Button
+          onClick={handleMainClick}
+          disabled={isBusy}
+          endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
+          loading={isAddPending}
+          loadingPosition="end"
+          customVariant="ghost"
+          className="text-white!"
+        >
+          {t("addToFavorites")}
+        </Button>
+      }
+    >
+      <Button
+        onClick={handleMainClick}
+        disabled={isBusy || isWatched}
+        endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
+        loading={isUpdatePending}
+        loadingPosition="end"
+        customVariant="ghost"
+        className="text-white!"
+      >
+        {t("addToWatched")}
+      </Button>
+    </Show>
+  );
+};
