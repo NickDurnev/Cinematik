@@ -75,8 +75,8 @@ class MoviesRepository {
       const [newMovie] = await this.database
         .insert(movies)
         .values({
-          user_id: user.id,
           ...createMovieDto,
+          user_id: user.id,
         })
         .onConflictDoNothing({
           target: [movies.user_id, movies.media_type, movies.idb_id],
