@@ -72,14 +72,18 @@ function bodyFor(path: string): unknown {
     case `tv/${LIBRARY_SHOW.id}`:
       return tvDetails;
   }
-  const sub = /^(movie|tv)\/910001\/(videos|credits|similar|reviews)$/.exec(
+  const sub = /^(movie|tv)\/(\d+)\/(videos|credits|similar|reviews)$/.exec(
     path,
   );
   if (!sub) {
     return null;
   }
-  const id = LIBRARY_MOVIE.id;
-  switch (sub[2]) {
+  const [, type, idText, part] = sub;
+  const id = Number(idText);
+  if (id !== (type === "tv" ? LIBRARY_SHOW.id : LIBRARY_MOVIE.id)) {
+    return null;
+  }
+  switch (part) {
     case "videos":
       return { id, results: [] };
     case "credits":
