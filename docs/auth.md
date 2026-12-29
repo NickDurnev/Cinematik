@@ -31,7 +31,7 @@ E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.s
 ## Guards
 
 - `AuthModule` (`apps/api/src/auth/auth.module.ts`) registers Passport with the default strategy `jwt` and a `JwtModule` with `JWT_SECRET`. Other modules import `AuthModule` to use the guard and `JwtService`.
-- `AuthGuard()` runs `JwtStrategy` (`apps/api/src/auth/jwt.strategy.ts`): the token comes from `Authorization: Bearer`, is verified with `JWT_SECRET`, and `validate` loads the user row; no row: 401. The row becomes `req.user`.
+- `AuthGuard()` runs `JwtStrategy` (`apps/api/src/auth/jwt.strategy.ts`): the token comes from `Authorization: Bearer`, is verified with `JWT_SECRET`, and `validate` loads the user row by the `id` claim; no `id` or no row: 401. The row becomes `req.user`.
 - `@GetUser()` (`apps/api/src/auth/get-user.decorator.ts`) reads `req.user` in a controller.
 - `OptionalAuthGuard` (`apps/api/src/auth/optional-auth-guard.ts`) runs the same strategy and sets `req.user` to `null` instead of failing. Only `GET /reviews` uses it.
 - The socket gateway checks the token itself at connect time (`jwtService.verifyAsync`, the `id` claim), not through Passport. See [socket-contract.md](socket-contract.md#authentication).
