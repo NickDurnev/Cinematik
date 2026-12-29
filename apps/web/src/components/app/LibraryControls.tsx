@@ -14,14 +14,15 @@ import {
   useLibraryIds,
   useUpdateLibraryMovie,
 } from "@/services/library/query-hooks";
-import { CategoryEnum, IAddToLibraryMovieDto } from "@/types/library";
+import { CategoryEnum } from "@/types/library";
 import { MediaType } from "@/types/pairs";
+import { LibraryEntrySource, toLibraryEntry } from "@/utils/library-entry";
 
 interface Props {
   mediaType: MediaType;
   tmdbId: number;
-  /** The fields that an add sends for this title. */
-  entry: Omit<IAddToLibraryMovieDto, "category">;
+  /** The TMDB fields of this title that an add sends. */
+  entry: LibraryEntrySource;
 }
 
 const showError = (error: Error) => {
@@ -58,7 +59,7 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
 
   const handleAddClick = () => {
     addToLibrary(
-      { ...entry, category: CategoryEnum.FAVORITES },
+      { ...toLibraryEntry(entry), category: CategoryEnum.FAVORITES },
       { onError: showError },
     );
   };

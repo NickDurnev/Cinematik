@@ -16,8 +16,10 @@ export interface ILibraryMovie extends IBaseMovieData {
   updated_at: string;
 }
 
-export interface IAddToLibraryMovieDto extends IBaseMovieData {
+export interface IAddToLibraryMovieDto extends Omit<IBaseMovieData, "tagline"> {
   idb_id: number;
+  /** Optional in the API: an add leaves out a title without a tagline. */
+  tagline?: string;
   media_type: MediaType;
   category: CategoryEnum;
 }

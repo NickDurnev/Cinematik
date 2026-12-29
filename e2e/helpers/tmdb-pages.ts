@@ -42,9 +42,10 @@ const tvDetails = {
   name: LIBRARY_SHOW.name,
   poster_path: null,
   backdrop_path: null,
-  overview: "Overview of Library Show.",
-  tagline: "",
-  first_air_date: "2019-09-01",
+  // TMDB sends null for the fields it has no data for; the add still works.
+  overview: null,
+  tagline: null,
+  first_air_date: null,
   last_air_date: "2020-09-01",
   episode_run_time: [42],
   number_of_seasons: 2,
