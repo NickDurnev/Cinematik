@@ -62,8 +62,7 @@ const SignUpPage = () => {
                 {t("alreadyHaveAccount")}?
               </Button>
             </CustomLink>
-            <p className="text-center">{t("or")}</p>
-            <GoogleLogin />
+            <GoogleLogin divider={<p className="text-center">{t("or")}</p>} />
           </Box>
         </Paper>
       </Box>

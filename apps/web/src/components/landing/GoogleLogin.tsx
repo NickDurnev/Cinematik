@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Script from "next/script";
-import { useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 import { useLocale } from "@/hooks/useLocale";
@@ -20,11 +20,17 @@ const toGoogleLocale = (locale: string) =>
   locale === LanguageEnum.UA ? "uk" : locale;
 
 type Props = {
+  /** Shown above the button, only while the button area is shown. */
+  divider?: ReactNode;
+};
+
+type ButtonProps = Props & {
   clientId: string;
 };
 
-const GoogleIdentityButton = ({ clientId }: Props) => {
+const GoogleIdentityButton = ({ clientId, divider }: ButtonProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isScriptFailed, setIsScriptFailed] = useState(false);
   const locale = useLocale();
   const router = useRouter();
   const { mutate: socialLoginUser } = useSocialLoginUser();
@@ -50,30 +56,42 @@ const GoogleIdentityButton = ({ clientId }: Props) => {
       return;
     }
     googleId.initialize({ client_id: clientId, callback: handleCredential });
+    const { clientWidth } = container;
     googleId.renderButton(container, {
       theme: "outline",
       size: "large",
-      width: Math.min(container.clientWidth, MAX_BUTTON_WIDTH),
+      ...(clientWidth > 0 && {
+        width: Math.min(clientWidth, MAX_BUTTON_WIDTH),
+      }),
       locale: toGoogleLocale(locale),
     });
   };
 
+  if (isScriptFailed) {
+    return null;
+  }
+
   return (
     <>
+      {divider}
       <Script
         src={GOOGLE_SCRIPT_URL}
         strategy="afterInteractive"
         onReady={renderButton}
+        onError={() => setIsScriptFailed(true)}
       />
       <div ref={containerRef} className="flex min-h-11 w-full justify-center" />
     </>
   );
 };
 
-/** The Google sign-in button. Renders nothing when no Google client id is configured. */
-export const GoogleLogin = () => {
+/**
+ * The Google sign-in button with its divider. Renders nothing when no Google
+ * client id is configured or the Google script does not load.
+ */
+export const GoogleLogin = ({ divider }: Props) => {
   if (!GOOGLE_CLIENT_ID) {
     return null;
   }
-  return <GoogleIdentityButton clientId={GOOGLE_CLIENT_ID} />;
+  return <GoogleIdentityButton clientId={GOOGLE_CLIENT_ID} divider={divider} />;
 };
