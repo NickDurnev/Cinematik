@@ -322,6 +322,49 @@ describe("Auth API (e2e)", () => {
       }
     });
 
+    it("should return 409 and keep the account when it waits for the confirmation of a new e-mail", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+      const auth = { Authorization: `Bearer ${accessToken}` };
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(auth)
+        .send(testDataFactory.createTestMovie())
+        .expect(201);
+      const newEmail = `pending.change.${Date.now()}@gmail.com`;
+      await request(t.app.getHttpServer())
+        .patch("/profile")
+        .set(auth)
+        .send({ name: user.name, email: newEmail })
+        .expect(200);
+
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: googleToken({ email: newEmail }) })
+        .expect(409);
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(auth)
+        .expect(200);
+      expect(profile.body.data).toEqual(
+        expect.objectContaining({
+          id: user.id,
+          email: newEmail,
+          email_confirmed: false,
+        }),
+      );
+      const pool = createTestPool();
+      try {
+        const movies = await pool.query(
+          "SELECT id FROM movies WHERE user_id = $1",
+          [user.id],
+        );
+        expect(movies.rows).toHaveLength(1);
+      } finally {
+        await pool.end();
+      }
+    });
+
     it("should return 409 and keep the account when it exists and Google does not manage the address", async () => {
       const { user, credentials } = await authHelper.createConfirmedUser();
       const idToken = googleToken({

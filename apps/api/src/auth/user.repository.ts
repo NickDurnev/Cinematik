@@ -106,8 +106,8 @@ class UsersRepository {
   }
 
   /**
-   * Deletes the user only while its e-mail is not confirmed. Returns the
-   * deleted row, or `undefined` when no row matched.
+   * Deletes the user only while its e-mail is not confirmed and was never
+   * confirmed. Returns the deleted row, or `undefined` when no row matched.
    */
   async deleteUserById(
     userId: string,
@@ -115,15 +115,21 @@ class UsersRepository {
   ): Promise<User | undefined> {
     const [deletedUser] = await executor
       .delete(users)
-      .where(and(eq(users.id, userId), eq(users.email_confirmed, false)))
+      .where(
+        and(
+          eq(users.id, userId),
+          eq(users.email_confirmed, false),
+          eq(users.email_confirmed_once, false),
+        ),
+      )
       .returning();
     return deletedUser;
   }
 
   /**
-   * In one transaction: deletes the not confirmed user `userId` and creates
-   * the social user. Returns `null` and changes nothing when the user is
-   * confirmed or gone.
+   * In one transaction: deletes the never confirmed user `userId` and
+   * creates the social user. Returns `null` and changes nothing when the
+   * user's e-mail is or was confirmed, or the user is gone.
    */
   async replaceUnconfirmedUser(
     userId: string,

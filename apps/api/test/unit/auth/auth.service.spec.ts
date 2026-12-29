@@ -369,8 +369,12 @@ describe("AuthService", () => {
       );
     });
 
-    it("should replace the existing account in one step when its e-mail is not confirmed", async () => {
-      const unconfirmed = userRow({ id: "old-user", email_confirmed: false });
+    it("should replace the existing account in one step when its e-mail was never confirmed", async () => {
+      const unconfirmed = userRow({
+        id: "old-user",
+        email_confirmed: false,
+        email_confirmed_once: false,
+      });
       const created = userRow({ id: "new-user", name: googleProfile.name });
       mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
       mockUsersRepository.findByEmail.mockResolvedValue(unconfirmed);
@@ -392,16 +396,39 @@ describe("AuthService", () => {
       );
     });
 
-    it("should throw UnauthorizedException when the not confirmed account was not replaced", async () => {
+    it("should throw UnauthorizedException when the never confirmed account was not replaced", async () => {
       mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
       mockUsersRepository.findByEmail.mockResolvedValue(
-        userRow({ id: "old-user", email_confirmed: false }),
+        userRow({
+          id: "old-user",
+          email_confirmed: false,
+          email_confirmed_once: false,
+        }),
       );
       mockUsersRepository.replaceUnconfirmedUser.mockResolvedValue(null);
 
       await expect(
         service.socialLogin({ id_token: "id-token" }),
       ).rejects.toThrow(UnauthorizedException);
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+    });
+
+    it("should throw ConflictException and change nothing when the account waits for the confirmation of a new e-mail", async () => {
+      mockGoogleTokenService.verify.mockResolvedValue(googleProfile);
+      mockUsersRepository.findByEmail.mockResolvedValue(
+        userRow({
+          id: "existing-user",
+          email_confirmed: false,
+          email_confirmed_once: true,
+        }),
+      );
+
+      const call = service.socialLogin({ id_token: "id-token" });
+
+      await expect(call).rejects.toThrow(ConflictException);
+      await expect(call).rejects.toThrow("auth.confirmNewEmailFirst");
+      expect(repository.replaceUnconfirmedUser).not.toHaveBeenCalled();
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
       expect(mockJwtService.sign).not.toHaveBeenCalled();
     });
 

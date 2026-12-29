@@ -102,7 +102,8 @@ export class AuthController {
       "Verifies the Google ID token against the configured client id and requires a verified " +
       "e-mail. A new e-mail gets a new confirmed account. An existing account is used only when " +
       "Google manages the address (a Gmail address or a Google Workspace domain): a confirmed " +
-      "account is signed in, and an account whose e-mail is not confirmed is deleted and replaced.",
+      "account is signed in, an account that waits for the confirmation of a new e-mail gets " +
+      "409, and an account whose e-mail was never confirmed is deleted and replaced.",
   })
   @ApiBody(SocialLoginApiBody)
   @ApiResponse(SignUpApiResponse)
@@ -119,8 +120,9 @@ export class AuthController {
   @ApiResponse({
     status: 409,
     description:
-      "Conflict - an account with that e-mail exists and Google does not manage the address; " +
-      "sign in with the password of the account",
+      "Conflict - an account with that e-mail exists and Google does not manage the address " +
+      "(sign in with the password of the account), or the account waits for the confirmation " +
+      "of its new e-mail (confirm it first)",
   })
   @ApiResponse({
     status: 503,
