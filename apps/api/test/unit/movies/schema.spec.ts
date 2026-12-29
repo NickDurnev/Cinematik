@@ -10,4 +10,11 @@ describe("movies", () => {
       expect(movies.vote_average.mapFromDriverValue("0")).toBe(0);
     });
   });
+
+  describe("media_type", () => {
+    it("should default to movie when an insert gives no media type", () => {
+      expect(movies.media_type.default).toBe("movie");
+      expect(movies.media_type.notNull).toBe(true);
+    });
+  });
 });

@@ -1,4 +1,6 @@
-import { CreateMovieDto, UpdateMovieDto } from "./dto";
+import { getSchemaPath } from "@nestjs/swagger";
+
+import { CreateMovieDto, GetUserMovieIdsDto, UpdateMovieDto } from "./dto";
 
 const MovieDataSchema = {
   type: "object",
@@ -6,6 +8,7 @@ const MovieDataSchema = {
     id: { type: "string", format: "uuid" },
     user_id: { type: "string", format: "uuid" },
     idb_id: { type: "integer" },
+    media_type: { type: "string", enum: ["movie", "tv"] },
     poster_path: { type: "string", maxLength: 255 },
     category: { type: "string", enum: ["favorites", "watched"] },
     title: { type: "string", maxLength: 255 },
@@ -32,6 +35,7 @@ const MovieDataSchema = {
     "id",
     "user_id",
     "idb_id",
+    "media_type",
     "category",
     "title",
     "vote_average",
@@ -64,6 +68,12 @@ export const CreateMovieApiResponse = {
       message: { type: "string" },
     },
   },
+};
+
+export const CreateMovieConflictApiResponse = {
+  status: 409,
+  description:
+    "The caller's library already has this title (same media type and idb_id)",
 };
 
 export const UpdateMovieApiResponse = {
@@ -112,7 +122,7 @@ export const GetMovieIdsApiResponse = {
     properties: {
       data: {
         type: "array",
-        items: { type: "integer" },
+        items: { $ref: getSchemaPath(GetUserMovieIdsDto) },
       },
       code: { type: "string" },
       message: { type: "string" },

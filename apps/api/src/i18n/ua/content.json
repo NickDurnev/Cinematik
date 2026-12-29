@@ -1,4 +1,5 @@
 {
+  "movieAlreadyInLibrary": "Ця назва вже є у вашій бібліотеці.",
   "movieCreated": "Фільм створено.",
   "movieNotFound": "Фільм не знайдено.",
   "reviewCreated": "Рецензію створено.",

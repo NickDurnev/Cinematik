@@ -16,6 +16,7 @@ import { AuthGuard } from "@nestjs/passport";
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiExtraModels,
   ApiOperation,
   ApiQuery,
   ApiResponse,
@@ -28,16 +29,23 @@ import { User } from "@/auth/schema";
 import { ResponseCode, ResponseWrapper } from "@/types";
 import { buildResponse } from "@/utils/response/response-wrapper";
 
-import { CreateMovieDto, GetMoviesDto, UpdateMovieDto } from "./dto";
+import {
+  CreateMovieDto,
+  GetMoviesDto,
+  GetUserMovieIdsDto,
+  UpdateMovieDto,
+} from "./dto";
 import {
   CreateMovieApiBody,
   CreateMovieApiResponse,
+  CreateMovieConflictApiResponse,
+  GetMovieIdsApiResponse,
   GetMoviesApiResponse,
   UpdateMovieApiBody,
   UpdateMovieApiResponse,
 } from "./movies.docs";
 import MoviesService from "./movies.service";
-import { Movie } from "./schema";
+import { Movie, UserMovieId } from "./schema";
 
 // A malformed id names no entry: answer 404, as for an unknown id.
 const ENTRY_ID_PIPE = new ParseUUIDPipe({
@@ -45,6 +53,7 @@ const ENTRY_ID_PIPE = new ParseUUIDPipe({
 });
 
 @ApiTags("Movies")
+@ApiExtraModels(GetUserMovieIdsDto)
 @Controller("movies")
 @UseGuards(AuthGuard())
 class MoviesController {
@@ -81,6 +90,7 @@ class MoviesController {
     status: 400,
     description: "Bad request - invalid movie data",
   })
+  @ApiResponse(CreateMovieConflictApiResponse)
   async createMovie(
     @Body() createMovieDto: CreateMovieDto,
     @GetUser() user: User,
@@ -143,13 +153,10 @@ class MoviesController {
 
   @Get("ids")
   @ApiOperation({ summary: "Get all user's movie IDB ids" })
-  @ApiResponse({
-    status: 200,
-    description: "User's movie IDs retrieved successfully",
-  })
+  @ApiResponse(GetMovieIdsApiResponse)
   async getUserMovieIds(
     @GetUser() user: User,
-  ): Promise<ResponseWrapper<Pick<Movie, "id" | "idb_id" | "category">[]>> {
+  ): Promise<ResponseWrapper<UserMovieId[]>> {
     const data = await this.moviesService.getUserMovieIds(user);
     return buildResponse({ data });
   }

@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
   IsArray,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -14,6 +15,16 @@ class CreateMovieDto {
   })
   @IsNumber()
   idb_id: number;
+
+  @ApiProperty({
+    description: "Media type of the title: a movie or a TV show",
+    enum: ["movie", "tv"],
+    default: "movie",
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(["movie", "tv"])
+  media_type?: "movie" | "tv";
 
   @ApiProperty({
     description: "Movie poster image URL",

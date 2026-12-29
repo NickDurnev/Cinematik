@@ -27,4 +27,21 @@ describe("CreateMovieDto", () => {
       "vote_average",
     ]);
   });
+
+  it("should accept a body without media_type", async () => {
+    expect(await errorsFor(validBody)).toEqual([]);
+  });
+
+  it.each([
+    "movie",
+    "tv",
+  ])("should accept media_type when it is %s", async media_type => {
+    expect(await errorsFor({ ...validBody, media_type })).toEqual([]);
+  });
+
+  it("should reject media_type when it is not movie or tv", async () => {
+    expect(await errorsFor({ ...validBody, media_type: "book" })).toEqual([
+      "media_type",
+    ]);
+  });
 });
