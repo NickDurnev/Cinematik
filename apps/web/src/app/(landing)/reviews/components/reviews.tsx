@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { QueryTrigger, Show, Spinner } from "@/components/common";
 import { AddReviewForm, Review } from "@/components/landing";
 import { UserStore, useUserStore } from "@/hooks/stores";
+import ErrorHelper from "@/libs/error-helper";
 import {
   useAddReview,
   useDeleteReview,
@@ -71,6 +72,12 @@ const Reviews = () => {
       },
       onError: error => {
         toast.error(error?.message);
+        // 409: the user has a review already (sent from another tab). Take the
+        // API's answer: the form changes to the stored review, which the list
+        // reads again after the create.
+        if (ErrorHelper.getStatus(error) === 409) {
+          setUser({ ...user, is_left_review: true });
+        }
       },
     });
   };

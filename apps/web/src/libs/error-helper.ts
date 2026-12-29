@@ -22,6 +22,15 @@ class ErrorHelper {
     }
     return null;
   }
+
+  /**
+   * The HTTP status of a failed API call: of the axios error itself, or of the
+   * axios error that a service keeps as the `cause` of the error it rethrows.
+   */
+  static getStatus(error: unknown): number | undefined {
+    const source = error instanceof Error && error.cause ? error.cause : error;
+    return isAxiosError(source) ? source.response?.status : undefined;
+  }
 }
 
 export default ErrorHelper;
