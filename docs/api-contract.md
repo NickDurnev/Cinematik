@@ -55,7 +55,7 @@ Every library entry in a response has `media_type` (`movie` or `tv`), and `vote_
 | --- | --- | --- | --- |
 | GET | `/profile` | JWT | The caller's user data (`UserData` in `apps/api/src/types.ts`, with `is_left_review`) |
 | PATCH | `/profile` | JWT | Update name, e-mail or password (`newPassword`); a new e-mail resets `email_confirmed` and sends a confirmation e-mail |
-| DELETE | `/profile` | JWT | Delete the caller's user row |
+| DELETE | `/profile` | JWT | Delete the caller's user row; the database deletes the rows that belong to the user with it (reviews, library, tokens, pairs and their sessions) |
 | GET | `/users/search` | JWT | Users whose name contains `?query=` (case-insensitive) |
 
 ### Reviews, one per user (`apps/api/src/reviews/reviews.controller.ts`)
@@ -63,7 +63,7 @@ Every library entry in a response has `media_type` (`movie` or `tv`), and `vote_
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | GET | `/reviews` | optional | Paged reviews with author name and picture, `?page=`, 10 per page; with a token, the caller's own review comes first on page 1 |
-| POST | `/reviews` | JWT | Create the caller's review (`text` 5–200 chars, `rating`) |
+| POST | `/reviews` | JWT | Create the caller's review (`text` 5–200 chars, `rating`); 409 when the caller already has a review |
 | PATCH | `/reviews` | JWT | Update the caller's review |
 | DELETE | `/reviews` | JWT | Delete the caller's review |
 

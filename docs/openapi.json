@@ -160,6 +160,9 @@
           },
           "400": {
             "description": "Bad request - invalid review data"
+          },
+          "409": {
+            "description": "The caller already has a review"
           }
         },
         "security": [
