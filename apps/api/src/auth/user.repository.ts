@@ -87,11 +87,11 @@ class UsersRepository {
     }
   }
 
-  async findByName(name: string) {
+  async findById(id: string) {
     const usersData = await this.database
       .select()
       .from(users)
-      .where(eq(users.name, name));
+      .where(eq(users.id, id));
     return usersData[0] || null;
   }
 

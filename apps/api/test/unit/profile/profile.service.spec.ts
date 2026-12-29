@@ -48,7 +48,7 @@ const mockFormatDataService = {
 // Mock users repository
 const mockUsersRepository = {
   findByEmail: jest.fn(),
-  findByName: jest.fn(),
+  findById: jest.fn(),
 };
 
 // Mock email service
