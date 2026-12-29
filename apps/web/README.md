@@ -2,7 +2,7 @@
 
 Next.js web app for Cinematik, a movie-matching app. Users log in, pair with a friend and swipe movies together in real time.
 
-Stack: Next.js (App Router), React, TypeScript, MUI, TanStack Query, Zustand, next-auth, next-intl, Socket.IO client, Zod.
+Stack: Next.js (App Router), React, TypeScript, MUI, TanStack Query, Zustand, next-intl, Socket.IO client, Zod.
 
 ## Run it
 

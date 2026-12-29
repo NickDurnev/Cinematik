@@ -447,7 +447,7 @@
     },
     "/auth/social": {
       "post": {
-        "description": "Verifies the Google ID token against the configured client id and requires a verified e-mail. Signs in to the confirmed account with that e-mail, or creates a confirmed account. An account with that e-mail that was never confirmed is deleted and replaced.",
+        "description": "Verifies the Google ID token against the configured client id and requires a verified e-mail. A new e-mail gets a new confirmed account. An existing account is used only when Google manages the address (a Gmail address or a Google Workspace domain): a confirmed account is signed in, and an account whose e-mail is not confirmed is deleted and replaced.",
         "operationId": "AuthController_socialLogin",
         "parameters": [],
         "requestBody": {
@@ -526,10 +526,13 @@
             }
           },
           "400": {
-            "description": "Bad request - id_token is missing or empty"
+            "description": "Bad request - id_token is missing, empty or longer than 8192 characters"
           },
           "401": {
             "description": "Unauthorized - the Google ID token does not verify or has no verified e-mail"
+          },
+          "409": {
+            "description": "Conflict - an account with that e-mail exists and Google does not manage the address; sign in with the password of the account"
           },
           "503": {
             "description": "Service unavailable - Google sign-in is not configured"
@@ -2126,7 +2129,8 @@
           "id_token": {
             "type": "string",
             "description": "The Google ID token (the `credential` that Google Identity Services returns)",
-            "example": "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+            "example": "eyJhbGciOiJSUzI1NiIsImtpZCI6...",
+            "maxLength": 8192
           }
         },
         "required": ["id_token"]
