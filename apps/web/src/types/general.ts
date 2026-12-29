@@ -1,4 +1,4 @@
-type ResponseCode = 200 | 201 | 400 | 404 | 500;
+type ResponseCode = 200 | 201 | 400 | 403 | 404 | 500;
 export interface IApiResponse<T> {
   data: T;
   code: ResponseCode;

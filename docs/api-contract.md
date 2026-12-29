@@ -14,7 +14,7 @@ The REST surface of the API, per module: method, path, auth and purpose. Request
 - **Validation:** a global `ValidationPipe` (`apps/api/src/main.ts`) checks DTOs with class-validator, with default options.
 - **Language:** the `X-Accept-Language` header (`en` or `ua`) selects the language of translated messages (`nestjs-i18n`, `HeaderResolver` in `apps/api/src/app.module.ts`). Fallback `en`.
 - **Response envelope:** every success response is `{ data, code, message, status: "success", meta? }`. Controllers build it with `buildResponse` (`apps/api/src/utils/response/response-wrapper.ts`); `ResponseInterceptor` wraps a bare return value the same way. `meta` (`{ total, page, limit, total_pages }`) is set on the paged lists.
-- **Errors:** `ResponseExceptionFilter` (`apps/api/src/utils/response/response-exception.filter.ts`) returns `{ data: null, code, message, status: "error" }` with the HTTP status of the exception. Read the HTTP status, not the `code` field, to tell errors apart.
+- **Errors:** `ResponseExceptionFilter` (`apps/api/src/utils/response/response-exception.filter.ts`) returns `{ data: null, code, message, status: "error" }` with the HTTP status of the exception. When request validation fails, `message` holds every validation message joined with `; `. The `code` equals the HTTP status for 400, 401, 403, 404, 409 and 500. Read the HTTP status, not the `code` field, to tell errors apart.
 - **CORS (HTTP):** the origins are configured in `apps/api/src/main.ts`; locally `http://localhost:3000` is allowed, and so is the `CLIENT_APP_BASE_URL` origin.
 
 ## Routes

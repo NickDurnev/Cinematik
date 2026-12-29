@@ -58,6 +58,20 @@ describe("Auth API (e2e)", () => {
         .expect(400);
     });
 
+    it("should return the validation message when the name is too short", async () => {
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/signup")
+        .send({
+          name: "A",
+          email: "short-name@example.com",
+          password: "Password123!",
+        })
+        .expect(400);
+
+      expect(response.body.code).toBe(400);
+      expect(response.body.message).toContain("name");
+    });
+
     it("should return 400 for weak password", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/signup")
