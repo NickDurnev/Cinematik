@@ -55,6 +55,7 @@
     "dotenv": "^17.4.1",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.44.7",
+    "google-auth-library": "^11.4.1",
     "handlebars": "^4.7.10",
     "nestjs-i18n": "^10.8.5",
     "passport": "^0.7.0",
