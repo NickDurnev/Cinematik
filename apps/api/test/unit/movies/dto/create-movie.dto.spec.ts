@@ -35,6 +35,16 @@ describe("CreateMovieDto", () => {
     expect(await errorsFor({ ...validBody, media_type })).toEqual([]);
   });
 
+  it("should accept the body when media_type is absent", async () => {
+    expect(await errorsFor(validBody)).not.toContain("media_type");
+  });
+
+  it("should reject media_type when it is null", async () => {
+    expect(await errorsFor({ ...validBody, media_type: null })).toEqual([
+      "media_type",
+    ]);
+  });
+
   it("should reject media_type when it is not movie or tv", async () => {
     expect(await errorsFor({ ...validBody, media_type: "book" })).toEqual([
       "media_type",

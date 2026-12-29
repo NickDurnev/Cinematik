@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateIf,
 } from "class-validator";
 
 class CreateMovieDto {
@@ -22,7 +23,8 @@ class CreateMovieDto {
     default: "movie",
     required: false,
   })
-  @IsOptional()
+  // Absent takes the default; null is refused (IsOptional would let it pass).
+  @ValidateIf((_, value) => value !== undefined)
   @IsIn(["movie", "tv"])
   media_type?: "movie" | "tv";
 

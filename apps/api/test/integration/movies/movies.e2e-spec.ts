@@ -178,6 +178,16 @@ describe("Movies API (e2e)", () => {
         .expect(400);
     });
 
+    it("should return 400 when the media type is null", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send({ ...factory.createTestMovie(), media_type: null })
+        .expect(400);
+    });
+
     it("should return a vote_average of 0 as the number 0", async () => {
       const user = await authHelper.createConfirmedUser();
 
