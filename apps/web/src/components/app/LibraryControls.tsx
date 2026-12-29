@@ -36,6 +36,7 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
   const t = useTranslations(
     mediaType === MediaType.TV ? "app.tvShowInfo" : "app.movieInfo",
   );
+  const tLibrary = useTranslations("app.library");
   const { isPending: isIdsPending, isError: isIdsError } = useLibraryIds();
   const libraryEntry = useLibraryEntry(mediaType, tmdbId);
 
@@ -79,44 +80,51 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
   };
 
   return (
-    <Show
-      when={libraryEntry}
-      fallback={
+    <>
+      <Show
+        when={libraryEntry}
+        fallback={
+          <Button
+            onClick={handleAddClick}
+            disabled={isBusy}
+            endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
+            loading={isAddPending}
+            loadingPosition="end"
+            customVariant="ghost"
+            className="text-white!"
+          >
+            {t("addToFavorites")}
+          </Button>
+        }
+      >
         <Button
-          onClick={handleAddClick}
-          disabled={isBusy}
-          endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
-          loading={isAddPending}
+          onClick={handleWatchedClick}
+          disabled={isBusy || isWatched}
+          endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
+          loading={isUpdatePending}
           loadingPosition="end"
           customVariant="ghost"
           className="text-white!"
         >
-          {t("addToFavorites")}
+          {t("addToWatched")}
         </Button>
-      }
-    >
-      <Button
-        onClick={handleWatchedClick}
-        disabled={isBusy || isWatched}
-        endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
-        loading={isUpdatePending}
-        loadingPosition="end"
-        customVariant="ghost"
-        className="text-white!"
-      >
-        {t("addToWatched")}
-      </Button>
-      <Button
-        onClick={handleRemoveClick}
-        disabled={isBusy}
-        endIcon={!isRemovePending && <DeleteOutlineIcon fontSize="inherit" />}
-        loading={isRemovePending}
-        loadingPosition="end"
-        customVariant="ghost"
-        className="text-white!"
-      >
-        {t("removeFromLibrary")}
-      </Button>
-    </Show>
+        <Button
+          onClick={handleRemoveClick}
+          disabled={isBusy}
+          endIcon={!isRemovePending && <DeleteOutlineIcon fontSize="inherit" />}
+          loading={isRemovePending}
+          loadingPosition="end"
+          customVariant="ghost"
+          className="text-white!"
+        >
+          {t("removeFromLibrary")}
+        </Button>
+      </Show>
+      <Show when={isIdsError}>
+        <p className="w-full text-sm text-white/80">
+          {tLibrary("stateUnavailable")}
+        </p>
+      </Show>
+    </>
   );
 };

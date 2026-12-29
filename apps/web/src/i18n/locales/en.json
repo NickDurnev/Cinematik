@@ -96,7 +96,8 @@
     },
     "library": {
       "emptyTitle": "Nothing here yet",
-      "emptyText": "Titles you add will show up here."
+      "emptyText": "Titles you add will show up here.",
+      "stateUnavailable": "Your library is not available right now."
     },
     "search": {
       "placeholder": "Search..."
