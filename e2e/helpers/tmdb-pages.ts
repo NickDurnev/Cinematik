@@ -27,7 +27,8 @@ const movieDetails = {
   // No poster: the page shows the local placeholder, image.tmdb.org stays unused.
   poster_path: null,
   overview: "Overview of Library Movie.",
-  tagline: "A movie for the library.",
+  // Longer than the 255 characters that the API accepts: the add cuts it.
+  tagline: "A movie for the library. ".repeat(12).trim(),
   release_date: "2021-05-01",
   runtime: 101,
   budget: 1000000,
