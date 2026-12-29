@@ -206,3 +206,57 @@ test("a title goes into the library, changes category and leaves it", async ({
     }
   });
 });
+
+test("a tab with an old library state reads it again after a refused add", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const { context, page: first } = await newUserContext();
+  await serveTitlePages(context);
+  await signIn(first, USERS.alice);
+  // A second tab of the same user (same context, same cookies).
+  const second = await context.newPage();
+
+  const addToFavorites = (page: Page) =>
+    page.getByRole("button", { name: "Add to favorites", exact: true });
+  const remove = (page: Page) =>
+    page.getByRole("button", { name: "Remove from library", exact: true });
+
+  await test.step("1. Both tabs show the movie outside the library", async () => {
+    for (const page of [first, second]) {
+      await openTitlePage(page, MOVIE_PAGE, LIBRARY_MOVIE.title);
+      await expect(addToFavorites(page)).toBeEnabled();
+    }
+  });
+
+  await test.step("2. The second tab adds the movie", async () => {
+    const added = await clickFor(
+      second,
+      "Add to favorites",
+      "POST",
+      /^\/movies$/,
+    );
+    expect(added.status()).toBe(201);
+    await expect(remove(second)).toBeEnabled();
+  });
+
+  await test.step("3. The first tab is refused and shows the movie in the library", async () => {
+    // The first tab still holds the state from before the add.
+    await expect(addToFavorites(first)).toBeEnabled();
+    const refused = await clickFor(
+      first,
+      "Add to favorites",
+      "POST",
+      /^\/movies$/,
+    );
+    expect(refused.status()).toBe(409);
+    await expect(
+      first
+        .getByRole("alert")
+        .filter({ hasText: "This title is already in your library." }),
+    ).toBeVisible();
+    await expect(remove(first)).toBeEnabled();
+    await expect(addToFavorites(first)).toHaveCount(0);
+  });
+});

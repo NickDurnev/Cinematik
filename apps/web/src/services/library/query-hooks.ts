@@ -57,7 +57,9 @@ export const useLibraryEntry = (
   );
 };
 
-// Returns the promise, so the mutation stays pending until the ids are fresh.
+// Runs when a library request settles, also after an error: a refused request
+// (409, 404) means this tab's library state is old. Returns the promise, so the
+// mutation stays pending, and the controls disabled, until the ids are fresh.
 const useInvalidateLibrary = () => {
   const queryClient = useQueryClient();
   return () =>
@@ -72,7 +74,7 @@ export const useAddMovieToLibrary = () => {
   return useMutation({
     mutationKey: ["add-movie-to-library"],
     mutationFn: addMovieToLibrary,
-    onSuccess: invalidateLibrary,
+    onSettled: invalidateLibrary,
   });
 };
 
@@ -81,7 +83,7 @@ export const useUpdateLibraryMovie = () => {
   return useMutation({
     mutationKey: ["update-library-movie"],
     mutationFn: updateLibraryMovie,
-    onSuccess: invalidateLibrary,
+    onSettled: invalidateLibrary,
   });
 };
 
@@ -90,6 +92,6 @@ export const useDeleteLibraryMovie = () => {
   return useMutation({
     mutationKey: ["delete-library-movie"],
     mutationFn: deleteMovieFromLibrary,
-    onSuccess: invalidateLibrary,
+    onSettled: invalidateLibrary,
   });
 };
