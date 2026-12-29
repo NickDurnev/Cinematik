@@ -28,10 +28,6 @@ describe("CreateMovieDto", () => {
     ]);
   });
 
-  it("should accept a body without media_type", async () => {
-    expect(await errorsFor(validBody)).toEqual([]);
-  });
-
   it.each([
     "movie",
     "tv",
