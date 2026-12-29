@@ -15,6 +15,7 @@ import { useUserStore } from "@/hooks/stores";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/libs/tailwind-merge";
 import { useUpdateUserProfile } from "@/services/user/query-hooks";
+import { nameSchema } from "@/services/user/schemas";
 import { Option } from "@/types/general";
 import { LanguageEnum } from "@/types/user";
 import { addCookie, clearAuthTokens } from "@/utils/cookies";
@@ -136,7 +137,10 @@ const ProfilePage = () => {
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <form.Field name="name">
+            <form.Field
+              name="name"
+              validators={{ onChange: nameSchema, onBlur: nameSchema }}
+            >
               {field => (
                 <Input
                   label={tApp("name")}
@@ -144,7 +148,7 @@ const ProfilePage = () => {
                   onChange={e => field.handleChange(e.target.value)}
                   required
                   error={field.state.meta.errors.length > 0}
-                  helperText={field.state.meta.errors[0] || ""}
+                  helperText={field.state.meta.errors[0]?.message}
                 />
               )}
             </form.Field>

@@ -16,7 +16,9 @@ const passwordSchema = z
     },
   );
 
-const nameSchema = z
+// The sign-up form and the profile form share this rule. It matches `IsName`
+// of the API (apps/api/src/common/decorators/dto.decorators.ts): 2 to 40 characters.
+export const nameSchema = z
   .string({
     required_error: "Name is required",
   })
