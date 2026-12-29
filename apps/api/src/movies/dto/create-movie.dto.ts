@@ -46,7 +46,9 @@ class CreateMovieDto {
   @ApiProperty({
     description: "Movie title",
     example: "favorites",
+    maxLength: 255,
   })
+  @MaxLength(255)
   @IsString()
   title: string;
 
@@ -75,8 +77,10 @@ class CreateMovieDto {
   @ApiProperty({
     description: "Tagline of the movie",
     example: "Friendship has evolved.",
+    maxLength: 255,
   })
   @IsOptional()
+  @MaxLength(255)
   @IsString()
   tagline?: string;
 

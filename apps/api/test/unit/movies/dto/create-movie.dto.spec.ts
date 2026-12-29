@@ -50,4 +50,22 @@ describe("CreateMovieDto", () => {
       "media_type",
     ]);
   });
+
+  it.each([
+    "title",
+    "tagline",
+  ])("should accept %s when it has 255 characters", async field => {
+    expect(await errorsFor({ ...validBody, [field]: "a".repeat(255) })).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    "title",
+    "tagline",
+  ])("should reject %s when it has more than 255 characters", async field => {
+    expect(await errorsFor({ ...validBody, [field]: "a".repeat(256) })).toEqual(
+      [field],
+    );
+  });
 });

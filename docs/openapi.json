@@ -2189,7 +2189,8 @@
           "title": {
             "type": "string",
             "description": "Movie title",
-            "example": "favorites"
+            "example": "favorites",
+            "maxLength": 255
           },
           "vote_average": {
             "type": "number",
@@ -2212,7 +2213,8 @@
           "tagline": {
             "type": "string",
             "description": "Tagline of the movie",
-            "example": "Friendship has evolved."
+            "example": "Friendship has evolved.",
+            "maxLength": 255
           },
           "runtime": {
             "type": "number",
