@@ -159,7 +159,9 @@ test("a title goes into the library, changes category and leaves it", async ({
     await openTitlePage(page, MOVIE_PAGE, LIBRARY_MOVIE.title);
     const changed = await clickFor(page, "Add to watched", "PATCH", ENTRY);
     expect(changed.status()).toBe(200);
-    // A watched title keeps the control, disabled.
+    // The remove control is enabled only after the change settled; then a
+    // watched title keeps the category control, disabled.
+    await expect(remove).toBeEnabled();
     await expect(addToWatched).toBeDisabled();
 
     await openGallery(page, "watched");
