@@ -42,10 +42,12 @@ The REST surface of the API, per module: method, path, auth and purpose. Request
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | GET | `/movies` | JWT | The caller's library entries of one category: `?page=` and `?category=favorites\|watched`; 10 per page, with `meta` |
-| POST | `/movies` | JWT | Add a title (TMDB id in `idb_id`, plus display fields) to the caller's library |
+| POST | `/movies` | JWT | Add a title (TMDB id in `idb_id`, `media_type` `movie\|tv` with the default `movie`, plus display fields) to the caller's library; 409 when the caller already has the same `media_type` and `idb_id` |
 | PATCH | `/movies/:id` | JWT | Update an entry in the caller's library |
 | DELETE | `/movies/:id` | JWT | Delete an entry from the caller's library |
-| GET | `/movies/ids` | JWT | `{ id, idb_id, category }` of every entry of the caller |
+| GET | `/movies/ids` | JWT | `{ id, idb_id, category, media_type }` of every entry of the caller |
+
+Every library entry in a response has `media_type` (`movie` or `tv`), and `vote_average` is a JSON number.
 
 ### Profile and users (`apps/api/src/profile/profile.controller.ts`, `apps/api/src/profile/users.controller.ts`)
 
