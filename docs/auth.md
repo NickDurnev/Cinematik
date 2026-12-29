@@ -30,17 +30,18 @@ Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps
 
 The API uses only the e-mail, name, picture and `hd` claim of the verified Google ID token, never values from the request body.
 
-The API signs in to an existing account only when Google manages the address: a Gmail address (`@gmail.com`, any case) or a Google Workspace domain (a non-empty `hd` claim). A new account needs only a verified address.
+Google manages an address when it is a Gmail address (`@gmail.com`, any case) or belongs to a Google Workspace domain (a non-empty `hd` claim). An account that was created through Google sign-in (it has no password) keeps signing in through Google. An account that has a password is opened by Google sign-in only when Google manages the address. A never confirmed account is replaced only when Google manages the address. A new account needs only a verified address.
 
 | An account with the verified e-mail | Result |
 | --- | --- |
 | Does not exist | A new account: `email_confirmed: true` and `email_confirmed_once: true`, no password, Google's picture. The name is Google's name, trimmed and cut to 40 characters; when that is shorter than 2 characters, the part of the e-mail before `@` (cut to 40), else `User` |
-| Exists, Google does not manage the address | 409 with a message that asks the user to sign in with the password of the account. Nothing changes |
+| Exists with a password, Google does not manage the address | 409 with a message that asks the user to sign in with the password of the account. Nothing changes |
 | Exists, `email_confirmed: true` | Sign-in to that account. Its name, picture and password stay as they are |
 | Exists, `email_confirmed: false`, `email_confirmed_once: true` (a profile e-mail change waits for confirmation) | 409 with a message that asks the user to confirm the new e-mail address first. Nothing changes |
-| Exists, `email_confirmed: false`, `email_confirmed_once: false` (the e-mail was never confirmed) | The API deletes that account (its library, reviews and pairs go with it by the foreign keys, and its tokens answer 401) and creates a new account as in the first row. The delete and the insert run in one transaction, and the delete matches the account only while its e-mail is still not confirmed and was never confirmed |
+| Exists, `email_confirmed: false`, `email_confirmed_once: false` (the e-mail was never confirmed), Google does not manage the address | 409 as for an account with a password. Nothing changes |
+| Exists, `email_confirmed: false`, `email_confirmed_once: false` (the e-mail was never confirmed), Google manages the address | The API deletes that account (its library, reviews and pairs go with it by the foreign keys, and its tokens answer 401) and creates a new account as in the first row. The delete and the insert run in one transaction, and the delete matches the account only while its e-mail is still not confirmed and was never confirmed |
 
-The API checks the rows in this order: first whether Google manages the address, then the confirmation state of the account.
+The API checks the rows in this order: first an account with a password and an address that Google does not manage, then the confirmation state of the account.
 
 E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail; `email_confirmed_once` stays as it is. Confirming an e-mail (`GET /auth/confirm-email`) sets both `email_confirmed` and `email_confirmed_once` to true.
 
