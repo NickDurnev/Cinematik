@@ -108,7 +108,8 @@ export class AuthController {
   @ApiResponse(SignUpApiResponse)
   @ApiResponse({
     status: 400,
-    description: "Bad request - id_token is missing or empty",
+    description:
+      "Bad request - id_token is missing, empty or longer than 8192 characters",
   })
   @ApiResponse({
     status: 401,

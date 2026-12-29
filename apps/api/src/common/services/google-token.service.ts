@@ -51,8 +51,8 @@ export class GoogleTokenService {
         audience: clientId,
       });
       payload = ticket.getPayload();
-    } catch (error) {
-      this.logger.warn(`Google ID token refused: ${error.message}`);
+    } catch {
+      this.logger.warn("Google ID token refused");
     }
 
     if (!payload?.email || payload.email_verified !== true) {

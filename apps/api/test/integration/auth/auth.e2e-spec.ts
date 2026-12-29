@@ -375,6 +375,20 @@ describe("Auth API (e2e)", () => {
         .expect(400);
     });
 
+    it("should return 400 when id_token is longer than 8192 characters", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: "a".repeat(8193) })
+        .expect(400);
+    });
+
+    it("should check an id_token of 8192 characters with Google", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: "a".repeat(8192) })
+        .expect(401);
+    });
+
     it("should return 400 when the body is a name, e-mail and picture", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")

@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsNotEmpty, IsString, MaxLength } from "class-validator";
 
 import {
   IsEmail,
@@ -23,9 +23,11 @@ export class AuthSocialDto {
     description:
       "The Google ID token (the `credential` that Google Identity Services returns)",
     example: "eyJhbGciOiJSUzI1NiIsImtpZCI6...",
+    maxLength: 8192,
   })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(8192)
   id_token: string;
 }
 

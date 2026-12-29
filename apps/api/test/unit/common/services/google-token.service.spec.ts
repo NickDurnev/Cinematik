@@ -1,4 +1,5 @@
 import {
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -140,6 +141,23 @@ describe("GoogleTokenService", () => {
       await expect(service.verify("id-token")).rejects.toThrow(
         UnauthorizedException,
       );
+    });
+
+    it("should log a fixed text without the token, the e-mail or the library message when the token is refused", async () => {
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+      verifyIdToken.mockRejectedValue(
+        new Error("Wrong recipient google.user@example.com secret-id-token"),
+      );
+
+      await expect(service.verify("secret-id-token")).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(warn.mock.calls);
+      expect(logged).not.toContain("secret-id-token");
+      expect(logged).not.toContain("google.user@example.com");
+      expect(logged).not.toContain("Wrong recipient");
     });
 
     it("should throw UnauthorizedException when the e-mail is not verified", async () => {
