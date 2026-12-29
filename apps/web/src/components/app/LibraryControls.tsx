@@ -1,5 +1,6 @@
 "use client";
 
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import StarIcon from "@mui/icons-material/Star";
 import TvIcon from "@mui/icons-material/Tv";
 import { useTranslations } from "next-intl";
@@ -8,6 +9,7 @@ import { toast } from "react-toastify";
 import { Button, Show } from "@/components/common";
 import {
   useAddMovieToLibrary,
+  useDeleteLibraryMovie,
   useLibraryEntry,
   useLibraryIds,
   useUpdateLibraryMovie,
@@ -27,8 +29,8 @@ const showError = (error: Error) => {
 };
 
 /**
- * The library state of one title: add it to the favourites, or move it to
- * watched. The state comes from the library ids that the API returns.
+ * The library state of one title: add it to the favourites, move it to watched,
+ * or remove it. The state comes from the library ids that the API returns.
  */
 export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
   const t = useTranslations(
@@ -41,9 +43,16 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
     useAddMovieToLibrary();
   const { mutate: updateEntry, isPending: isUpdatePending } =
     useUpdateLibraryMovie();
+  const { mutate: removeEntry, isPending: isRemovePending } =
+    useDeleteLibraryMovie();
 
   // Until the library state is known, no control may send a request.
-  const isBusy = isIdsPending || isIdsError || isAddPending || isUpdatePending;
+  const isBusy =
+    isIdsPending ||
+    isIdsError ||
+    isAddPending ||
+    isUpdatePending ||
+    isRemovePending;
   const isWatched = libraryEntry?.category === CategoryEnum.WATCHED;
 
   const handleMainClick = () => {
@@ -64,6 +73,12 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
       },
       { onError: showError },
     );
+  };
+
+  const handleRemoveClick = () => {
+    if (libraryEntry) {
+      removeEntry(libraryEntry.id, { onError: showError });
+    }
   };
 
   return (
@@ -93,6 +108,17 @@ export const LibraryControls = ({ mediaType, tmdbId, entry }: Props) => {
         className="text-white!"
       >
         {t("addToWatched")}
+      </Button>
+      <Button
+        onClick={handleRemoveClick}
+        disabled={isBusy}
+        endIcon={!isRemovePending && <DeleteOutlineIcon fontSize="inherit" />}
+        loading={isRemovePending}
+        loadingPosition="end"
+        customVariant="ghost"
+        className="text-white!"
+      >
+        {t("removeFromLibrary")}
       </Button>
     </Show>
   );
