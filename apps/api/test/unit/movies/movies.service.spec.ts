@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { I18nService } from "nestjs-i18n";
 
@@ -6,7 +6,7 @@ import { User } from "@/auth/schema";
 import { CreateMovieDto, GetMoviesDto, UpdateMovieDto } from "@/movies/dto";
 import MoviesRepository from "@/movies/movies.repository";
 import MoviesService from "@/movies/movies.service";
-import { Movie } from "@/movies/schema";
+import { Movie, UserMovieId } from "@/movies/schema";
 import { PageMetaData } from "@/types";
 
 jest.mock("nestjs-i18n", () => ({
@@ -23,6 +23,7 @@ const mockMovie: Movie = {
   category: "favorites", // Using valid enum value
   user_id: "1",
   idb_id: 1, // Using number instead of string
+  media_type: "movie",
   poster_path: "/poster/path.jpg",
   vote_average: 7.5,
   genres: [
@@ -152,6 +153,26 @@ describe("MoviesService", () => {
       expect(result).toEqual(newMovie);
     });
 
+    it("should throw ConflictException when the title is already in the library", async () => {
+      const createDto: CreateMovieDto = {
+        title: "New Movie",
+        category: "favorites",
+        idb_id: 123,
+        media_type: "tv",
+        vote_average: 7.5,
+        genres: [],
+        release_date: "2023-01-01",
+        overview: "A new movie overview",
+      };
+
+      mockMoviesRepository.createMovie.mockResolvedValue(undefined);
+
+      await expect(service.createMovie(createDto, mockUser)).rejects.toThrow(
+        new ConflictException("content.movieAlreadyInLibrary"),
+      );
+      expect(repository.createMovie).toHaveBeenCalledWith(createDto, mockUser);
+    });
+
     it("should handle repository errors during creation", async () => {
       const createDto: CreateMovieDto = {
         title: "New Movie",
@@ -232,9 +253,9 @@ describe("MoviesService", () => {
 
   describe("getUserMovieIds", () => {
     it("should return user movie IDs", async () => {
-      const mockIds: Pick<Movie, "id" | "idb_id" | "category">[] = [
-        { id: "1", idb_id: 1, category: "favorites" },
-        { id: "2", idb_id: 2, category: "watched" },
+      const mockIds: UserMovieId[] = [
+        { id: "1", idb_id: 1, category: "favorites", media_type: "movie" },
+        { id: "2", idb_id: 2, category: "watched", media_type: "tv" },
       ];
 
       mockMoviesRepository.getUserMovieIds.mockResolvedValue(mockIds);
@@ -246,7 +267,7 @@ describe("MoviesService", () => {
     });
 
     it("should handle user with no movies", async () => {
-      const mockIds: Pick<Movie, "id" | "idb_id" | "category">[] = [];
+      const mockIds: UserMovieId[] = [];
 
       mockMoviesRepository.getUserMovieIds.mockResolvedValue(mockIds);
 

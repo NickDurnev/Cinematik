@@ -27,4 +27,45 @@ describe("CreateMovieDto", () => {
       "vote_average",
     ]);
   });
+
+  it.each([
+    "movie",
+    "tv",
+  ])("should accept media_type when it is %s", async media_type => {
+    expect(await errorsFor({ ...validBody, media_type })).toEqual([]);
+  });
+
+  it("should accept the body when media_type is absent", async () => {
+    expect(await errorsFor(validBody)).not.toContain("media_type");
+  });
+
+  it("should reject media_type when it is null", async () => {
+    expect(await errorsFor({ ...validBody, media_type: null })).toEqual([
+      "media_type",
+    ]);
+  });
+
+  it("should reject media_type when it is not movie or tv", async () => {
+    expect(await errorsFor({ ...validBody, media_type: "book" })).toEqual([
+      "media_type",
+    ]);
+  });
+
+  it.each([
+    "title",
+    "tagline",
+  ])("should accept %s when it has 255 characters", async field => {
+    expect(await errorsFor({ ...validBody, [field]: "a".repeat(255) })).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    "title",
+    "tagline",
+  ])("should reject %s when it has more than 255 characters", async field => {
+    expect(await errorsFor({ ...validBody, [field]: "a".repeat(256) })).toEqual(
+      [field],
+    );
+  });
 });

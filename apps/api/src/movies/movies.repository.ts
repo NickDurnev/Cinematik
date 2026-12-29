@@ -12,7 +12,7 @@ import { DATABASE_CONNECTION } from "@/database/database.connection";
 import { PageMetaData } from "@/types";
 
 import { CreateMovieDto, GetMoviesDto, UpdateMovieDto } from "./dto";
-import { Movie, movies } from "./schema";
+import { Movie, movies, UserMovieId } from "./schema";
 
 @Injectable()
 class MoviesRepository {
@@ -66,16 +66,20 @@ class MoviesRepository {
     }
   }
 
+  /** Returns `undefined` when the caller already has this title (same media type and `idb_id`). */
   async createMovie(
     createMovieDto: CreateMovieDto,
     user: User,
-  ): Promise<Movie> {
+  ): Promise<Movie | undefined> {
     try {
       const [newMovie] = await this.database
         .insert(movies)
         .values({
-          user_id: user.id,
           ...createMovieDto,
+          user_id: user.id,
+        })
+        .onConflictDoNothing({
+          target: [movies.user_id, movies.media_type, movies.idb_id],
         })
         .returning();
 
@@ -129,23 +133,17 @@ class MoviesRepository {
     }
   }
 
-  async getUserMovieIds(
-    user: User,
-  ): Promise<Pick<Movie, "id" | "idb_id" | "category">[]> {
+  async getUserMovieIds(user: User): Promise<UserMovieId[]> {
     try {
-      const rows = await this.database
+      return await this.database
         .select({
           id: movies.id,
           idb_id: movies.idb_id,
           category: movies.category,
+          media_type: movies.media_type,
         })
         .from(movies)
         .where(eq(movies.user_id, user.id));
-      return rows.map(row => ({
-        id: row.id,
-        idb_id: row.idb_id,
-        category: row.category,
-      }));
     } catch (error) {
       this.logger.error("Failed to get user movie ids", error.stack);
       throw new InternalServerErrorException();

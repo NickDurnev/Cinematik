@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { UserStore, useUserStore } from "@/hooks/stores";
 import {
@@ -16,17 +21,25 @@ import {
 import { IAuthData, IUser } from "@/types/user";
 import { setAuthTokens } from "@/utils/cookies";
 
+/**
+ * Starts the session of the user who just signed in: stores the tokens and
+ * drops every cached query, so that no data of an earlier session in this tab
+ * stays on screen.
+ */
+const startSession = (queryClient: QueryClient, authData: IAuthData) => {
+  setAuthTokens(authData.tokens.access_token, authData.tokens.refresh_token);
+  queryClient.removeQueries();
+};
+
 export const useSignUpUser = () => {
   const setUser = useUserStore((state: UserStore) => state.setUser);
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: ["sign-up"],
     mutationFn: signUpUser,
     onSuccess: (optimisticData: IAuthData) => {
-      setAuthTokens(
-        optimisticData.tokens.access_token,
-        optimisticData.tokens.refresh_token,
-      );
+      startSession(queryClient, optimisticData);
       setUser(optimisticData.user);
       return optimisticData;
     },
@@ -35,15 +48,13 @@ export const useSignUpUser = () => {
 
 export const useLoginUser = () => {
   const setUser = useUserStore((state: UserStore) => state.setUser);
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: ["login"],
     mutationFn: loginUser,
     onSuccess: (optimisticData: IAuthData) => {
-      setAuthTokens(
-        optimisticData.tokens.access_token,
-        optimisticData.tokens.refresh_token,
-      );
+      startSession(queryClient, optimisticData);
       setUser(optimisticData.user);
       return optimisticData;
     },
@@ -52,15 +63,13 @@ export const useLoginUser = () => {
 
 export const useSocialLoginUser = () => {
   const setUser = useUserStore((state: UserStore) => state.setUser);
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: ["social-login"],
     mutationFn: socialLoginUser,
     onSuccess: (optimisticData: IAuthData) => {
-      setAuthTokens(
-        optimisticData.tokens.access_token,
-        optimisticData.tokens.refresh_token,
-      );
+      startSession(queryClient, optimisticData);
       setUser(optimisticData.user);
       return optimisticData;
     },

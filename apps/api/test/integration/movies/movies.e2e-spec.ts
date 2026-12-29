@@ -31,7 +31,12 @@ describe("Movies API (e2e)", () => {
   async function addMovie(
     user: ConfirmedUser,
     overrides?: Partial<CreateMovieDto>,
-  ): Promise<{ id: string; idb_id: number; category: string }> {
+  ): Promise<{
+    id: string;
+    idb_id: number;
+    category: string;
+    media_type: string;
+  }> {
     const response = await request(t.app.getHttpServer())
       .post("/movies")
       .set(bearer(user))
@@ -60,6 +65,7 @@ describe("Movies API (e2e)", () => {
         limit: 10,
         total_pages: 1,
       });
+      expect(typeof response.body.data[0].vote_average).toBe("number");
     });
 
     it("should return 401 when not authenticated", async () => {
@@ -143,8 +149,153 @@ describe("Movies API (e2e)", () => {
           genres: movieData.genres,
           release_date: movieData.release_date,
           overview: movieData.overview,
+          media_type: "movie",
+          vote_average: movieData.vote_average,
         }),
       );
+      expect(typeof response.body.data.vote_average).toBe("number");
+    });
+
+    it("should store the media type tv when the body gives it", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      const response = await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send(factory.createTestMovie({ media_type: "tv" }))
+        .expect(201);
+
+      expect(response.body.data.media_type).toBe("tv");
+    });
+
+    it("should return 400 when the media type is not movie or tv", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send({ ...factory.createTestMovie(), media_type: "book" })
+        .expect(400);
+    });
+
+    it("should return 400 when the media type is null", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send({ ...factory.createTestMovie(), media_type: null })
+        .expect(400);
+    });
+
+    it("should return 400 when the title is longer than 255 characters", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send(factory.createTestMovie({ title: "a".repeat(256) }))
+        .expect(400);
+    });
+
+    it("should return a vote_average of 0 as the number 0", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      const response = await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send(factory.createTestMovie({ vote_average: 0 }))
+        .expect(201);
+
+      expect(response.body.data.vote_average).toBe(0);
+    });
+
+    it("should keep a movie and a tv show with the same idb_id as two entries", async () => {
+      const user = await authHelper.createConfirmedUser();
+      const movie = await addMovie(user, { idb_id: 1399, media_type: "movie" });
+      const show = await addMovie(user, { idb_id: 1399, media_type: "tv" });
+
+      const ids = await request(t.app.getHttpServer())
+        .get("/movies/ids")
+        .set(bearer(user))
+        .expect(200);
+
+      expect(ids.body.data).toEqual(
+        expect.arrayContaining([
+          {
+            id: movie.id,
+            idb_id: 1399,
+            category: "favorites",
+            media_type: "movie",
+          },
+          {
+            id: show.id,
+            idb_id: 1399,
+            category: "favorites",
+            media_type: "tv",
+          },
+        ]),
+      );
+      expect(ids.body.data).toHaveLength(2);
+    });
+
+    it("should let two users hold the same title", async () => {
+      const first = await authHelper.createConfirmedUser();
+      const second = await authHelper.createConfirmedUser();
+      const firstEntry = await addMovie(first, {
+        idb_id: 603,
+        media_type: "movie",
+      });
+      const secondEntry = await addMovie(second, {
+        idb_id: 603,
+        media_type: "movie",
+      });
+
+      for (const [user, entry] of [
+        [first, firstEntry],
+        [second, secondEntry],
+      ] as const) {
+        const ids = await request(t.app.getHttpServer())
+          .get("/movies/ids")
+          .set(bearer(user))
+          .expect(200);
+        expect(ids.body.data).toEqual([
+          {
+            id: entry.id,
+            idb_id: 603,
+            category: "favorites",
+            media_type: "movie",
+          },
+        ]);
+      }
+    });
+
+    it("should return 409 and keep one entry when the title is already in the library", async () => {
+      const user = await authHelper.createConfirmedUser();
+      const first = await addMovie(user, { idb_id: 550, media_type: "tv" });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send(
+          factory.createTestMovie({
+            idb_id: 550,
+            media_type: "tv",
+            category: "watched",
+          }),
+        )
+        .expect(409);
+      expect(response.body.message).toBe(
+        "This title is already in your library.",
+      );
+
+      const ids = await request(t.app.getHttpServer())
+        .get("/movies/ids")
+        .set(bearer(user))
+        .expect(200);
+      expect(ids.body.data).toEqual([
+        { id: first.id, idb_id: 550, category: "favorites", media_type: "tv" },
+      ]);
     });
 
     it("should return 401 when not authenticated", async () => {
@@ -189,6 +340,7 @@ describe("Movies API (e2e)", () => {
       expect(response.body.data).toEqual(
         expect.objectContaining({ id: movie.id, category: "watched" }),
       );
+      expect(typeof response.body.data.vote_average).toBe("number");
     });
 
     it("should return 401 when not authenticated", async () => {
@@ -234,7 +386,12 @@ describe("Movies API (e2e)", () => {
         .set(bearer(owner))
         .expect(200);
       expect(ids.body.data).toEqual([
-        { id: movie.id, idb_id: movie.idb_id, category: "favorites" },
+        {
+          id: movie.id,
+          idb_id: movie.idb_id,
+          category: "favorites",
+          media_type: "movie",
+        },
       ]);
     });
   });
@@ -251,6 +408,7 @@ describe("Movies API (e2e)", () => {
       expect(response.body.data).toEqual(
         expect.objectContaining({ id: movie.id }),
       );
+      expect(typeof response.body.data.vote_average).toBe("number");
 
       const ids = await request(t.app.getHttpServer())
         .get("/movies/ids")
@@ -305,8 +463,18 @@ describe("Movies API (e2e)", () => {
 
       expect(response.body.data).toEqual(
         expect.arrayContaining([
-          { id: favorite.id, idb_id: favorite.idb_id, category: "favorites" },
-          { id: watched.id, idb_id: watched.idb_id, category: "watched" },
+          {
+            id: favorite.id,
+            idb_id: favorite.idb_id,
+            category: "favorites",
+            media_type: "movie",
+          },
+          {
+            id: watched.id,
+            idb_id: watched.idb_id,
+            category: "watched",
+            media_type: "movie",
+          },
         ]),
       );
       expect(response.body.data).toHaveLength(2);

@@ -34,13 +34,11 @@ export const getLibraryMovies = async ({
 };
 
 export const getAllLibraryMovies = async (): Promise<
-  IPaginatedResponse<ILibraryMoviePartial[]>
+  IApiResponse<ILibraryMoviePartial[]>
 > => {
   try {
     const response =
-      await apiClient.get<IPaginatedResponse<ILibraryMoviePartial[]>>(
-        "movies/ids",
-      );
+      await apiClient.get<IApiResponse<ILibraryMoviePartial[]>>("movies/ids");
 
     return response.data;
   } catch (error) {
@@ -66,15 +64,15 @@ export const addMovieToLibrary = async (
 };
 
 export const updateLibraryMovie = async ({
+  id,
   category,
-  movie_id,
 }: {
+  id: string;
   category: CategoryEnum;
-  movie_id: string;
 }): Promise<IApiResponse<ILibraryMovie>> => {
   try {
     const response = await apiClient.patch<IApiResponse<ILibraryMovie>>(
-      `movies/${movie_id}`,
+      `movies/${id}`,
       {
         category,
       },
@@ -87,12 +85,13 @@ export const updateLibraryMovie = async ({
   }
 };
 
-export const deleteMovieFromLibrary = async (): Promise<
-  IApiResponse<ILibraryMovie>
-> => {
+export const deleteMovieFromLibrary = async (
+  id: string,
+): Promise<IApiResponse<ILibraryMovie>> => {
   try {
-    const response =
-      await apiClient.delete<IApiResponse<ILibraryMovie>>("movies");
+    const response = await apiClient.delete<IApiResponse<ILibraryMovie>>(
+      `movies/${id}`,
+    );
 
     return response.data;
   } catch (error) {

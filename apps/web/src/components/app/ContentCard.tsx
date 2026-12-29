@@ -11,8 +11,15 @@ import { IGenre } from "@/types/general";
 import { IMovie } from "@/types/movie";
 import { ITVShow } from "@/types/tv-show";
 
+/** The fields of a title that the card shows. */
+type ContentCardData = (Pick<IMovie, "title"> | Pick<ITVShow, "name">) &
+  Pick<IMovie, "poster_path" | "vote_average"> &
+  Partial<Pick<IMovie, "genre_ids">>;
+
 interface IProps {
-  data: IMovie | ITVShow;
+  data: ContentCardData;
+  /** The genre to show. Without it, the card looks up its first `genre_ids` entry. */
+  genre?: IGenre;
   /**
    * "bar" (default) — frosted nav-bar strip used across grids.
    * "gradient" — dark bottom gradient (Tinder-style) so the title sits over the
@@ -21,7 +28,7 @@ interface IProps {
   metaStyle?: "bar" | "gradient";
 }
 
-export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
+export const ContentCard = ({ data, genre, metaStyle = "bar" }: IProps) => {
   const isGradientMeta = metaStyle === "gradient";
   const movieGenres = useMovieGenres();
   const tvShowGenres = useTVShowGenres();
@@ -29,6 +36,9 @@ export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
   const title = isMovie ? data.title : data.name;
 
   const contentGenre = useMemo<IGenre | null>(() => {
+    if (genre) {
+      return genre;
+    }
     const firstGenreId = data.genre_ids?.[0];
     if (!firstGenreId) {
       return null;
@@ -38,7 +48,7 @@ export const ContentCard = ({ data, metaStyle = "bar" }: IProps) => {
       return null;
     }
     return list.find(({ id }) => Number(id) === firstGenreId) ?? null;
-  }, [data.genre_ids, isMovie, movieGenres, tvShowGenres]);
+  }, [genre, data.genre_ids, isMovie, movieGenres, tvShowGenres]);
 
   return (
     <div

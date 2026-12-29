@@ -94,6 +94,11 @@
       "movie": "Фільм",
       "tvShow": "Серіал"
     },
+    "library": {
+      "emptyTitle": "Тут поки порожньо",
+      "emptyText": "Тут з'являться додані вами фільми та серіали.",
+      "stateUnavailable": "Ваша бібліотека зараз недоступна."
+    },
     "search": {
       "placeholder": "Пошук..."
     },
@@ -113,6 +118,7 @@
       "watchTrailer": "Дивитися трейлер",
       "addToFavorites": "Додати в обране",
       "addToWatched": "Додати в переглянуте",
+      "removeFromLibrary": "Видалити з бібліотеки",
       "noTrailer": "Для цього фільму немає трейлера",
       "topBilled": "Головні ролі",
       "moreAbout": "Більше про фільм",
@@ -137,6 +143,7 @@
       "watchTrailer": "Дивитися трейлер",
       "addToFavorites": "Додати в обране",
       "addToWatched": "Додати в переглянуте",
+      "removeFromLibrary": "Видалити з бібліотеки",
       "noTrailer": "Для цього серіала немає трейлера",
       "minutes": "хв",
       "topBilled": "Головні ролі",

@@ -1,10 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
   IsArray,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
   MaxLength,
+  ValidateIf,
 } from "class-validator";
 
 class CreateMovieDto {
@@ -14,6 +16,17 @@ class CreateMovieDto {
   })
   @IsNumber()
   idb_id: number;
+
+  @ApiProperty({
+    description: "Media type of the title: a movie or a TV show",
+    enum: ["movie", "tv"],
+    default: "movie",
+    required: false,
+  })
+  // Absent takes the default; null is refused (IsOptional would let it pass).
+  @ValidateIf((_, value) => value !== undefined)
+  @IsIn(["movie", "tv"])
+  media_type?: "movie" | "tv";
 
   @ApiProperty({
     description: "Movie poster image URL",
@@ -33,7 +46,9 @@ class CreateMovieDto {
   @ApiProperty({
     description: "Movie title",
     example: "favorites",
+    maxLength: 255,
   })
+  @MaxLength(255)
   @IsString()
   title: string;
 
@@ -62,8 +77,10 @@ class CreateMovieDto {
   @ApiProperty({
     description: "Tagline of the movie",
     example: "Friendship has evolved.",
+    maxLength: 255,
   })
   @IsOptional()
+  @MaxLength(255)
   @IsString()
   tagline?: string;
 

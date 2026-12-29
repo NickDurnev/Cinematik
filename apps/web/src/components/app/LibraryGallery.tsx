@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import { toast } from "react-toastify";
 
@@ -13,7 +15,7 @@ import {
 } from "@/components/common";
 import { useLibraryMovies } from "@/services/library/query-hooks";
 import { CategoryEnum } from "@/types/library";
-import { IMovie } from "@/types/movie";
+import { MediaType } from "@/types/pairs";
 
 interface Props {
   category: CategoryEnum;
@@ -21,6 +23,7 @@ interface Props {
 }
 
 export const LibraryGallery = ({ category, title }: Props) => {
+  const t = useTranslations("app.library");
   const { ref: listRef, inView } = useInView({ threshold: 0.1 });
 
   const {
@@ -33,9 +36,11 @@ export const LibraryGallery = ({ category, title }: Props) => {
     isFetchingNextPage,
   } = useLibraryMovies(category);
 
-  if (inView && hasNextPage && !isFetchingNextPage) {
-    fetchNextPage();
-  }
+  useEffect(() => {
+    if (inView && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (isError) {
     toast.error(error?.message);
@@ -63,19 +68,19 @@ export const LibraryGallery = ({ category, title }: Props) => {
         fallback={
           <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-hairline border-dashed p-10 text-center">
             <h2 className="font-technovier text-foreground text-xl uppercase">
-              Nothing here yet
+              {t("emptyTitle")}
             </h2>
-            <p className="text-muted-foreground">
-              Titles you add will show up here.
-            </p>
+            <p className="text-muted-foreground">{t("emptyText")}</p>
           </div>
         }
       >
         <ul className="gallery-container">
           {items.map(item => (
             <li key={item.id}>
-              <CustomLink href={`/app/movies/${item.id}`}>
-                <ContentCard data={item as unknown as IMovie} />
+              <CustomLink
+                href={`/app/${item.media_type === MediaType.TV ? "tv-shows" : "movies"}/${item.idb_id}`}
+              >
+                <ContentCard data={item} genre={item.genres[0]} />
               </CustomLink>
             </li>
           ))}

@@ -94,6 +94,11 @@
       "movie": "Movie",
       "tvShow": "TV Show"
     },
+    "library": {
+      "emptyTitle": "Nothing here yet",
+      "emptyText": "Titles you add will show up here.",
+      "stateUnavailable": "Your library is not available right now."
+    },
     "search": {
       "placeholder": "Search..."
     },
@@ -113,6 +118,7 @@
       "watchTrailer": "Watch Trailer",
       "addToFavorites": "Add to favorites",
       "addToWatched": "Add to watched",
+      "removeFromLibrary": "Remove from library",
       "noTrailer": "We don't have trailer for this movie",
       "topBilled": "Top billed",
       "moreAbout": "More about this film",
@@ -137,6 +143,7 @@
       "watchTrailer": "Watch Trailer",
       "addToFavorites": "Add to favorites",
       "addToWatched": "Add to watched",
+      "removeFromLibrary": "Remove from library",
       "noTrailer": "We don't have trailer for this TV show",
       "minutes": "minutes",
       "topBilled": "Top billed",

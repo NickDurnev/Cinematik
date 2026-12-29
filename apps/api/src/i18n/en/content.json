@@ -1,4 +1,5 @@
 {
+  "movieAlreadyInLibrary": "This title is already in your library.",
   "movieCreated": "Movie created.",
   "movieNotFound": "Movie not found.",
   "reviewCreated": "Review created.",

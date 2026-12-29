@@ -3,14 +3,12 @@
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import SentimentVeryDissatisfiedIcon from "@mui/icons-material/SentimentVeryDissatisfied";
 import StarIcon from "@mui/icons-material/Star";
-import TvIcon from "@mui/icons-material/Tv";
 import { AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { useState } from "react";
 
-import { Frame, Notify } from "@/components/app";
+import { Frame, LibraryControls, Notify } from "@/components/app";
 import {
   Button,
   CustomLink,
@@ -18,15 +16,10 @@ import {
   Modal,
   Show,
 } from "@/components/common";
-import { useMoviesLibrary } from "@/hooks/stores";
 import { cn } from "@/libs/tailwind-merge";
-import {
-  useAddMovieToLibrary,
-  useUpdateLibraryMovie,
-} from "@/services/library/query-hooks";
 import { useMovieTrailers } from "@/services/movies/query-hooks";
-import { CategoryEnum } from "@/types/library";
 import { IMovie } from "@/types/movie";
+import { MediaType } from "@/types/pairs";
 
 import { ImageWrapper } from "../ImageWrapper";
 
@@ -40,9 +33,7 @@ const HERO_SCRIM =
 
 export const MovieInfo = ({ movieData }: Props) => {
   const t = useTranslations("app.movieInfo");
-  const [movieCategory, setMovieCategory] = useState<null | CategoryEnum>(null);
   const [isTrailerModalOpen, setIsTrailerModalOpen] = useState(false);
-  const library = useMoviesLibrary();
   const {
     poster_path,
     release_date,
@@ -56,67 +47,9 @@ export const MovieInfo = ({ movieData }: Props) => {
     genre_ids,
   } = movieData;
 
-  const isWatched = movieCategory === CategoryEnum.WATCHED;
-
   const { data: movieTrailers } = useMovieTrailers({
     movieId: movieData.id.toString(),
   });
-
-  const { mutate: addMovieToLibrary, isPending: isAddPending } =
-    useAddMovieToLibrary();
-  const { mutate: updateLibraryMovie, isPending: isUpdatePending } =
-    useUpdateLibraryMovie();
-
-  useEffect(() => {
-    if (library.length) {
-      const libraryMovie = library.find(
-        movie => movie.id === `${movieData.id}`,
-      );
-      if (libraryMovie) {
-        setMovieCategory(libraryMovie.category);
-      }
-    }
-  }, [library, movieData.id]);
-
-  const handleClick = () => {
-    if (movieCategory) {
-      updateLibraryMovie(
-        {
-          movie_id: `${movieData.id}`,
-          category:
-            movieCategory === CategoryEnum.FAVORITES
-              ? CategoryEnum.WATCHED
-              : CategoryEnum.FAVORITES,
-        },
-        {
-          onError: (error: Error) => {
-            toast.error(error?.message);
-          },
-        },
-      );
-    } else {
-      addMovieToLibrary(
-        {
-          overview,
-          release_date,
-          title,
-          tagline,
-          runtime,
-          genres,
-          vote_average,
-          genre_ids,
-          poster_path,
-          budget,
-          category: CategoryEnum.FAVORITES,
-        },
-        {
-          onError: (error: Error) => {
-            toast.error(error?.message);
-          },
-        },
-      );
-    }
-  };
 
   return (
     <>
@@ -197,36 +130,24 @@ export const MovieInfo = ({ movieData }: Props) => {
               >
                 {t("watchTrailer")}
               </Button>
-              <Show
-                when={movieCategory}
-                fallback={
-                  <Button
-                    onClick={handleClick}
-                    aria-label="Add to favorites"
-                    disabled={isAddPending || isWatched}
-                    endIcon={!isAddPending && <StarIcon fontSize="inherit" />}
-                    loading={isAddPending}
-                    loadingPosition="end"
-                    customVariant="ghost"
-                    className="text-white!"
-                  >
-                    {t("addToFavorites")}
-                  </Button>
-                }
-              >
-                <Button
-                  onClick={handleClick}
-                  aria-label="Add to watched"
-                  disabled={isUpdatePending || isWatched}
-                  endIcon={!isUpdatePending && <TvIcon fontSize="inherit" />}
-                  loading={isUpdatePending}
-                  loadingPosition="end"
-                  customVariant="ghost"
-                  className="text-white!"
-                >
-                  {t("addToWatched")}
-                </Button>
-              </Show>
+              <LibraryControls
+                mediaType={MediaType.MOVIE}
+                tmdbId={movieData.id}
+                entry={{
+                  idb_id: movieData.id,
+                  media_type: MediaType.MOVIE,
+                  overview,
+                  release_date,
+                  title,
+                  tagline,
+                  runtime,
+                  genres,
+                  vote_average,
+                  genre_ids,
+                  poster_path,
+                  budget,
+                }}
+              />
             </div>
 
             <Show when={genres?.length}>

@@ -32,6 +32,7 @@
 
 - **HTTP.** Two axios clients in `apps/web/src/libs/axios.ts`: `apiClient` for the API (`NEXT_PUBLIC_API_BASE_URL`, Bearer token, token refresh) and `imdbApiClient` for TMDB (`https://api.themoviedb.org/3/`, `api_key` from `NEXT_PUBLIC_IMDB_API_KEY`, `language` from the locale).
 - **Services.** One folder per domain in `apps/web/src/services/`: `service.ts` holds the HTTP calls, `query-hooks.ts` the React Query hooks and query keys. `actors`, `movies` and `tv-shows` call TMDB; `library`, `review`, `user` and `pairs` call the API. Zod schemas for forms are next to the service (`apps/web/src/services/user/schemas.ts`, `apps/web/src/services/review/schemas.ts`).
+- **Library.** `apps/web/src/services/library/`. `useLibraryIds` loads `GET /movies/ids` once (`libraryKeys.ids`, no refetch while the cache holds it), and `useLibraryEntry(mediaType, tmdbId)` finds the entry of one title by media type and TMDB id. `LibraryControls` (`apps/web/src/components/app/LibraryControls.tsx`) on the movie and TV pages adds a title to the favourites (`idb_id` is the TMDB id), moves it to watched, and removes it; the add body comes from `toLibraryEntry` (`apps/web/src/utils/library-entry.ts`), which sends an empty `release_date` and `overview` when TMDB has none, leaves out a missing `tagline`, and cuts `title` and `tagline` to 255 characters; the change and the removal send the entry `id`. Every library mutation invalidates `libraryKeys.ids` and the gallery lists (`libraryKeys.lists`) when it settles, also after an error (a 409 or 404 means the tab's state is old); the controls stay disabled until the ids are loaded again. `LibraryGallery` links each card to `/app/movies/<idb_id>` or `/app/tv-shows/<idb_id>` by `media_type`, and gives the card the first stored genre of the entry (`ILibraryMovie` has the shape of the stored row).
 - **Socket.** `apps/web/src/services/websocket.ts` and the hooks `useWebSocket`, `usePairEvents`, `usePairRequests`, `usePresence` in `apps/web/src/hooks/`. See [socket-contract.md](socket-contract.md).
 - **Stores.** Zustand in `apps/web/src/hooks/stores.ts`, persisted in `sessionStorage`:
 
@@ -39,7 +40,7 @@
 | --- | --- | --- |
 | `useUserStore` | `user-storage` | the signed-in user (`IUser`) |
 | `useFormsDataStore` | `forms-data-storage` | auth form values between pages |
-| `useContentDataStore` | `movies-data-storage` | genres, search value, content type, filters, library ids, the current movie or TV show |
+| `useContentDataStore` | `movies-data-storage` | genres, search value, content type, filters, the current movie or TV show |
 
   Read and write them through the selector hooks exported from the same file (for example `useMovieGenres`, `useContentFiltersSetter`).
 - **Types.** `apps/web/src/types/` (`movie.ts`, `tv-show.ts`, `pairs.ts`, `websocket.ts`, `user.ts`, …). API responses use `IApiResponse<T>` and `IPaginatedResponse<T>`.

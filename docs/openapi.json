@@ -810,6 +810,10 @@
                           "idb_id": {
                             "type": "integer"
                           },
+                          "media_type": {
+                            "type": "string",
+                            "enum": ["movie", "tv"]
+                          },
                           "poster_path": {
                             "type": "string",
                             "maxLength": 255
@@ -869,6 +873,7 @@
                           "id",
                           "user_id",
                           "idb_id",
+                          "media_type",
                           "category",
                           "title",
                           "vote_average",
@@ -948,6 +953,10 @@
                         "idb_id": {
                           "type": "integer"
                         },
+                        "media_type": {
+                          "type": "string",
+                          "enum": ["movie", "tv"]
+                        },
                         "poster_path": {
                           "type": "string",
                           "maxLength": 255
@@ -1007,6 +1016,7 @@
                         "id",
                         "user_id",
                         "idb_id",
+                        "media_type",
                         "category",
                         "title",
                         "vote_average",
@@ -1030,6 +1040,9 @@
           },
           "400": {
             "description": "Bad request - invalid movie data"
+          },
+          "409": {
+            "description": "The caller's library already has this title (same media type and idb_id)"
           }
         },
         "security": [
@@ -1087,6 +1100,10 @@
                         "idb_id": {
                           "type": "integer"
                         },
+                        "media_type": {
+                          "type": "string",
+                          "enum": ["movie", "tv"]
+                        },
                         "poster_path": {
                           "type": "string",
                           "maxLength": 255
@@ -1146,6 +1163,7 @@
                         "id",
                         "user_id",
                         "idb_id",
+                        "media_type",
                         "category",
                         "title",
                         "vote_average",
@@ -1214,7 +1232,28 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "User's movie IDs retrieved successfully"
+            "description": "User's movie IDs retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GetUserMovieIdsDto"
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Get all user's movie IDB ids",
@@ -2094,6 +2133,35 @@
         },
         "required": ["name", "email", "picture"]
       },
+      "GetUserMovieIdsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Library entry id",
+            "format": "uuid",
+            "example": "3f0c2a4e-8f9b-4c1d-9a51-2b7e6d0c1f42"
+          },
+          "idb_id": {
+            "type": "integer",
+            "description": "TMDB id of the title",
+            "example": 49046
+          },
+          "category": {
+            "type": "string",
+            "description": "Library category of the entry",
+            "enum": ["favorites", "watched"],
+            "example": "favorites"
+          },
+          "media_type": {
+            "type": "string",
+            "description": "Media type of the title",
+            "enum": ["movie", "tv"],
+            "example": "movie"
+          }
+        },
+        "required": ["id", "idb_id", "category", "media_type"]
+      },
       "CreateMovieDto": {
         "type": "object",
         "properties": {
@@ -2101,6 +2169,12 @@
             "type": "number",
             "description": "IDB Movie Identifier",
             "example": 49046
+          },
+          "media_type": {
+            "type": "string",
+            "description": "Media type of the title: a movie or a TV show",
+            "enum": ["movie", "tv"],
+            "default": "movie"
           },
           "poster_path": {
             "type": "string",
@@ -2115,7 +2189,8 @@
           "title": {
             "type": "string",
             "description": "Movie title",
-            "example": "favorites"
+            "example": "favorites",
+            "maxLength": 255
           },
           "vote_average": {
             "type": "number",
@@ -2138,7 +2213,8 @@
           "tagline": {
             "type": "string",
             "description": "Tagline of the movie",
-            "example": "Friendship has evolved."
+            "example": "Friendship has evolved.",
+            "maxLength": 255
           },
           "runtime": {
             "type": "number",

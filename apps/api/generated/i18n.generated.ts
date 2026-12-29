@@ -30,6 +30,7 @@ export type I18nTranslations = {
     emailNotConfirmed: string;
   };
   content: {
+    movieAlreadyInLibrary: string;
     movieCreated: string;
     movieNotFound: string;
     reviewCreated: string;
