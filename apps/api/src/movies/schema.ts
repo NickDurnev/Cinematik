@@ -2,7 +2,6 @@ import {
   index,
   integer,
   jsonb,
-  numeric,
   pgEnum,
   pgTable,
   text,
@@ -12,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { users } from "@/auth/schema";
-import { timestamps } from "@/utils/columns";
+import { numericNumber, timestamps } from "@/utils/columns";
 
 export const categoryEnum = pgEnum("category", ["favorites", "watched"]);
 
@@ -25,7 +24,7 @@ export const movies = pgTable(
     poster_path: varchar("poster_path", { length: 255 }),
     category: categoryEnum("category").notNull(),
     title: varchar("title", { length: 255 }).notNull(),
-    vote_average: numeric("vote_average").$type<number>().notNull(),
+    vote_average: numericNumber("vote_average").notNull(),
     genres: jsonb("genres").$type<{ id: string; name: string }[]>().notNull(),
     release_date: varchar("release_date", { length: 10 }).notNull(),
     tagline: varchar("tagline", { length: 255 }),

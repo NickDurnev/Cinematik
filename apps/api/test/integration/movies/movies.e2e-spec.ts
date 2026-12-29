@@ -60,6 +60,7 @@ describe("Movies API (e2e)", () => {
         limit: 10,
         total_pages: 1,
       });
+      expect(typeof response.body.data[0].vote_average).toBe("number");
     });
 
     it("should return 401 when not authenticated", async () => {
@@ -143,8 +144,22 @@ describe("Movies API (e2e)", () => {
           genres: movieData.genres,
           release_date: movieData.release_date,
           overview: movieData.overview,
+          vote_average: movieData.vote_average,
         }),
       );
+      expect(typeof response.body.data.vote_average).toBe("number");
+    });
+
+    it("should return a vote_average of 0 as the number 0", async () => {
+      const user = await authHelper.createConfirmedUser();
+
+      const response = await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(bearer(user))
+        .send(factory.createTestMovie({ vote_average: 0 }))
+        .expect(201);
+
+      expect(response.body.data.vote_average).toBe(0);
     });
 
     it("should return 401 when not authenticated", async () => {
@@ -189,6 +204,7 @@ describe("Movies API (e2e)", () => {
       expect(response.body.data).toEqual(
         expect.objectContaining({ id: movie.id, category: "watched" }),
       );
+      expect(typeof response.body.data.vote_average).toBe("number");
     });
 
     it("should return 401 when not authenticated", async () => {
@@ -251,6 +267,7 @@ describe("Movies API (e2e)", () => {
       expect(response.body.data).toEqual(
         expect.objectContaining({ id: movie.id }),
       );
+      expect(typeof response.body.data.vote_average).toBe("number");
 
       const ids = await request(t.app.getHttpServer())
         .get("/movies/ids")
