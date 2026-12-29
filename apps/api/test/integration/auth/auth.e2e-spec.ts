@@ -400,6 +400,21 @@ describe("Auth API (e2e)", () => {
       );
     });
 
+    it("should sign in to the same account at a second Google sign-in when Google does not manage the address", async () => {
+      const email = "google-repeat-other-domain@example.com";
+
+      const first = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: googleToken({ email, authoritative: false }) })
+        .expect(201);
+      const second = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: googleToken({ email, authoritative: false }) })
+        .expect(201);
+
+      expect(second.body.data.user.id).toBe(first.body.data.user.id);
+    });
+
     it("should return 401 when the Google token does not verify", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")

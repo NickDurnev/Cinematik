@@ -106,11 +106,13 @@ export class AuthService {
 
   /**
    * Google sign-in. The e-mail comes from the verified Google ID token only.
-   * A new e-mail gets a new account. An existing account is used only when
-   * Google manages the address (Gmail or a Google Workspace domain): a
-   * confirmed account is signed in; an account that waits for the
-   * confirmation of a new e-mail gets 409; an account whose e-mail was never
-   * confirmed is replaced by a new one for the Google identity.
+   * A new e-mail gets a new account. An account that has a password is used
+   * only when Google manages the address (Gmail or a Google Workspace
+   * domain); an account created by Google sign-in (no password) keeps
+   * signing in through Google. Then: a confirmed account is signed in; an
+   * account that waits for the confirmation of a new e-mail gets 409; an
+   * account whose e-mail was never confirmed is replaced by a new one for the
+   * Google identity, only when Google manages the address.
    */
   async socialLogin({ id_token }: AuthSocialDto): Promise<AuthData> {
     const profile = await this.googleTokenService.verify(id_token);
@@ -122,7 +124,7 @@ export class AuthService {
 
     let user = await this.usersRepository.findByEmail(profile.email);
 
-    if (user && !profile.authoritative) {
+    if (user && !profile.authoritative && user.password !== null) {
       throw new ConflictException(
         this.i18n.t("auth.googleSignInUsePassword", {
           lang: I18nContext.current().lang,
@@ -133,6 +135,15 @@ export class AuthService {
     if (user && !user.email_confirmed && user.email_confirmed_once) {
       throw new ConflictException(
         this.i18n.t("auth.confirmNewEmailFirst", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+
+    // Only an address that Google manages may replace an account.
+    if (user && !user.email_confirmed && !profile.authoritative) {
+      throw new ConflictException(
+        this.i18n.t("auth.googleSignInUsePassword", {
           lang: I18nContext.current().lang,
         }),
       );

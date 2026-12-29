@@ -435,13 +435,17 @@ describe("AuthService", () => {
     it.each([
       ["confirmed", true],
       ["not confirmed", false],
-    ])("should throw ConflictException and change nothing when the account is %s and Google does not manage the address", async (_label, emailConfirmed) => {
+    ])("should throw ConflictException and change nothing when the account with a password is %s and Google does not manage the address", async (_label, emailConfirmed) => {
       mockGoogleTokenService.verify.mockResolvedValue({
         ...googleProfile,
         authoritative: false,
       });
       mockUsersRepository.findByEmail.mockResolvedValue(
-        userRow({ id: "existing-user", email_confirmed: emailConfirmed }),
+        userRow({
+          id: "existing-user",
+          password: "password-hash",
+          email_confirmed: emailConfirmed,
+        }),
       );
 
       const call = service.socialLogin({ id_token: "id-token" });
@@ -451,6 +455,48 @@ describe("AuthService", () => {
       expect(repository.replaceUnconfirmedUser).not.toHaveBeenCalled();
       expect(repository.createUserBySocial).not.toHaveBeenCalled();
       expect(mockJwtService.sign).not.toHaveBeenCalled();
+    });
+
+    it("should sign in to the confirmed account without a password when Google does not manage the address", async () => {
+      const existing = userRow({ id: "google-user", password: null });
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        authoritative: false,
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(existing);
+
+      await service.socialLogin({ id_token: "id-token" });
+
+      expect(repository.replaceUnconfirmedUser).not.toHaveBeenCalled();
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
+      expect(mockFormatDataService.formatUserData).toHaveBeenCalledWith(
+        existing,
+      );
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        { id: "google-user", name: existing.name, email: existing.email },
+        expect.any(Object),
+      );
+    });
+
+    it("should throw ConflictException and replace nothing when the account without a password was never confirmed and Google does not manage the address", async () => {
+      mockGoogleTokenService.verify.mockResolvedValue({
+        ...googleProfile,
+        authoritative: false,
+      });
+      mockUsersRepository.findByEmail.mockResolvedValue(
+        userRow({
+          id: "existing-user",
+          password: null,
+          email_confirmed: false,
+          email_confirmed_once: false,
+        }),
+      );
+
+      await expect(
+        service.socialLogin({ id_token: "id-token" }),
+      ).rejects.toThrow(ConflictException);
+      expect(repository.replaceUnconfirmedUser).not.toHaveBeenCalled();
+      expect(repository.createUserBySocial).not.toHaveBeenCalled();
     });
 
     it("should create a new account when the e-mail is new and Google does not manage the address", async () => {
