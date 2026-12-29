@@ -16,13 +16,15 @@ const passwordSchema = z
     },
   );
 
-const nameSchema = z
+// The sign-up form and the profile form share this rule. It matches `IsName`
+// of the API (apps/api/src/common/decorators/dto.decorators.ts): 2 to 40 characters.
+export const nameSchema = z
   .string({
     required_error: "Name is required",
   })
   .trim()
   .min(2, "Name must be at least 2 characters")
-  .max(40, "Name must be less than 40 characters");
+  .max(40, "Name must be at most 40 characters");
 
 const emailSchema = z
   .string({

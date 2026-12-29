@@ -9,11 +9,11 @@ export const IsName = () =>
       description: "User's full name",
       example: "John",
       minLength: 2,
-      maxLength: 20,
+      maxLength: 40,
     }),
     IsString(),
     MinLength(2),
-    MaxLength(20),
+    MaxLength(40),
   );
 
 // Custom decorator for email property

@@ -37,7 +37,8 @@ export const addReview = async (
     return response.data;
   } catch (error) {
     const errorMessage = ErrorHelper.getMessage(error);
-    throw new Error(errorMessage ?? "Failed to add review");
+    // The page reads the status of a refused create (409) from the cause.
+    throw new Error(errorMessage ?? "Failed to add review", { cause: error });
   }
 };
 

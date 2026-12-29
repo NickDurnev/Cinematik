@@ -11,12 +11,6 @@ import {
   updateReview,
 } from "@/services/review/service";
 
-import {
-  processAddQueryData,
-  processDeleteQueryData,
-  processUpdateQueryData,
-} from "../query-utils";
-
 export const useReviews = () =>
   useInfiniteQuery({
     queryKey: ["reviews"],
@@ -30,14 +24,15 @@ export const useReviews = () =>
     },
   });
 
+// The reviews list is a paged (infinite) query. After a create, an edit or a
+// delete, success or failure, it is read again; after a refused create (409)
+// it shows the review that the API stored.
 export const useAddReview = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["add-review"],
     mutationFn: addReview,
-    onSuccess: ({ data }) => {
-      processAddQueryData(queryClient, ["reviews"], data);
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["reviews"] }),
   });
 };
 
@@ -46,9 +41,7 @@ export const useUpdateReview = () => {
   return useMutation({
     mutationKey: ["update-review"],
     mutationFn: updateReview,
-    onSuccess: ({ data }) => {
-      processUpdateQueryData(queryClient, ["reviews"], data);
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["reviews"] }),
   });
 };
 
@@ -57,8 +50,6 @@ export const useDeleteReview = () => {
   return useMutation({
     mutationKey: ["delete-review"],
     mutationFn: deleteReview,
-    onSuccess: ({ data }) => {
-      processDeleteQueryData(queryClient, ["reviews"], data);
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["reviews"] }),
   });
 };

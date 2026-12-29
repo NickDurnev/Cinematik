@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "tailwindcss-motion";
 
 :root {
@@ -418,8 +419,8 @@ header[id] {
 }
 
 /* Landing background: token gradient in light, deep cinematic ground in dark.
-   Keyed off the .dark class (next-themes) — NOT the `dark:` Tailwind variant,
-   which resolves to prefers-color-scheme here and would ignore the app toggle. */
+   Keyed off the .dark class (next-themes). The `dark:` Tailwind variant uses
+   the same class (see @custom-variant at the top), so it follows the app toggle. */
 .landing-shell {
   background-image: linear-gradient(
     to bottom,

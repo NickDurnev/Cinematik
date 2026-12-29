@@ -160,6 +160,9 @@
           },
           "400": {
             "description": "Bad request - invalid review data"
+          },
+          "409": {
+            "description": "The caller already has a review"
           }
         },
         "security": [
@@ -2075,7 +2078,7 @@
             "description": "User's full name",
             "example": "John",
             "minLength": 2,
-            "maxLength": 20
+            "maxLength": 40
           },
           "password": {
             "type": "string",
@@ -2118,7 +2121,7 @@
             "description": "User's full name",
             "example": "John",
             "minLength": 2,
-            "maxLength": 20
+            "maxLength": 40
           },
           "email": {
             "type": "string",
@@ -2265,7 +2268,7 @@
             "description": "User's full name",
             "example": "John",
             "minLength": 2,
-            "maxLength": 20
+            "maxLength": 40
           },
           "email": {
             "type": "string",

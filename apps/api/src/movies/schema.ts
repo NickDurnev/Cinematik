@@ -20,7 +20,9 @@ export const movies = pgTable(
   "movies",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    user_id: uuid("user_id").references(() => users.id),
+    user_id: uuid("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
     idb_id: integer("idb_id").notNull(),
     media_type: mediaTypeEnum("media_type").notNull().default("movie"),
     poster_path: varchar("poster_path", { length: 255 }),

@@ -19,7 +19,7 @@ Applies to `apps/web`. The data layers are mapped in [docs/web-structure.md › 
 
 - Fetch server data with React Query hooks in `query-hooks.ts` next to the service. Do not fetch in `useEffect` and keep the result in state.
 - Build query keys from a key factory, as `pairsKeys` in `apps/web/src/services/pairs/query-hooks.ts`. Never repeat a key as a literal in a component.
-- Mutations use `useMutation` with a `mutationKey`. After success, either update the cache with the helpers in `apps/web/src/services/query-utils.ts` or invalidate every key that the change affects. Check both users' views: a pair change that the partner sees also arrives by socket.
+- Mutations use `useMutation` with a `mutationKey`. After the request, invalidate every key that the change affects (`onSettled`, as in `apps/web/src/services/library/query-hooks.ts` and `apps/web/src/services/review/query-hooks.ts`), or update the cache with `setQueryData` in the shape of that query (an infinite query holds `{ pages, pageParams }`). Check both users' views: a pair change that the partner sees also arrives by socket.
 - Pagination uses `useInfiniteQuery` with `meta.page` and `meta.total_pages` (`useReviews` in `apps/web/src/services/review/query-hooks.ts`).
 - Show loading with the skeletons or `Spinner` from `@/components/common`, and errors with a toast or inline text from the message files.
 - The client defaults (`staleTime`, `gcTime`) are in `apps/web/src/libs/query-provider.tsx`. Override them per query only with a reason.

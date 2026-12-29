@@ -23,6 +23,9 @@ function mapStatusToResponseCode(status: number): ResponseCode {
   if (status === ResponseCode.UNAUTHORIZED) {
     return ResponseCode.UNAUTHORIZED;
   }
+  if (status === ResponseCode.FORBIDDEN) {
+    return ResponseCode.FORBIDDEN;
+  }
   if (status === ResponseCode.NOT_FOUND) {
     return ResponseCode.NOT_FOUND;
   }
@@ -54,11 +57,16 @@ class ResponseExceptionFilter implements ExceptionFilter {
         message = res;
       } else if (typeof res === "object" && res !== null) {
         errorResponse = res as Record<string, unknown>;
-        if (
-          "message" in errorResponse &&
-          typeof errorResponse.message === "string"
-        ) {
-          message = errorResponse.message;
+        const raw = errorResponse.message;
+        if (typeof raw === "string") {
+          message = raw;
+        } else if (Array.isArray(raw)) {
+          const texts = raw.filter(
+            (item): item is string => typeof item === "string",
+          );
+          if (texts.length > 0) {
+            message = texts.join("; ");
+          }
         }
       }
       code = mapStatusToResponseCode(status);

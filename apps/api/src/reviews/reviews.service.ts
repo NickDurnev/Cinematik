@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { User } from "@/auth/schema";
@@ -22,8 +26,22 @@ class ReviewsService {
     return this.reviewsRepository.getReviews(getDto, user);
   }
 
-  createReview(createReviewDto: CreateReviewDto, user: User): Promise<Review> {
-    return this.reviewsRepository.createReview(createReviewDto, user);
+  async createReview(
+    createReviewDto: CreateReviewDto,
+    user: User,
+  ): Promise<Review> {
+    const review = await this.reviewsRepository.createReview(
+      createReviewDto,
+      user,
+    );
+    if (!review) {
+      throw new ConflictException(
+        this.i18n.t("content.reviewAlreadyExists", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+    return review;
   }
 
   async updateReview(

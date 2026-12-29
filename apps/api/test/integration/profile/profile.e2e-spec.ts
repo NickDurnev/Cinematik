@@ -2,7 +2,7 @@ import * as request from "supertest";
 
 import { createTestApp, TestApp } from "../../helpers/app.helper";
 import { AuthHelper } from "../../helpers/auth.helper";
-import { resetDatabase } from "../../helpers/database.helper";
+import { createTestPool, resetDatabase } from "../../helpers/database.helper";
 import { TestDataFactory } from "../../helpers/test-data.factory";
 
 describe("Profile API (e2e)", () => {
@@ -123,26 +123,33 @@ describe("Profile API (e2e)", () => {
     describe("a user who has a review and a library movie", () => {
       let auth: { Authorization: string };
       let credentials: { email: string; password: string };
+      let userId: string;
+      let reviewId: string;
+      let movieId: string;
 
       beforeAll(async () => {
         const created = await authHelper.createConfirmedUser();
         credentials = created.credentials;
+        userId = created.user.id;
         auth = { Authorization: `Bearer ${created.accessToken}` };
 
-        await request(t.app.getHttpServer())
+        const review = await request(t.app.getHttpServer())
           .post("/reviews")
           .set(auth)
           .send({ text: "A review long enough to pass.", rating: "5" })
           .expect(201);
-        await request(t.app.getHttpServer())
+        reviewId = review.body.data.id;
+        const movie = await request(t.app.getHttpServer())
           .post("/movies")
           .set(auth)
           .send(factory.createTestMovie())
           .expect(201);
+        movieId = movie.body.data.id;
+        expect(reviewId).toEqual(expect.any(String));
+        expect(movieId).toEqual(expect.any(String));
       });
 
-      // https://github.com/NickDurnev/Cinematik/issues/12
-      it.failing("should be deleted", async () => {
+      it("should be deleted with its review and its library", async () => {
         await request(t.app.getHttpServer())
           .delete("/profile")
           .set(auth)
@@ -152,6 +159,34 @@ describe("Profile API (e2e)", () => {
           .post("/auth/signin")
           .send(credentials)
           .expect(401);
+
+        const pool = createTestPool();
+        try {
+          const reviews = await pool.query(
+            "SELECT id FROM reviews WHERE user_id = $1",
+            [userId],
+          );
+          const movies = await pool.query(
+            "SELECT id FROM movies WHERE user_id = $1",
+            [userId],
+          );
+          expect(reviews.rows).toEqual([]);
+          expect(movies.rows).toEqual([]);
+
+          // The rows themselves are gone, not kept with a null user id.
+          const reviewRows = await pool.query(
+            "SELECT id FROM reviews WHERE id = $1",
+            [reviewId],
+          );
+          const movieRows = await pool.query(
+            "SELECT id FROM movies WHERE id = $1",
+            [movieId],
+          );
+          expect(reviewRows.rows).toEqual([]);
+          expect(movieRows.rows).toEqual([]);
+        } finally {
+          await pool.end();
+        }
       });
     });
 

@@ -2,6 +2,7 @@
   "movieAlreadyInLibrary": "Ця назва вже є у вашій бібліотеці.",
   "movieCreated": "Фільм створено.",
   "movieNotFound": "Фільм не знайдено.",
+  "reviewAlreadyExists": "Ви вже залишили рецензію. Відредагуйте її.",
   "reviewCreated": "Рецензію створено.",
   "reviewNotFound": "Рецензію не знайдено."
 }

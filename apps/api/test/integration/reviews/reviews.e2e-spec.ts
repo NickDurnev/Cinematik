@@ -4,7 +4,7 @@ import { CreateReviewDto } from "@/reviews/dto";
 
 import { createTestApp, TestApp } from "../../helpers/app.helper";
 import { AuthHelper, ConfirmedUser } from "../../helpers/auth.helper";
-import { resetDatabase } from "../../helpers/database.helper";
+import { createTestPool, resetDatabase } from "../../helpers/database.helper";
 import { TestDataFactory } from "../../helpers/test-data.factory";
 
 describe("Reviews API (e2e)", () => {
@@ -138,6 +138,31 @@ describe("Reviews API (e2e)", () => {
           rating: reviewData.rating,
         }),
       );
+    });
+
+    it("should return 409 when the user already has a review", async () => {
+      const user = await authHelper.createConfirmedUser();
+      const first = await addReview(user, { text: "The first review." });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/reviews")
+        .set(bearer(user))
+        .send(factory.createTestReview({ text: "The second review." }))
+        .expect(409);
+      expect(response.body.message).toBe(
+        "You have already left a review. Edit it instead.",
+      );
+
+      const pool = createTestPool();
+      try {
+        const { rows } = await pool.query(
+          "SELECT id, text FROM reviews WHERE user_id = $1",
+          [user.user.id],
+        );
+        expect(rows).toEqual([{ id: first.id, text: "The first review." }]);
+      } finally {
+        await pool.end();
+      }
     });
 
     it("should return 401 when not authenticated", async () => {
