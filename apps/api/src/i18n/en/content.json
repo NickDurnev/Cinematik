@@ -2,6 +2,7 @@
   "movieAlreadyInLibrary": "This title is already in your library.",
   "movieCreated": "Movie created.",
   "movieNotFound": "Movie not found.",
+  "reviewAlreadyExists": "You have already left a review. Edit it instead.",
   "reviewCreated": "Review created.",
   "reviewNotFound": "Review not found."
 }

@@ -33,6 +33,7 @@ export type I18nTranslations = {
     movieAlreadyInLibrary: string;
     movieCreated: string;
     movieNotFound: string;
+    reviewAlreadyExists: string;
     reviewCreated: string;
     reviewNotFound: string;
   };

@@ -30,6 +30,7 @@ import { CreateReviewDto, GetReviewsDto } from "./dto";
 import {
   CreateReviewApiBody,
   CreateReviewApiResponse,
+  CreateReviewConflictApiResponse,
   GetReviewsApiResponse,
   UpdateReviewApiBody,
   UpdateReviewApiResponse,
@@ -78,6 +79,7 @@ class ReviewsController {
     status: 400,
     description: "Bad request - invalid review data",
   })
+  @ApiResponse(CreateReviewConflictApiResponse)
   async createReview(
     @Body() createReviewDto: CreateReviewDto,
     @GetUser() user: User,

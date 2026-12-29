@@ -35,6 +35,11 @@ export const CreateReviewApiResponse = {
   },
 };
 
+export const CreateReviewConflictApiResponse = {
+  status: 409,
+  description: "The caller already has a review",
+};
+
 export const UpdateReviewApiResponse = {
   status: 200,
   description: "Review updated successfully",

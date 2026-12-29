@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { I18nService } from "nestjs-i18n";
 
@@ -107,6 +107,16 @@ describe("ReviewsService", () => {
 
       expect(repository.createReview).toHaveBeenCalledWith(createDto, mockUser);
       expect(result).toEqual(mockReview);
+    });
+
+    it("should throw ConflictException when the user already has a review", async () => {
+      const createDto: CreateReviewDto = { text: "New review", rating: "4" };
+      mockReviewsRepository.createReview.mockResolvedValue(undefined);
+
+      await expect(service.createReview(createDto, mockUser)).rejects.toThrow(
+        new ConflictException("content.reviewAlreadyExists"),
+      );
+      expect(repository.createReview).toHaveBeenCalledWith(createDto, mockUser);
     });
   });
 

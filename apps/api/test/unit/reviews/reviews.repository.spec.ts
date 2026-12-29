@@ -130,10 +130,11 @@ describe("ReviewsRepository", () => {
         rating: "4",
       };
 
+      const onConflictDoNothing = jest.fn().mockReturnValue({
+        returning: jest.fn().mockResolvedValue([mockReview]),
+      });
       const mockInsertChain = {
-        values: jest.fn().mockReturnValue({
-          returning: jest.fn().mockResolvedValue([mockReview]),
-        }),
+        values: jest.fn().mockReturnValue({ onConflictDoNothing }),
       };
 
       (mockDatabase.insert as jest.Mock).mockReturnValue(mockInsertChain);
@@ -141,7 +142,29 @@ describe("ReviewsRepository", () => {
       const result = await repository.createReview(createDto, mockUser);
 
       expect(mockDatabase.insert).toHaveBeenCalledWith(reviews);
+      expect(onConflictDoNothing).toHaveBeenCalledWith({
+        target: reviews.user_id,
+      });
       expect(result).toEqual(mockReview);
+    });
+
+    it("should return undefined when the user already has a review", async () => {
+      const createDto: CreateReviewDto = {
+        text: "This is a new review",
+        rating: "4",
+      };
+      const mockInsertChain = {
+        values: jest.fn().mockReturnValue({
+          onConflictDoNothing: jest.fn().mockReturnValue({
+            returning: jest.fn().mockResolvedValue([]),
+          }),
+        }),
+      };
+      (mockDatabase.insert as jest.Mock).mockReturnValue(mockInsertChain);
+
+      const result = await repository.createReview(createDto, mockUser);
+
+      expect(result).toBeUndefined();
     });
   });
 

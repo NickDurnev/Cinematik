@@ -130,7 +130,7 @@ class ReviewsRepository {
   async createReview(
     createReviewDto: CreateReviewDto,
     user: User,
-  ): Promise<Review> {
+  ): Promise<Review | undefined> {
     const { text, rating } = createReviewDto;
 
     try {
@@ -141,6 +141,7 @@ class ReviewsRepository {
           rating,
           user_id: user.id,
         })
+        .onConflictDoNothing({ target: reviews.user_id })
         .returning();
 
       return newReview;
