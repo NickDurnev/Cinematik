@@ -21,7 +21,7 @@
 
 `apps/web/src/app/layout.tsx` (server component) wraps every page, outermost first:
 
-1. `AuthProvider` (`apps/web/src/providers/AuthProvider.tsx`): next-auth `SessionProvider`, loads `GET /profile` into the user store.
+1. `AuthProvider` (`apps/web/src/providers/AuthProvider.tsx`): loads `GET /profile` into the user store.
 2. `QueryProvider` (`apps/web/src/libs/query-provider.tsx`): one React Query client per browser; `staleTime` 10 min, `gcTime` 15 min; devtools when `NEXT_PUBLIC_ENVIRONMENT` is `development`.
 3. `StyleProviders` (`apps/web/src/providers/StyleProviders.tsx`): Emotion cache, next-themes (`attribute="class"`, default `system`), MUI `ThemeProvider`, Framer Motion `MotionConfig reducedMotion="user"`, react-toastify `ToastContainer`.
 4. `NextIntlClientProvider` with the messages for the current locale.

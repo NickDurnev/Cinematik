@@ -103,7 +103,7 @@ To use both at the same time (pair mode), sign them in from two browser profiles
 
 - **E-mail.** `RESEND_API_KEY` in the local env file is a placeholder, so the Resend send step fails. Sign-up creates the user but no confirmation e-mail arrives; the account stays unconfirmed and `POST /auth/signin` refuses it. Forgot password and a profile e-mail change fail at the send step too. Use the seeded users.
 - **TMDB.** Catalogue pages in the web app need `NEXT_PUBLIC_IMDB_API_KEY`. The pair mode needs `TMDB_API_KEY` in the API env file; without it `GET /pairs/sessions/:sessionId/next` returns `null` and the swipe screen shows "no more content".
-- **Google sign-in.** The API needs `GOOGLE_CLIENT_ID` in its env file; the example leaves it empty, so `POST /auth/social` answers 503. The web side needs Google OAuth values in the web env; `apps/web/.env.local.example` has none.
+- **Google sign-in.** The API needs `GOOGLE_CLIENT_ID` in its env file; the example leaves it empty, so `POST /auth/social` answers 503. The web app shows the Google button only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (the same OAuth client id) is set in `apps/web/.env.local`; `apps/web/.env.local.example` leaves it out, so the login and sign-up pages show no Google button. The OAuth client must list `http://localhost:3000` as an authorized JavaScript origin. The browser suite builds the web app without a client id.
 
 ## Dependencies
 

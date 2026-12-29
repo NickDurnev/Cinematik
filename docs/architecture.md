@@ -14,7 +14,7 @@ Cinematik is an npm-workspaces monorepo with two apps. The web app talks to the 
 | App | Workspace | Stack |
 | --- | --- | --- |
 | `apps/api` | `cinematik-api` | NestJS 11, Drizzle ORM on `pg`, Passport JWT, socket.io (`@nestjs/websockets`), nestjs-i18n, `@nestjs/schedule`, Swagger |
-| `apps/web` | `cinematik-web` | Next.js 16 app router, React 19, MUI 7 with Emotion, Tailwind CSS 4, TanStack Query and Form, Zustand, next-intl, next-auth (Google only), socket.io-client |
+| `apps/web` | `cinematik-web` | Next.js 16 app router, React 19, MUI 7 with Emotion, Tailwind CSS 4, TanStack Query and Form, Zustand, next-intl, socket.io-client |
 
 ## Rules that hold everywhere
 
@@ -69,7 +69,7 @@ Inside a feature module the files follow one pattern: `*.module.ts`, `*.controll
 | Components | `apps/web/src/components/` | `app/` (signed-in area, `pairs/`), `common/` (UI kit on MUI), `landing/`, `icons/` |
 | Hooks and stores | `apps/web/src/hooks/` | Zustand stores (`stores.ts`), socket hooks, UI hooks |
 | Services | `apps/web/src/services/<domain>/` | `service.ts` (HTTP calls) and `query-hooks.ts` (React Query); `websocket.ts` (socket) |
-| Libraries | `apps/web/src/libs/` | axios clients, next-auth options, React Query provider, socket config |
+| Libraries | `apps/web/src/libs/` | axios clients, React Query provider, socket config |
 | Providers | `apps/web/src/providers/` | auth, Emotion cache, theme and toasts |
 | Types | `apps/web/src/types/` | domain and payload types |
 
