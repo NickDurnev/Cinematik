@@ -239,6 +239,37 @@ describe("Movies API (e2e)", () => {
       expect(ids.body.data).toHaveLength(2);
     });
 
+    it("should let two users hold the same title", async () => {
+      const first = await authHelper.createConfirmedUser();
+      const second = await authHelper.createConfirmedUser();
+      const firstEntry = await addMovie(first, {
+        idb_id: 603,
+        media_type: "movie",
+      });
+      const secondEntry = await addMovie(second, {
+        idb_id: 603,
+        media_type: "movie",
+      });
+
+      for (const [user, entry] of [
+        [first, firstEntry],
+        [second, secondEntry],
+      ] as const) {
+        const ids = await request(t.app.getHttpServer())
+          .get("/movies/ids")
+          .set(bearer(user))
+          .expect(200);
+        expect(ids.body.data).toEqual([
+          {
+            id: entry.id,
+            idb_id: 603,
+            category: "favorites",
+            media_type: "movie",
+          },
+        ]);
+      }
+    });
+
     it("should return 409 and keep one entry when the title is already in the library", async () => {
       const user = await authHelper.createConfirmedUser();
       const first = await addMovie(user, { idb_id: 550, media_type: "tv" });
