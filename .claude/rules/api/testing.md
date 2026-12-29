@@ -40,5 +40,5 @@ Applies to `apps/api`. Commands are in [docs/local-dev.md › Tests and checks](
 - A file starts with `await resetDatabase()` and `createTestApp()` in `beforeAll`, and closes the app in `afterAll`. Create users with `AuthHelper.createConfirmedUser()`. Patterns: `apps/api/test/integration/harness/harness.e2e-spec.ts`, `apps/api/test/integration/reviews/reviews.e2e-spec.ts`.
 - `createTestApp()` replaces the e-mail and TMDB services with `FakeEmailService` and `FakeTmdbService` (`helpers/fakes.ts`). A test never calls Resend or TMDB. Build test data with `helpers/test-data.factory.ts`.
 - A change to a route's behaviour adds or updates an integration test in the same PR.
-- A test asserts the documented behaviour. When a known fault is not fixed in the same change, mark the test `it.failing` and put the issue URL in a comment on the line above. Example: `apps/api/test/integration/profile/profile.e2e-spec.ts`.
+- A test asserts the documented behaviour. When a known fault is not fixed in the same change, mark the test `it.failing` and put the issue URL in a comment on the line above.
 - `make ci` runs them as its last step, and the CI `api` job runs them against a Postgres service container. Report the pass/fail counts in the PR when you change a route's behaviour.

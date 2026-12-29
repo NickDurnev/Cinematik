@@ -14,7 +14,7 @@ The REST surface of the API, per module: method, path, auth and purpose. Request
 - **Validation:** a global `ValidationPipe` (`apps/api/src/main.ts`) checks DTOs with class-validator, with default options.
 - **Language:** the `X-Accept-Language` header (`en` or `ua`) selects the language of translated messages (`nestjs-i18n`, `HeaderResolver` in `apps/api/src/app.module.ts`). Fallback `en`.
 - **Response envelope:** every success response is `{ data, code, message, status: "success", meta? }`. Controllers build it with `buildResponse` (`apps/api/src/utils/response/response-wrapper.ts`); `ResponseInterceptor` wraps a bare return value the same way. `meta` (`{ total, page, limit, total_pages }`) is set on the paged lists.
-- **Errors:** `ResponseExceptionFilter` (`apps/api/src/utils/response/response-exception.filter.ts`) returns `{ data: null, code, message, status: "error" }` with the HTTP status of the exception. When request validation fails, `message` holds every validation message joined with `; `. The `code` equals the HTTP status for 400, 401, 403, 404, 409 and 500. Read the HTTP status, not the `code` field, to tell errors apart.
+- **Errors:** `ResponseExceptionFilter` (`apps/api/src/utils/response/response-exception.filter.ts`) returns `{ data: null, code, message, status: "error" }` with the HTTP status of the exception. When request validation fails, `message` holds every validation message joined with `; `. For an HTTP exception with status 400, 401, 403, 404, 409 or 500, `code` equals that status. Any other error has `code` 400: an HTTP exception with another status keeps its HTTP status, and an error that is not an HTTP exception answers with status 500. Read the HTTP status, not the `code` field, to tell errors apart.
 - **CORS (HTTP):** the origins are configured in `apps/api/src/main.ts`; locally `http://localhost:3000` is allowed, and so is the `CLIENT_APP_BASE_URL` origin.
 
 ## Routes
@@ -55,7 +55,7 @@ Every library entry in a response has `media_type` (`movie` or `tv`), and `vote_
 | --- | --- | --- | --- |
 | GET | `/profile` | JWT | The caller's user data (`UserData` in `apps/api/src/types.ts`, with `is_left_review`) |
 | PATCH | `/profile` | JWT | Update name, e-mail or password (`newPassword`); a new e-mail resets `email_confirmed` and sends a confirmation e-mail |
-| DELETE | `/profile` | JWT | Delete the caller's user row; the database deletes the rows that belong to the user with it (reviews, library, tokens, pairs and their sessions) |
+| DELETE | `/profile` | JWT | Delete the caller's user row; the database deletes the rows that belong to the user with it (reviews, library, tokens, pair requests, swipes, pairs and their sessions with the filters, deck and matches of those sessions) |
 | GET | `/users/search` | JWT | Users whose name contains `?query=` (case-insensitive) |
 
 ### Reviews, one per user (`apps/api/src/reviews/reviews.controller.ts`)
