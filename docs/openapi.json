@@ -2078,7 +2078,7 @@
             "description": "User's full name",
             "example": "John",
             "minLength": 2,
-            "maxLength": 20
+            "maxLength": 40
           },
           "password": {
             "type": "string",
@@ -2121,7 +2121,7 @@
             "description": "User's full name",
             "example": "John",
             "minLength": 2,
-            "maxLength": 20
+            "maxLength": 40
           },
           "email": {
             "type": "string",
@@ -2268,7 +2268,7 @@
             "description": "User's full name",
             "example": "John",
             "minLength": 2,
-            "maxLength": 20
+            "maxLength": 40
           },
           "email": {
             "type": "string",

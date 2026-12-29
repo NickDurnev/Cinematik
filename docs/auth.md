@@ -18,7 +18,7 @@ Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps
 
 | Flow | Route | What happens |
 | --- | --- | --- |
-| Sign-up | `POST /auth/signup` `{ name, email, password }` | Validation (`apps/api/src/common/decorators/dto.decorators.ts`): name 2–20 chars, password 8–32 chars with an upper-case letter, a lower-case letter and a digit or symbol. 409 when the e-mail exists. Creates the user (bcrypt hash, `email_confirmed: false`), stores an `email_confirmation` token in `user_tokens` (32 random bytes, hex, 24 h), sends the e-mail with the link `${CLIENT_APP_BASE_URL}/confirm-email?token=…`, returns tokens and user |
+| Sign-up | `POST /auth/signup` `{ name, email, password }` | Validation (`apps/api/src/common/decorators/dto.decorators.ts`): name 2–40 chars, password 8–32 chars with an upper-case letter, a lower-case letter and a digit or symbol. 409 when the e-mail exists. Creates the user (bcrypt hash, `email_confirmed: false`), stores an `email_confirmation` token in `user_tokens` (32 random bytes, hex, 24 h), sends the e-mail with the link `${CLIENT_APP_BASE_URL}/confirm-email?token=…`, returns tokens and user |
 | Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
 | Sign-in | `POST /auth/signin` `{ email, password }` | bcrypt compare (401 on mismatch); 401 when `email_confirmed` is false; returns tokens and user |
 | Social login | `POST /auth/social` | Exchanges the Google profile from next-auth for API tokens |
