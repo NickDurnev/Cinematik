@@ -9,7 +9,11 @@ class GetUserMovieIdsDto {
   })
   id: string;
 
-  @ApiProperty({ description: "TMDB id of the title", example: 49046 })
+  @ApiProperty({
+    description: "TMDB id of the title",
+    type: "integer",
+    example: 49046,
+  })
   idb_id: number;
 
   @ApiProperty({

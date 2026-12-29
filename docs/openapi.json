@@ -2143,7 +2143,7 @@
             "example": "3f0c2a4e-8f9b-4c1d-9a51-2b7e6d0c1f42"
           },
           "idb_id": {
-            "type": "number",
+            "type": "integer",
             "description": "TMDB id of the title",
             "example": 49046
           },
