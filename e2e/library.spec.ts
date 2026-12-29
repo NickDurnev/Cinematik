@@ -97,6 +97,8 @@ test("a title goes into the library, changes category and leaves it", async ({
   });
   const card = (title: string) =>
     page.getByRole("link", { name: new RegExp(title) });
+  const navLink = (name: string) =>
+    page.getByRole("navigation").getByRole("link", { name });
 
   await test.step("1. Alice adds the movie to her favourites", async () => {
     await openTitlePage(page, MOVIE_PAGE, LIBRARY_MOVIE.title);
@@ -155,8 +157,18 @@ test("a title goes into the library, changes category and leaves it", async ({
     ).toBeVisible();
   });
 
-  await test.step("5. Alice moves the movie to watched", async () => {
-    await openTitlePage(page, MOVIE_PAGE, LIBRARY_MOVIE.title);
+  await test.step("5. Alice moves the movie to watched and both galleries follow", async () => {
+    // From here the step stays in the app: the favourites list stays in the
+    // query cache, so only the refresh after the change can update it.
+    await openGallery(page, "favorites");
+    await expect(card(LIBRARY_MOVIE.title)).toBeVisible();
+    await card(LIBRARY_MOVIE.title).click();
+    await expect(page).toHaveURL(new RegExp(`${MOVIE_PAGE}$`));
+    await expect(
+      page.getByRole("heading", { name: LIBRARY_MOVIE.title }),
+    ).toBeVisible();
+    await expect(addToWatched).toBeEnabled();
+
     const changed = await clickFor(page, "Add to watched", "PATCH", ENTRY);
     expect(changed.status()).toBe(200);
     // The remove control is enabled only after the change settled; then a
@@ -164,11 +176,14 @@ test("a title goes into the library, changes category and leaves it", async ({
     await expect(remove).toBeEnabled();
     await expect(addToWatched).toBeDisabled();
 
-    await openGallery(page, "watched");
-    await expect(card(LIBRARY_MOVIE.title)).toBeVisible();
-    await openGallery(page, "favorites");
+    await navLink("Favorites").click();
+    await expect(page).toHaveURL(/\/app\/favorites$/);
     await expect(card(LIBRARY_SHOW.name)).toBeVisible();
     await expect(card(LIBRARY_MOVIE.title)).toHaveCount(0);
+
+    await navLink("Watched").click();
+    await expect(page).toHaveURL(/\/app\/watched$/);
+    await expect(card(LIBRARY_MOVIE.title)).toBeVisible();
   });
 
   await test.step("6. Alice removes both titles from the library", async () => {
