@@ -79,3 +79,24 @@ describe("configValidationSchema GOOGLE_CLIENT_ID", () => {
     ).toBe(true);
   });
 });
+
+describe("configValidationSchema GOOGLE_CLIENT_SECRET", () => {
+  it.each([
+    ["missing", {}],
+    ["empty", { GOOGLE_CLIENT_SECRET: "" }],
+    ["set", { GOOGLE_CLIENT_SECRET: "client-secret" }],
+  ])("should accept the config when GOOGLE_CLIENT_SECRET is %s", (_name, overrides) => {
+    const result = configValidationSchema.safeParse({ ...base, ...overrides });
+    expect(result.success).toBe(true);
+    expect(result.data?.GOOGLE_CLIENT_SECRET).toBe(
+      (overrides as { GOOGLE_CLIENT_SECRET?: string }).GOOGLE_CLIENT_SECRET,
+    );
+  });
+
+  it("should refuse the config when GOOGLE_CLIENT_SECRET is not a string", () => {
+    expect(
+      configValidationSchema.safeParse({ ...base, GOOGLE_CLIENT_SECRET: 42 })
+        .success,
+    ).toBe(false);
+  });
+});

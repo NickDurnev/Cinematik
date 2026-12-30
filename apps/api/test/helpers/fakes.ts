@@ -69,33 +69,33 @@ export class FakeEmailService
 }
 
 /**
- * Google sign-in without Google: a test registers an ID token string with the
- * profile it stands for. Any other token is refused with 401, as the real
- * service refuses a token that does not verify.
+ * Google sign-in without Google: a test registers a sign-in code string with
+ * the profile it stands for. Any other code is refused with 401, as the real
+ * service refuses a code that does not exchange or verify.
  */
 export class FakeGoogleTokenService
-  implements Pick<GoogleTokenService, "verify">
+  implements Pick<GoogleTokenService, "verifyCode">
 {
   private readonly profiles = new Map<string, GoogleProfile>();
 
   /**
-   * Makes `idToken` verify as `profile`. `authoritative` (Google manages the
+   * Makes `code` verify as `profile`. `authoritative` (Google manages the
    * address) is true unless the test sets it.
    */
   accept(
-    idToken: string,
+    code: string,
     profile: Omit<GoogleProfile, "authoritative"> & { authoritative?: boolean },
   ): void {
-    this.profiles.set(idToken, {
+    this.profiles.set(code, {
       ...profile,
       authoritative: profile.authoritative ?? true,
     });
   }
 
-  async verify(idToken: string): Promise<GoogleProfile> {
-    const profile = this.profiles.get(idToken);
+  async verifyCode(code: string): Promise<GoogleProfile> {
+    const profile = this.profiles.get(code);
     if (!profile) {
-      throw new UnauthorizedException("FakeGoogleTokenService: token refused");
+      throw new UnauthorizedException("FakeGoogleTokenService: code refused");
     }
     return profile;
   }

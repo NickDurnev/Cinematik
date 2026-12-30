@@ -105,7 +105,8 @@ export class AuthService {
   }
 
   /**
-   * Google sign-in. The e-mail comes from the verified Google ID token only.
+   * Google sign-in. The API exchanges the authorization code with Google;
+   * the e-mail comes from the verified ID token of that exchange only.
    * A new e-mail gets a new account. An account that has a password is used
    * only when Google manages the address (Gmail or a Google Workspace
    * domain); an account created by Google sign-in (no password) keeps
@@ -114,8 +115,8 @@ export class AuthService {
    * account whose e-mail was never confirmed is replaced by a new one for the
    * Google identity, only when Google manages the address.
    */
-  async socialLogin({ id_token }: AuthSocialDto): Promise<AuthData> {
-    const profile = await this.googleTokenService.verify(id_token);
+  async socialLogin({ code }: AuthSocialDto): Promise<AuthData> {
+    const profile = await this.googleTokenService.verifyCode(code);
     const socialUser = {
       name: socialUserName(profile),
       email: profile.email,

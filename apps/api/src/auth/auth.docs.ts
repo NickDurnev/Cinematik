@@ -39,7 +39,7 @@ export const SignInApiBody = {
 
 export const SocialLoginApiBody = {
   type: AuthSocialDto,
-  description: "The Google ID token",
+  description: "The Google sign-in authorization code",
 };
 
 export const RefreshTokenApiBody = {

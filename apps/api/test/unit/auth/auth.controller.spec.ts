@@ -141,8 +141,8 @@ describe("AuthController", () => {
   });
 
   describe("socialLogin", () => {
-    it("should pass the id token to the service when the body is valid", async () => {
-      const socialDto: AuthSocialDto = { id_token: "google-id-token" };
+    it("should pass the code to the service when the body is valid", async () => {
+      const socialDto: AuthSocialDto = { code: "google-code" };
 
       mockAuthService.socialLogin.mockResolvedValue(mockAuthData);
 
@@ -165,7 +165,7 @@ describe("AuthController", () => {
       mockAuthService.socialLogin.mockRejectedValue(error);
 
       await expect(
-        controller.socialLogin({ id_token: "google-id-token" }),
+        controller.socialLogin({ code: "google-code" }),
       ).rejects.toBe(error);
     });
   });

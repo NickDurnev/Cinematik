@@ -99,8 +99,9 @@ export class AuthController {
   @ApiOperation({
     summary: "Sign in with Google",
     description:
-      "Verifies the Google ID token against the configured client id and requires a verified " +
-      "e-mail. A new e-mail gets a new confirmed account. An account that has a password is used " +
+      "Exchanges the authorization code of the Google sign-in popup with Google (client id and " +
+      "client secret), verifies the ID token of the exchange against the configured client id " +
+      "and requires a verified e-mail. A new e-mail gets a new confirmed account. An account that has a password is used " +
       "only when Google manages the address (a Gmail address or a Google Workspace domain); an " +
       "account created through Google sign-in keeps signing in through Google. A confirmed " +
       "account is signed in, an account that waits for the confirmation of a new e-mail gets " +
@@ -112,12 +113,13 @@ export class AuthController {
   @ApiResponse({
     status: 400,
     description:
-      "Bad request - id_token is missing, empty or longer than 8192 characters",
+      "Bad request - code is missing, empty or longer than 2048 characters",
   })
   @ApiResponse({
     status: 401,
     description:
-      "Unauthorized - the Google ID token does not verify or has no verified e-mail",
+      "Unauthorized - Google does not exchange the code, or the ID token of the exchange does " +
+      "not verify or has no verified e-mail",
   })
   @ApiResponse({
     status: 409,
@@ -128,7 +130,8 @@ export class AuthController {
   })
   @ApiResponse({
     status: 503,
-    description: "Service unavailable - Google sign-in is not configured",
+    description:
+      "Service unavailable - Google sign-in is not configured (client id or client secret)",
   })
   async socialLogin(
     @Body() authSocialDto: AuthSocialDto,

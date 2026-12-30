@@ -21,14 +21,15 @@ export class AuthCredentialsDto {
 export class AuthSocialDto {
   @ApiProperty({
     description:
-      "The Google ID token (the `credential` that Google Identity Services returns)",
-    example: "eyJhbGciOiJSUzI1NiIsImtpZCI6...",
-    maxLength: 8192,
+      "The one-time authorization code that the Google sign-in popup returns " +
+      "(Google Identity Services code model)",
+    example: "4/0AVMBsJh...",
+    maxLength: 2048,
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(8192)
-  id_token: string;
+  @MaxLength(2048)
+  code: string;
 }
 
 export class AuthSignInDto {

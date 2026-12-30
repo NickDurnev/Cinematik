@@ -208,32 +208,32 @@ describe("Auth API (e2e)", () => {
   });
 
   describe("POST /auth/social", () => {
-    let tokenCount = 0;
-    /** Registers a new ID token with the fake Google service. */
-    const googleToken = (profile: {
+    let codeCount = 0;
+    /** Registers a new sign-in code with the fake Google service. */
+    const googleCode = (profile: {
       email: string;
       name?: string;
       picture?: string | null;
       authoritative?: boolean;
     }): string => {
-      tokenCount += 1;
-      const idToken = `google-id-token-${tokenCount}`;
-      t.google.accept(idToken, {
+      codeCount += 1;
+      const code = `google-code-${codeCount}`;
+      t.google.accept(code, {
         email: profile.email,
         name: profile.name ?? "Google User",
         picture: profile.picture ?? "https://example.com/google.jpg",
         authoritative: profile.authoritative,
       });
-      return idToken;
+      return code;
     };
 
     it("should create a confirmed account that works on GET /profile when the e-mail is new", async () => {
       const email = "google-new@example.com";
-      const idToken = googleToken({ email, name: "Google New" });
+      const code = googleCode({ email, name: "Google New" });
 
       const response = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: idToken })
+        .send({ code })
         .expect(201);
 
       expect(response.body.data.user).toEqual(
@@ -257,14 +257,14 @@ describe("Auth API (e2e)", () => {
 
     it("should sign in to the existing account when its e-mail is confirmed", async () => {
       const { user, credentials } = await authHelper.createConfirmedUser();
-      const idToken = googleToken({
+      const code = googleCode({
         email: credentials.email,
         name: "Another Name",
       });
 
       const response = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: idToken })
+        .send({ code })
         .expect(201);
 
       expect(response.body.data.user).toEqual(
@@ -295,7 +295,7 @@ describe("Auth API (e2e)", () => {
 
       const response = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: googleToken({ email: userData.email }) })
+        .send({ code: googleCode({ email: userData.email }) })
         .expect(201);
 
       expect(response.body.data.user.id).not.toBe(old.user.id);
@@ -339,7 +339,7 @@ describe("Auth API (e2e)", () => {
 
       await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: googleToken({ email: newEmail }) })
+        .send({ code: googleCode({ email: newEmail }) })
         .expect(409);
 
       const profile = await request(t.app.getHttpServer())
@@ -367,7 +367,7 @@ describe("Auth API (e2e)", () => {
 
     it("should return 409 and keep the account when it exists and Google does not manage the address", async () => {
       const { user, credentials } = await authHelper.createConfirmedUser();
-      const idToken = googleToken({
+      const code = googleCode({
         email: credentials.email,
         name: "Another Name",
         authoritative: false,
@@ -375,7 +375,7 @@ describe("Auth API (e2e)", () => {
 
       await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: idToken })
+        .send({ code })
         .expect(409);
 
       const signIn = await authHelper.signIn(
@@ -392,7 +392,7 @@ describe("Auth API (e2e)", () => {
 
       const response = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: googleToken({ email, authoritative: false }) })
+        .send({ code: googleCode({ email, authoritative: false }) })
         .expect(201);
 
       expect(response.body.data.user).toEqual(
@@ -405,48 +405,55 @@ describe("Auth API (e2e)", () => {
 
       const first = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: googleToken({ email, authoritative: false }) })
+        .send({ code: googleCode({ email, authoritative: false }) })
         .expect(201);
       const second = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: googleToken({ email, authoritative: false }) })
+        .send({ code: googleCode({ email, authoritative: false }) })
         .expect(201);
 
       expect(second.body.data.user.id).toBe(first.body.data.user.id);
     });
 
-    it("should return 401 when the Google token does not verify", async () => {
+    it("should return 401 when the Google code does not verify", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: "not-a-registered-token" })
+        .send({ code: "not-a-registered-code" })
         .expect(401);
     });
 
-    it("should return 400 when the body has no id_token", async () => {
+    it("should return 400 when the body has no code", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")
         .send({})
         .expect(400);
     });
 
-    it("should return 400 when id_token is empty", async () => {
+    it("should return 400 when the body has an id_token instead of a code", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: "" })
+        .send({ id_token: "x" })
         .expect(400);
     });
 
-    it("should return 400 when id_token is longer than 8192 characters", async () => {
+    it("should return 400 when the code is empty", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: "a".repeat(8193) })
+        .send({ code: "" })
         .expect(400);
     });
 
-    it("should check an id_token of 8192 characters with Google", async () => {
+    it("should return 400 when the code is longer than 2048 characters", async () => {
       await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: "a".repeat(8192) })
+        .send({ code: "a".repeat(2049) })
+        .expect(400);
+    });
+
+    it("should check a code of 2048 characters with Google", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: "a".repeat(2048) })
         .expect(401);
     });
 
@@ -501,8 +508,8 @@ describe("Auth API (e2e)", () => {
     });
 
     it("should be true for an account created by Google sign-in", async () => {
-      const idToken = "google-id-token-confirmed-once";
-      t.google.accept(idToken, {
+      const code = "google-code-confirmed-once";
+      t.google.accept(code, {
         email: "google-confirmed-once@example.com",
         name: "Google User",
         picture: null,
@@ -510,7 +517,7 @@ describe("Auth API (e2e)", () => {
 
       const response = await request(t.app.getHttpServer())
         .post("/auth/social")
-        .send({ id_token: idToken })
+        .send({ code })
         .expect(201);
 
       expect(await confirmedOnce(response.body.data.user.id)).toBe(true);
