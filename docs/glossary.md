@@ -20,7 +20,7 @@ Terms used in the code and in these docs. Code names are in backticks.
 | TMDB | The Movie Database, the source of all movie, TV and actor data |
 | IMDB (in code) | Old naming for TMDB: `imdbApiClient`, `IMDB_BASE_URL`, `NEXT_PUBLIC_IMDB_API_KEY` and the column `movies.idb_id` all refer to TMDB |
 | Tokens | The API's JWTs: access token (60 min) and refresh token (7 days). Cookies `accessToken` and `refreshToken` in the web app |
-| Social login | Google sign-in: the web app sends a Google ID token to `POST /auth/social`; the API verifies it and returns its own tokens |
+| Social login | Google sign-in: the web app sends the authorization code of the Google sign-in popup to `POST /auth/social`; the API exchanges it with Google, verifies the ID token of the exchange and returns its own tokens |
 | User room | socket.io room `user:<userId>`; every socket of the user joins it at connect |
 | Pair room | socket.io room `pair:<pairId>`; a socket joins it with `join-pair` while the pair is open (`SessionView`) |
 | Presence | Who is connected: `online-users`, `user-online`, `user-offline` (all users) and `pair-user-online`, `pair-user-offline` (inside a pair room) |
