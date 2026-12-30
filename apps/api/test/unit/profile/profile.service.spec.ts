@@ -1,5 +1,7 @@
+import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Test, TestingModule } from "@nestjs/testing";
+import * as bcrypt from "bcrypt";
 import { I18nService } from "nestjs-i18n";
 
 import { User } from "@/auth/schema";
@@ -12,12 +14,26 @@ import ProfileRepository from "@/profile/profile.repository";
 import ProfileService from "@/profile/profile.service";
 import { UserData } from "@/types";
 
+jest.mock("nestjs-i18n", () => ({
+  I18nContext: {
+    current: jest.fn().mockReturnValue({ lang: "en" }),
+  },
+  I18nService: jest.fn().mockImplementation(() => ({
+    t: jest.fn((key: string) => key),
+  })),
+  I18n: () => jest.fn(),
+}));
+
+const CURRENT_PASSWORD = "CurrentPass123";
+const NEW_PASSWORD = "NewPass456!";
+const currentPasswordHash = bcrypt.hashSync(CURRENT_PASSWORD, 4);
+
 // Mock data
 const mockUser: User = {
   id: "1",
   name: "Test User",
   email: "test@example.com",
-  password: "hashed_password",
+  password: currentPasswordHash,
   email_confirmed: true,
   email_confirmed_once: true,
   picture: "https://example.com/avatar.jpg",
@@ -50,6 +66,7 @@ const mockFormatDataService = {
 const mockUsersRepository = {
   findByEmail: jest.fn(),
   findById: jest.fn(),
+  createUserToken: jest.fn(),
 };
 
 // Mock email service
@@ -173,11 +190,166 @@ describe("ProfileService", () => {
 
       const result = await service.updateProfile(userId, updateDto);
 
-      expect(repository.updateProfile).toHaveBeenCalledWith(userId, updateDto);
+      expect(repository.updateProfile).toHaveBeenCalledWith(userId, {
+        name: "Updated Name",
+      });
       expect(formatDataService.formatUserData).toHaveBeenCalledWith(
         updatedUser,
       );
       expect(result).toEqual(updatedUserData);
+    });
+
+    describe("current password", () => {
+      const userId = "1";
+
+      beforeEach(() => {
+        mockProfileRepository.getProfile.mockResolvedValue(mockUser);
+        mockProfileRepository.updateProfile.mockResolvedValue(mockUser);
+        mockFormatDataService.formatUserData.mockResolvedValue(mockUserData);
+      });
+
+      it("should change the password when the current password is right", async () => {
+        await service.updateProfile(userId, {
+          name: mockUser.name,
+          email: mockUser.email,
+          newPassword: NEW_PASSWORD,
+          currentPassword: CURRENT_PASSWORD,
+        });
+
+        expect(repository.updateProfile).toHaveBeenCalledWith(userId, {
+          name: mockUser.name,
+          newPassword: NEW_PASSWORD,
+        });
+      });
+
+      it("should throw 400 when newPassword comes without currentPassword", async () => {
+        const call = service.updateProfile(userId, {
+          name: mockUser.name,
+          email: mockUser.email,
+          newPassword: NEW_PASSWORD,
+        });
+
+        await expect(call).rejects.toThrow(BadRequestException);
+        await expect(call).rejects.toThrow("auth.currentPasswordRequired");
+        expect(repository.updateProfile).not.toHaveBeenCalled();
+      });
+
+      it("should throw 401 when the current password is wrong", async () => {
+        const call = service.updateProfile(userId, {
+          name: mockUser.name,
+          email: mockUser.email,
+          newPassword: NEW_PASSWORD,
+          currentPassword: "WrongPass123",
+        });
+
+        await expect(call).rejects.toThrow(UnauthorizedException);
+        await expect(call).rejects.toThrow("auth.currentPasswordWrong");
+        expect(repository.updateProfile).not.toHaveBeenCalled();
+      });
+
+      it("should throw 400 when the e-mail changes without currentPassword", async () => {
+        const call = service.updateProfile(userId, {
+          name: mockUser.name,
+          email: "new@example.com",
+        });
+
+        await expect(call).rejects.toThrow(BadRequestException);
+        await expect(call).rejects.toThrow("auth.currentPasswordRequired");
+        expect(repository.updateProfile).not.toHaveBeenCalled();
+        expect(mockEmailService.sendConfirmEmail).not.toHaveBeenCalled();
+      });
+
+      it("should throw 401 when the e-mail changes with a wrong current password", async () => {
+        const call = service.updateProfile(userId, {
+          name: mockUser.name,
+          email: "new@example.com",
+          currentPassword: "WrongPass123",
+        });
+
+        await expect(call).rejects.toThrow(UnauthorizedException);
+        expect(repository.updateProfile).not.toHaveBeenCalled();
+      });
+
+      it("should change the e-mail and reset email_confirmed when the current password is right", async () => {
+        await service.updateProfile(userId, {
+          name: mockUser.name,
+          email: "new@example.com",
+          currentPassword: CURRENT_PASSWORD,
+        });
+
+        expect(repository.updateProfile).toHaveBeenCalledWith(userId, {
+          name: mockUser.name,
+          email: "new@example.com",
+          email_confirmed: false,
+        });
+        expect(mockEmailService.sendConfirmEmail).toHaveBeenCalled();
+      });
+
+      it("should not ask for the current password when the e-mail differs only in case and spaces", async () => {
+        await service.updateProfile(userId, {
+          name: "New Name",
+          email: "  TEST@Example.com ",
+        });
+
+        expect(repository.updateProfile).toHaveBeenCalledWith(userId, {
+          name: "New Name",
+        });
+        expect(mockEmailService.sendConfirmEmail).not.toHaveBeenCalled();
+      });
+
+      it("should change the name without the current password", async () => {
+        await service.updateProfile(userId, {
+          name: "New Name",
+          email: mockUser.email,
+        });
+
+        expect(repository.updateProfile).toHaveBeenCalledWith(userId, {
+          name: "New Name",
+        });
+      });
+
+      describe("an account without a password", () => {
+        beforeEach(() => {
+          mockProfileRepository.getProfile.mockResolvedValue({
+            ...mockUser,
+            password: null,
+          });
+        });
+
+        it("should throw 400 with the reset hint when the password changes", async () => {
+          const call = service.updateProfile(userId, {
+            name: mockUser.name,
+            email: mockUser.email,
+            newPassword: NEW_PASSWORD,
+            currentPassword: CURRENT_PASSWORD,
+          });
+
+          await expect(call).rejects.toThrow(BadRequestException);
+          await expect(call).rejects.toThrow("auth.setPasswordWithReset");
+          expect(repository.updateProfile).not.toHaveBeenCalled();
+        });
+
+        it("should throw 400 with the reset hint when the e-mail changes without currentPassword", async () => {
+          const call = service.updateProfile(userId, {
+            name: mockUser.name,
+            email: "new@example.com",
+          });
+
+          await expect(call).rejects.toThrow("auth.setPasswordWithReset");
+          expect(repository.updateProfile).not.toHaveBeenCalled();
+        });
+
+        it("should change the name", async () => {
+          await service.updateProfile(userId, {
+            name: "New Name",
+            email: mockUser.email,
+          });
+
+          expect(repository.updateProfile).toHaveBeenCalledWith(userId, {
+            name: "New Name",
+          });
+        });
+      });
     });
 
     it("should handle profile not found during update", async () => {

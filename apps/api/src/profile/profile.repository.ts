@@ -40,7 +40,9 @@ class ProfileRepository {
 
   async updateProfile(
     userId: string,
-    updateProfileDto: UpdateProfileDto & { email_confirmed?: boolean },
+    updateProfileDto: Partial<
+      Pick<UpdateProfileDto, "name" | "email" | "newPassword">
+    > & { email_confirmed?: boolean },
   ): Promise<User> {
     const { name, email, newPassword, email_confirmed } = updateProfileDto;
 
@@ -73,7 +75,7 @@ class ProfileRepository {
       return updatedProfile;
     } catch (error) {
       this.logger.error(
-        `Failed to update profile ${userId}. UpdateDto: ${JSON.stringify(UpdateProfileDto)}`,
+        `Failed to update profile ${userId}. Fields: ${Object.keys(updateProfileDto).join(", ")}`,
         error.stack,
       );
       throw new InternalServerErrorException();

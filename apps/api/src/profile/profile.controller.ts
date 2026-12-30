@@ -25,6 +25,8 @@ import {
   GetProfileApiResponse,
   UpdateProfileApiBody,
   UpdateProfileApiResponse,
+  UpdateProfileBadRequestApiResponse,
+  UpdateProfileUnauthorizedApiResponse,
 } from "./profile.docs";
 import ProfilesService from "./profile.service";
 
@@ -49,6 +51,8 @@ class ProfileController {
   @ApiOperation({ summary: "Update a profile" })
   @ApiBody(UpdateProfileApiBody)
   @ApiResponse(UpdateProfileApiResponse)
+  @ApiResponse(UpdateProfileBadRequestApiResponse)
+  @ApiResponse(UpdateProfileUnauthorizedApiResponse)
   @ApiResponse({
     status: 404,
     description: "Profile not found",
@@ -58,9 +62,9 @@ class ProfileController {
     @GetUser() user: User,
   ): Promise<UserData> {
     this.logger.verbose(
-      `User "${user.name}" updating profile. Data: ${JSON.stringify(
+      `User "${user.name}" updating profile. Fields: ${Object.keys(
         updateProfileDto,
-      )}`,
+      ).join(", ")}`,
     );
     return this.profilesService.updateProfile(user.id, updateProfileDto);
   }
