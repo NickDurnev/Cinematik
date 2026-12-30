@@ -32,9 +32,15 @@ const GoogleSignInButton = ({ clientId, divider }: ButtonProps) => {
   const router = useRouter();
   const [isScriptReady, setIsScriptReady] = useState(false);
   const [isScriptFailed, setIsScriptFailed] = useState(false);
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
   const { mutate: socialLoginUser, isPending } = useSocialLoginUser();
 
-  const handleCode = ({ code }: IGoogleCodeResponse) => {
+  const handleCode = ({ code, error }: IGoogleCodeResponse) => {
+    setIsPopupOpen(false);
+    // The user refused the consent: nothing to report.
+    if (error === "access_denied") {
+      return;
+    }
     if (!code) {
       toast.error(t("googleSignInFailed"));
       return;
@@ -53,6 +59,7 @@ const GoogleSignInButton = ({ clientId, divider }: ButtonProps) => {
   };
 
   const handleCodeClientError = ({ type }: IGoogleCodeClientError) => {
+    setIsPopupOpen(false);
     // The user closed the popup: nothing to report.
     if (type === "popup_closed") {
       return;
@@ -66,6 +73,7 @@ const GoogleSignInButton = ({ clientId, divider }: ButtonProps) => {
       toast.error(t("googleSignInFailed"));
       return;
     }
+    setIsPopupOpen(true);
     oauth2
       .initCodeClient({
         client_id: clientId,
@@ -93,7 +101,7 @@ const GoogleSignInButton = ({ clientId, divider }: ButtonProps) => {
       <Button
         onClick={handleClick}
         customVariant="secondary"
-        disabled={!isScriptReady}
+        disabled={!isScriptReady || isPopupOpen}
         className="w-full"
         sx={{ fontSize: 16, padding: "12px 20px" }}
         loading={isPending}
