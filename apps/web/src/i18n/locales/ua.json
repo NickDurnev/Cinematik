@@ -45,6 +45,8 @@
       "resetting": "Скидання...",
       "signUp": "Зареєструватися",
       "signingIn": "Вхід...",
+      "continueWithGoogle": "Продовжити з Google",
+      "googleSignInFailed": "Не вдалося увійти через Google. Спробуйте ще раз.",
       "or": "або"
     }
   },

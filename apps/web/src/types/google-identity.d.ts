@@ -1,36 +1,38 @@
 /**
  * The part of the Google Identity Services API (`https://accounts.google.com/gsi/client`)
- * that the sign-in button uses.
+ * that the Google sign-in button uses: the authorization code model in popup mode.
  */
-export interface IGoogleCredentialResponse {
-  /** The Google ID token. */
-  credential: string;
+export interface IGoogleCodeResponse {
+  /** The one-time authorization code, when the user signed in. */
+  code?: string;
+  /** An OAuth error code, when Google refused the request. */
+  error?: string;
 }
 
-export interface IGoogleIdConfiguration {
+export interface IGoogleCodeClientError {
+  type: "popup_failed_to_open" | "popup_closed" | "unknown";
+}
+
+export interface IGoogleCodeClientConfig {
   client_id: string;
-  callback: (response: IGoogleCredentialResponse) => void;
+  scope: string;
+  ux_mode: "popup";
+  callback: (response: IGoogleCodeResponse) => void;
+  error_callback?: (error: IGoogleCodeClientError) => void;
 }
 
-export interface IGoogleButtonOptions {
-  theme?: "outline" | "filled_blue" | "filled_black";
-  size?: "large" | "medium" | "small";
-  /** Button width in pixels, 400 at most. */
-  width?: number;
-  /** Language of the button text, for example `en` or `uk`. */
-  locale?: string;
+export interface IGoogleCodeClient {
+  requestCode: () => void;
 }
 
 declare global {
   interface Window {
     google?: {
       accounts: {
-        id: {
-          initialize: (config: IGoogleIdConfiguration) => void;
-          renderButton: (
-            parent: HTMLElement,
-            options: IGoogleButtonOptions,
-          ) => void;
+        oauth2: {
+          initCodeClient: (
+            config: IGoogleCodeClientConfig,
+          ) => IGoogleCodeClient;
         };
       };
     };

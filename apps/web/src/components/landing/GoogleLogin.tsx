@@ -1,47 +1,22 @@
 "use client";
 
+import GoogleIcon from "@mui/icons-material/Google";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
-import { type ReactNode, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useState } from "react";
 import { toast } from "react-toastify";
 
-import { useLocale } from "@/hooks/useLocale";
+import { Button } from "@/components/common";
 import { useSocialLoginUser } from "@/services/user/query-hooks";
-import type { IGoogleCredentialResponse } from "@/types/google-identity";
-import { LanguageEnum } from "@/types/user";
+import type {
+  IGoogleCodeClientError,
+  IGoogleCodeResponse,
+} from "@/types/google-identity";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
-/** The widest button that Google renders. */
-const MAX_BUTTON_WIDTH = 400;
-
-/** Google names the Ukrainian language `uk`; the app locale is `ua`. */
-const toGoogleLocale = (locale: string) =>
-  locale === LanguageEnum.UA ? "uk" : locale;
-
-type CredentialHandler = (response: IGoogleCredentialResponse) => void;
-
-/**
- * Google keeps one configuration per page, so `initialize` runs once. Its
- * callback passes the credential to the handler of the button that is mounted.
- */
-let isGoogleInitialized = false;
-let currentCredentialHandler: CredentialHandler | null = null;
-
-const initializeGoogle = (
-  clientId: string,
-  onCredential: CredentialHandler,
-) => {
-  currentCredentialHandler = onCredential;
-  if (isGoogleInitialized) {
-    return;
-  }
-  window.google?.accounts.id.initialize({
-    client_id: clientId,
-    callback: response => currentCredentialHandler?.(response),
-  });
-  isGoogleInitialized = true;
-};
+const GOOGLE_SCOPE = "openid email profile";
 
 type Props = {
   /** Shown above the button, only while the button area is shown. */
@@ -52,16 +27,20 @@ type ButtonProps = Props & {
   clientId: string;
 };
 
-const GoogleIdentityButton = ({ clientId, divider }: ButtonProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isScriptFailed, setIsScriptFailed] = useState(false);
-  const locale = useLocale();
+const GoogleSignInButton = ({ clientId, divider }: ButtonProps) => {
+  const t = useTranslations("landing.auth");
   const router = useRouter();
-  const { mutate: socialLoginUser } = useSocialLoginUser();
+  const [isScriptReady, setIsScriptReady] = useState(false);
+  const [isScriptFailed, setIsScriptFailed] = useState(false);
+  const { mutate: socialLoginUser, isPending } = useSocialLoginUser();
 
-  const handleCredential = ({ credential }: IGoogleCredentialResponse) => {
+  const handleCode = ({ code }: IGoogleCodeResponse) => {
+    if (!code) {
+      toast.error(t("googleSignInFailed"));
+      return;
+    }
     socialLoginUser(
-      { id_token: credential },
+      { code },
       {
         onSuccess: () => {
           router.replace("/app/home");
@@ -73,22 +52,29 @@ const GoogleIdentityButton = ({ clientId, divider }: ButtonProps) => {
     );
   };
 
-  const renderButton = () => {
-    const container = containerRef.current;
-    const googleId = window.google?.accounts.id;
-    if (!container || !googleId) {
+  const handleCodeClientError = ({ type }: IGoogleCodeClientError) => {
+    // The user closed the popup: nothing to report.
+    if (type === "popup_closed") {
       return;
     }
-    initializeGoogle(clientId, handleCredential);
-    const { clientWidth } = container;
-    googleId.renderButton(container, {
-      theme: "outline",
-      size: "large",
-      ...(clientWidth > 0 && {
-        width: Math.min(clientWidth, MAX_BUTTON_WIDTH),
-      }),
-      locale: toGoogleLocale(locale),
-    });
+    toast.error(t("googleSignInFailed"));
+  };
+
+  const handleClick = () => {
+    const oauth2 = window.google?.accounts.oauth2;
+    if (!oauth2) {
+      toast.error(t("googleSignInFailed"));
+      return;
+    }
+    oauth2
+      .initCodeClient({
+        client_id: clientId,
+        scope: GOOGLE_SCOPE,
+        ux_mode: "popup",
+        callback: handleCode,
+        error_callback: handleCodeClientError,
+      })
+      .requestCode();
   };
 
   if (isScriptFailed) {
@@ -101,21 +87,34 @@ const GoogleIdentityButton = ({ clientId, divider }: ButtonProps) => {
       <Script
         src={GOOGLE_SCRIPT_URL}
         strategy="afterInteractive"
-        onReady={renderButton}
+        onReady={() => setIsScriptReady(true)}
         onError={() => setIsScriptFailed(true)}
       />
-      <div ref={containerRef} className="flex min-h-11 w-full justify-center" />
+      <Button
+        onClick={handleClick}
+        customVariant="secondary"
+        disabled={!isScriptReady}
+        className="w-full"
+        sx={{ fontSize: 16, padding: "12px 20px" }}
+        loading={isPending}
+        loadingPosition="start"
+        startIcon={<GoogleIcon />}
+      >
+        {t("continueWithGoogle")}
+      </Button>
     </>
   );
 };
 
 /**
- * The Google sign-in button with its divider. Renders nothing when no Google
- * client id is configured or the Google script does not load.
+ * The Google sign-in button with its divider. The button opens the Google
+ * sign-in popup and sends the code that Google returns to the API. Renders
+ * nothing when no Google client id is configured or the Google script does
+ * not load.
  */
 export const GoogleLogin = ({ divider }: Props) => {
   if (!GOOGLE_CLIENT_ID) {
     return null;
   }
-  return <GoogleIdentityButton clientId={GOOGLE_CLIENT_ID} divider={divider} />;
+  return <GoogleSignInButton clientId={GOOGLE_CLIENT_ID} divider={divider} />;
 };

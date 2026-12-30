@@ -45,6 +45,8 @@
       "resetting": "Resetting...",
       "signUp": "Sign Up",
       "signingIn": "Signing in...",
+      "continueWithGoogle": "Continue with Google",
+      "googleSignInFailed": "Google sign-in did not work. Please try again.",
       "or": "or"
     }
   },

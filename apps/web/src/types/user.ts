@@ -15,8 +15,8 @@ export type ILoginCredentialsDto = Pick<
 >;
 
 export type ISocialLoginDto = {
-  /** The Google ID token from the Google sign-in button. */
-  id_token: string;
+  /** The one-time authorization code from the Google sign-in popup. */
+  code: string;
 };
 
 export type IForgotPasswordDto = Pick<IAuthCredentialsDto, "email">;
