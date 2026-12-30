@@ -19,6 +19,30 @@ const MAX_BUTTON_WIDTH = 400;
 const toGoogleLocale = (locale: string) =>
   locale === LanguageEnum.UA ? "uk" : locale;
 
+type CredentialHandler = (response: IGoogleCredentialResponse) => void;
+
+/**
+ * Google keeps one configuration per page, so `initialize` runs once. Its
+ * callback passes the credential to the handler of the button that is mounted.
+ */
+let isGoogleInitialized = false;
+let currentCredentialHandler: CredentialHandler | null = null;
+
+const initializeGoogle = (
+  clientId: string,
+  onCredential: CredentialHandler,
+) => {
+  currentCredentialHandler = onCredential;
+  if (isGoogleInitialized) {
+    return;
+  }
+  window.google?.accounts.id.initialize({
+    client_id: clientId,
+    callback: response => currentCredentialHandler?.(response),
+  });
+  isGoogleInitialized = true;
+};
+
 type Props = {
   /** Shown above the button, only while the button area is shown. */
   divider?: ReactNode;
@@ -55,7 +79,7 @@ const GoogleIdentityButton = ({ clientId, divider }: ButtonProps) => {
     if (!container || !googleId) {
       return;
     }
-    googleId.initialize({ client_id: clientId, callback: handleCredential });
+    initializeGoogle(clientId, handleCredential);
     const { clientWidth } = container;
     googleId.renderButton(container, {
       theme: "outline",
