@@ -1333,7 +1333,7 @@
         "parameters": [],
         "requestBody": {
           "required": true,
-          "description": "Profile update data",
+          "description": "Profile update data. A new password or a new e-mail needs currentPassword.",
           "content": {
             "application/json": {
               "schema": {
@@ -1383,6 +1383,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid body; currentPassword is missing for a new password or a new e-mail; or the account has no password and must set one through the password reset first"
+          },
+          "401": {
+            "description": "No valid access token, or currentPassword is not correct"
           },
           "404": {
             "description": "Profile not found"
@@ -2279,6 +2285,11 @@
             "description": "User's password (must be strong)",
             "example": "StrongPass123!",
             "minLength": 8,
+            "maxLength": 32
+          },
+          "currentPassword": {
+            "type": "string",
+            "description": "The current password of the account. Required when newPassword is sent or when email differs from the stored e-mail (case and outer spaces ignored).",
             "maxLength": 32
           }
         },

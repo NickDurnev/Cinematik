@@ -54,7 +54,7 @@ Every library entry in a response has `media_type` (`movie` or `tv`), and `vote_
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | GET | `/profile` | JWT | The caller's user data (`UserData` in `apps/api/src/types.ts`, with `is_left_review`) |
-| PATCH | `/profile` | JWT | Update name, e-mail or password (`newPassword`); a new e-mail resets `email_confirmed` and sends a confirmation e-mail |
+| PATCH | `/profile` | JWT | Update name, e-mail or password (`newPassword`). A new password or a new e-mail needs `currentPassword` (see [auth.md › Profile changes](auth.md#profile-changes)); an e-mail equal to the stored one, ignoring case and outer spaces, is not a change. A new e-mail resets `email_confirmed` and sends a confirmation e-mail |
 | DELETE | `/profile` | JWT | Delete the caller's user row; the database deletes the rows that belong to the user with it (reviews, library, tokens, pair requests, swipes, pairs and their sessions with the filters, deck and matches of those sessions) |
 | GET | `/users/search` | JWT | Users whose name contains `?query=` (case-insensitive) |
 
