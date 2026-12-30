@@ -1,7 +1,12 @@
+import { UnauthorizedException } from "@nestjs/common";
 import { CreateEmailResponse } from "resend";
 
 import { User } from "@/auth/schema";
 import EmailService from "@/common/services/email.service";
+import {
+  GoogleProfile,
+  GoogleTokenService,
+} from "@/common/services/google-token.service";
 import {
   type DiscoverPage,
   TMDBMovie,
@@ -60,6 +65,39 @@ export class FakeEmailService
   ): CreateEmailResponse {
     this.sent.push({ kind, to: user.email, token: tokenFromLink(link) });
     return { data: { id: `fake-email-${this.sent.length}` }, error: null };
+  }
+}
+
+/**
+ * Google sign-in without Google: a test registers a sign-in code string with
+ * the profile it stands for. Any other code is refused with 401, as the real
+ * service refuses a code that does not exchange or verify.
+ */
+export class FakeGoogleTokenService
+  implements Pick<GoogleTokenService, "verifyCode">
+{
+  private readonly profiles = new Map<string, GoogleProfile>();
+
+  /**
+   * Makes `code` verify as `profile`. `authoritative` (Google manages the
+   * address) is true unless the test sets it.
+   */
+  accept(
+    code: string,
+    profile: Omit<GoogleProfile, "authoritative"> & { authoritative?: boolean },
+  ): void {
+    this.profiles.set(code, {
+      ...profile,
+      authoritative: profile.authoritative ?? true,
+    });
+  }
+
+  async verifyCode(code: string): Promise<GoogleProfile> {
+    const profile = this.profiles.get(code);
+    if (!profile) {
+      throw new UnauthorizedException("FakeGoogleTokenService: code refused");
+    }
+    return profile;
   }
 }
 

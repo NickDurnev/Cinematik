@@ -7,6 +7,7 @@ import ReviewsRepository from "@/reviews/reviews.repository";
 
 import EmailService from "./services/email.service";
 import FormatDataService from "./services/format-data.service";
+import { GoogleTokenService } from "./services/google-token.service";
 import { TMDBService } from "./services/tmdb.service";
 import { TokenService } from "./services/token.service";
 
@@ -19,6 +20,7 @@ import { TokenService } from "./services/token.service";
     TokenService,
     UsersRepository,
     TMDBService,
+    GoogleTokenService,
   ],
   exports: [
     FormatDataService,
@@ -26,6 +28,7 @@ import { TokenService } from "./services/token.service";
     TokenService,
     UsersRepository,
     TMDBService,
+    GoogleTokenService,
   ],
 })
 export class CommonModule {}

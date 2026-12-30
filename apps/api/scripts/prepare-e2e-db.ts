@@ -29,6 +29,7 @@ async function main() {
           password,
           picture: "",
           email_confirmed: true,
+          email_confirmed_once: true,
         })),
       );
   } finally {

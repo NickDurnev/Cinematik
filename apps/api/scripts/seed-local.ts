@@ -60,6 +60,7 @@ async function main() {
           password,
           picture: "",
           email_confirmed: true,
+          email_confirmed_once: true,
         });
         console.log(`created: ${email}`);
         continue;
@@ -68,7 +69,11 @@ async function main() {
       const passwordOk =
         !!existing.password &&
         (await bcrypt.compare(SEED_PASSWORD, existing.password));
-      if (passwordOk && existing.email_confirmed) {
+      if (
+        passwordOk &&
+        existing.email_confirmed &&
+        existing.email_confirmed_once
+      ) {
         console.log(`unchanged: ${email}`);
         continue;
       }
@@ -76,7 +81,7 @@ async function main() {
       const password = await hashSeedPassword();
       await db
         .update(users)
-        .set({ password, email_confirmed: true })
+        .set({ password, email_confirmed: true, email_confirmed_once: true })
         .where(eq(users.email, email));
       console.log(`updated: ${email}`);
     }

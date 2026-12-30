@@ -35,6 +35,9 @@ function mapStatusToResponseCode(status: number): ResponseCode {
   if (status === ResponseCode.INTERNAL_SERVER_ERROR) {
     return ResponseCode.INTERNAL_SERVER_ERROR;
   }
+  if (status === ResponseCode.SERVICE_UNAVAILABLE) {
+    return ResponseCode.SERVICE_UNAVAILABLE;
+  }
   // Add more mappings as needed
   return ResponseCode.BAD_REQUEST;
 }

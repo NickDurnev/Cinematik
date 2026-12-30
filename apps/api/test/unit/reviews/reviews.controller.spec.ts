@@ -38,6 +38,7 @@ const mockUser: User = {
   name: "Test User",
   email: "test@example.com",
   email_confirmed: true,
+  email_confirmed_once: true,
   password: "hashed_password",
   picture: "https://example.com/avatar.jpg",
   created_at: new Date("2023-12-01T10:00:00Z"),

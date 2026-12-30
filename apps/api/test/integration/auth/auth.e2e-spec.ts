@@ -2,7 +2,7 @@ import * as request from "supertest";
 
 import { createTestApp, TestApp } from "../../helpers/app.helper";
 import { AuthHelper } from "../../helpers/auth.helper";
-import { resetDatabase } from "../../helpers/database.helper";
+import { createTestPool, resetDatabase } from "../../helpers/database.helper";
 import { TestDataFactory } from "../../helpers/test-data.factory";
 
 describe("Auth API (e2e)", () => {
@@ -144,6 +144,9 @@ describe("Auth API (e2e)", () => {
           email_confirmed: true,
         }),
       );
+      expect(response.body.data.user).not.toHaveProperty(
+        "email_confirmed_once",
+      );
     });
 
     it("should return 401 when the e-mail is not confirmed", async () => {
@@ -201,6 +204,323 @@ describe("Auth API (e2e)", () => {
         .post("/auth/refresh")
         .send({ refresh_token: "dummy_token" })
         .expect(401);
+    });
+  });
+
+  describe("POST /auth/social", () => {
+    let codeCount = 0;
+    /** Registers a new sign-in code with the fake Google service. */
+    const googleCode = (profile: {
+      email: string;
+      name?: string;
+      picture?: string | null;
+      authoritative?: boolean;
+    }): string => {
+      codeCount += 1;
+      const code = `google-code-${codeCount}`;
+      t.google.accept(code, {
+        email: profile.email,
+        name: profile.name ?? "Google User",
+        picture: profile.picture ?? "https://example.com/google.jpg",
+        authoritative: profile.authoritative,
+      });
+      return code;
+    };
+
+    it("should create a confirmed account that works on GET /profile when the e-mail is new", async () => {
+      const email = "google-new@example.com";
+      const code = googleCode({ email, name: "Google New" });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code })
+        .expect(201);
+
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({
+          email,
+          name: "Google New",
+          picture: "https://example.com/google.jpg",
+          email_confirmed: true,
+        }),
+      );
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(
+          "Authorization",
+          `Bearer ${response.body.data.tokens.access_token}`,
+        )
+        .expect(200);
+      expect(profile.body.data.id).toBe(response.body.data.user.id);
+    });
+
+    it("should sign in to the existing account when its e-mail is confirmed", async () => {
+      const { user, credentials } = await authHelper.createConfirmedUser();
+      const code = googleCode({
+        email: credentials.email,
+        name: "Another Name",
+      });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code })
+        .expect(201);
+
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({
+          id: user.id,
+          name: user.name,
+          email_confirmed: true,
+        }),
+      );
+
+      // The password still signs in to the same account.
+      const signIn = await authHelper.signIn(
+        credentials.email,
+        credentials.password,
+      );
+      expect(signIn.user.id).toBe(user.id);
+    });
+
+    it("should replace the account and its library when its e-mail is not confirmed", async () => {
+      const userData = testDataFactory.createTestUser();
+      const old = await authHelper.signUp(userData);
+      const oldAuth = { Authorization: `Bearer ${old.accessToken}` };
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(oldAuth)
+        .send(testDataFactory.createTestMovie())
+        .expect(201);
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: googleCode({ email: userData.email }) })
+        .expect(201);
+
+      expect(response.body.data.user.id).not.toBe(old.user.id);
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({
+          email: userData.email,
+          email_confirmed: true,
+        }),
+      );
+      await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(oldAuth)
+        .expect(401);
+
+      const pool = createTestPool();
+      try {
+        const movies = await pool.query(
+          "SELECT id FROM movies WHERE user_id = $1",
+          [old.user.id],
+        );
+        expect(movies.rows).toEqual([]);
+      } finally {
+        await pool.end();
+      }
+    });
+
+    it("should return 409 and keep the account when it waits for the confirmation of a new e-mail", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+      const auth = { Authorization: `Bearer ${accessToken}` };
+      await request(t.app.getHttpServer())
+        .post("/movies")
+        .set(auth)
+        .send(testDataFactory.createTestMovie())
+        .expect(201);
+      const newEmail = `pending.change.${Date.now()}@gmail.com`;
+      await request(t.app.getHttpServer())
+        .patch("/profile")
+        .set(auth)
+        .send({ name: user.name, email: newEmail })
+        .expect(200);
+
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: googleCode({ email: newEmail }) })
+        .expect(409);
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set(auth)
+        .expect(200);
+      expect(profile.body.data).toEqual(
+        expect.objectContaining({
+          id: user.id,
+          email: newEmail,
+          email_confirmed: false,
+        }),
+      );
+      const pool = createTestPool();
+      try {
+        const movies = await pool.query(
+          "SELECT id FROM movies WHERE user_id = $1",
+          [user.id],
+        );
+        expect(movies.rows).toHaveLength(1);
+      } finally {
+        await pool.end();
+      }
+    });
+
+    it("should return 409 and keep the account when it exists and Google does not manage the address", async () => {
+      const { user, credentials } = await authHelper.createConfirmedUser();
+      const code = googleCode({
+        email: credentials.email,
+        name: "Another Name",
+        authoritative: false,
+      });
+
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code })
+        .expect(409);
+
+      const signIn = await authHelper.signIn(
+        credentials.email,
+        credentials.password,
+      );
+      expect(signIn.user).toEqual(
+        expect.objectContaining({ id: user.id, name: user.name }),
+      );
+    });
+
+    it("should create an account when the e-mail is new and Google does not manage the address", async () => {
+      const email = "google-other-domain@example.com";
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: googleCode({ email, authoritative: false }) })
+        .expect(201);
+
+      expect(response.body.data.user).toEqual(
+        expect.objectContaining({ email, email_confirmed: true }),
+      );
+    });
+
+    it("should sign in to the same account at a second Google sign-in when Google does not manage the address", async () => {
+      const email = "google-repeat-other-domain@example.com";
+
+      const first = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: googleCode({ email, authoritative: false }) })
+        .expect(201);
+      const second = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: googleCode({ email, authoritative: false }) })
+        .expect(201);
+
+      expect(second.body.data.user.id).toBe(first.body.data.user.id);
+    });
+
+    it("should return 401 when the Google code does not verify", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: "not-a-registered-code" })
+        .expect(401);
+    });
+
+    it("should return 400 when the body has no code", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({})
+        .expect(400);
+    });
+
+    it("should return 400 when the body has an id_token instead of a code", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ id_token: "x" })
+        .expect(400);
+    });
+
+    it("should return 400 when the code is empty", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: "" })
+        .expect(400);
+    });
+
+    it("should return 400 when the code is longer than 2048 characters", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: "a".repeat(2049) })
+        .expect(400);
+    });
+
+    it("should check a code of 2048 characters with Google", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code: "a".repeat(2048) })
+        .expect(401);
+    });
+
+    it("should return 400 when the body is a name, e-mail and picture", async () => {
+      await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({
+          name: "Google User",
+          email: "profile-body@example.com",
+          picture: "https://example.com/google.jpg",
+        })
+        .expect(400);
+    });
+  });
+
+  describe("email_confirmed_once", () => {
+    const confirmedOnce = async (userId: string): Promise<boolean> => {
+      const pool = createTestPool();
+      try {
+        const result = await pool.query(
+          "SELECT email_confirmed_once FROM users WHERE id = $1",
+          [userId],
+        );
+        return result.rows[0].email_confirmed_once;
+      } finally {
+        await pool.end();
+      }
+    };
+
+    it("should stay false when the e-mail of a new account is not confirmed", async () => {
+      const signUp = await authHelper.signUp(testDataFactory.createTestUser());
+
+      expect(await confirmedOnce(signUp.user.id)).toBe(false);
+    });
+
+    it("should become true when the e-mail is confirmed", async () => {
+      const { user } = await authHelper.createConfirmedUser();
+
+      expect(await confirmedOnce(user.id)).toBe(true);
+    });
+
+    it("should stay true when the profile e-mail changes", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .patch("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ name: user.name, email: `changed_${user.email}` })
+        .expect(200);
+
+      expect(await confirmedOnce(user.id)).toBe(true);
+    });
+
+    it("should be true for an account created by Google sign-in", async () => {
+      const code = "google-code-confirmed-once";
+      t.google.accept(code, {
+        email: "google-confirmed-once@example.com",
+        name: "Google User",
+        picture: null,
+      });
+
+      const response = await request(t.app.getHttpServer())
+        .post("/auth/social")
+        .send({ code })
+        .expect(201);
+
+      expect(await confirmedOnce(response.body.data.user.id)).toBe(true);
     });
   });
 

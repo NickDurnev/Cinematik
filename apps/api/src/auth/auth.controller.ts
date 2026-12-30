@@ -96,10 +96,43 @@ export class AuthController {
   }
 
   @Post("/social")
-  @ApiOperation({ summary: "Social login (Google, Facebook, etc.)" })
+  @ApiOperation({
+    summary: "Sign in with Google",
+    description:
+      "Exchanges the authorization code of the Google sign-in popup with Google (client id and " +
+      "client secret), verifies the ID token of the exchange against the configured client id " +
+      "and requires a verified e-mail. A new e-mail gets a new confirmed account. An account that has a password is used " +
+      "only when Google manages the address (a Gmail address or a Google Workspace domain); an " +
+      "account created through Google sign-in keeps signing in through Google. A confirmed " +
+      "account is signed in, an account that waits for the confirmation of a new e-mail gets " +
+      "409, and an account whose e-mail was never confirmed is deleted and replaced when Google " +
+      "manages the address.",
+  })
   @ApiBody(SocialLoginApiBody)
   @ApiResponse(SignUpApiResponse)
-  @ApiResponse({ status: 400, description: "Bad request - invalid data" })
+  @ApiResponse({
+    status: 400,
+    description:
+      "Bad request - code is missing, empty or longer than 2048 characters",
+  })
+  @ApiResponse({
+    status: 401,
+    description:
+      "Unauthorized - Google does not exchange the code, or the ID token of the exchange does " +
+      "not verify or has no verified e-mail",
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      "Conflict - an account with that e-mail exists, it has a password or was never confirmed, " +
+      "and Google does not manage the address (sign in with the password of the account), or " +
+      "the account waits for the confirmation of its new e-mail (confirm it first)",
+  })
+  @ApiResponse({
+    status: 503,
+    description:
+      "Service unavailable - Google sign-in is not configured (client id or client secret)",
+  })
   async socialLogin(
     @Body() authSocialDto: AuthSocialDto,
   ): Promise<ResponseWrapper<AuthData>> {

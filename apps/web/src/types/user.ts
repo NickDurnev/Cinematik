@@ -14,8 +14,9 @@ export type ILoginCredentialsDto = Pick<
   "email" | "password"
 >;
 
-export type ISocialLoginDto = Pick<IAuthCredentialsDto, "name" | "email"> & {
-  picture: string;
+export type ISocialLoginDto = {
+  /** The one-time authorization code from the Google sign-in popup. */
+  code: string;
 };
 
 export type IForgotPasswordDto = Pick<IAuthCredentialsDto, "email">;
@@ -24,13 +25,6 @@ export type IResetPasswordDto = {
   token: string;
   newPassword: string;
 };
-
-export interface INextAuthUserData {
-  email: string;
-  name: string;
-  picture: string;
-  locale?: string;
-}
 
 export interface IAuthData {
   user: IUser;

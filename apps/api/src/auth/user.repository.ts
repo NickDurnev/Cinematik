@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { and, eq, gt, lt } from "drizzle-orm";
@@ -10,11 +11,31 @@ import { I18nContext, I18nService } from "nestjs-i18n";
 
 import { DATABASE_CONNECTION } from "@/database/database.connection";
 
-import { AuthCredentialsDto, AuthSocialDto } from "./dto/auth-credentials.dto";
+import { AuthCredentialsDto } from "./dto/auth-credentials.dto";
 import { User, UserToken, users, userTokens } from "./schema";
+
+type SocialUser = {
+  name: string;
+  email: string;
+  picture: string | null;
+};
+
+type Executor = Pick<NodePgDatabase, "delete" | "insert">;
+
+function socialUserValues({ name, email, picture }: SocialUser) {
+  return {
+    name,
+    email,
+    picture: picture ?? "",
+    email_confirmed: true,
+    email_confirmed_once: true,
+  };
+}
 
 @Injectable()
 class UsersRepository {
+  private readonly logger = new Logger(UsersRepository.name);
+
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly database: NodePgDatabase,
@@ -47,17 +68,14 @@ class UsersRepository {
     }
   }
 
-  async createUserBySocial(authSocialDto: AuthSocialDto): Promise<User> {
-    const { name, email, picture } = authSocialDto;
-
-    const user = {
-      name,
-      email,
-      picture,
-      email_confirmed: true,
-    };
+  async createUserBySocial(socialUser: SocialUser): Promise<User> {
     try {
-      return (await this.database.insert(users).values(user).returning())[0];
+      return (
+        await this.database
+          .insert(users)
+          .values(socialUserValues(socialUser))
+          .returning()
+      )[0];
     } catch (error) {
       console.error("Database error during user creation:", error);
       throw new InternalServerErrorException(
@@ -73,7 +91,7 @@ class UsersRepository {
       return (
         await this.database
           .update(users)
-          .set({ email_confirmed: true })
+          .set({ email_confirmed: true, email_confirmed_once: true })
           .where(eq(users.id, userId))
           .returning()
       )[0];
@@ -81,6 +99,58 @@ class UsersRepository {
       console.error("Database error during email confirmation:", error);
       throw new InternalServerErrorException(
         this.i18n.t("auth.confirmEmailFailed", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+  }
+
+  /**
+   * Deletes the user only while its e-mail is not confirmed and was never
+   * confirmed. Returns the deleted row, or `undefined` when no row matched.
+   */
+  async deleteUserById(
+    userId: string,
+    executor: Executor = this.database,
+  ): Promise<User | undefined> {
+    const [deletedUser] = await executor
+      .delete(users)
+      .where(
+        and(
+          eq(users.id, userId),
+          eq(users.email_confirmed, false),
+          eq(users.email_confirmed_once, false),
+        ),
+      )
+      .returning();
+    return deletedUser;
+  }
+
+  /**
+   * In one transaction: deletes the never confirmed user `userId` and
+   * creates the social user. Returns `null` and changes nothing when the
+   * user's e-mail is or was confirmed, or the user is gone.
+   */
+  async replaceUnconfirmedUser(
+    userId: string,
+    socialUser: SocialUser,
+  ): Promise<User | null> {
+    try {
+      return await this.database.transaction(async tx => {
+        const deleted = await this.deleteUserById(userId, tx);
+        if (!deleted) {
+          return null;
+        }
+        const [created] = await tx
+          .insert(users)
+          .values(socialUserValues(socialUser))
+          .returning();
+        return created;
+      });
+    } catch (error) {
+      this.logger.error("Failed to replace the user", error.stack);
+      throw new InternalServerErrorException(
+        this.i18n.t("auth.createUserFailed", {
           lang: I18nContext.current().lang,
         }),
       );

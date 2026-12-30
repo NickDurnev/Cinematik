@@ -61,7 +61,6 @@ export default defineConfig({
       command: "npx next start -p 3100",
       cwd: "../apps/web",
       url: `${WEB_URL}/login`,
-      env: { NEXTAUTH_URL: WEB_URL },
       reuseExistingServer: false,
       timeout: 60_000,
     },

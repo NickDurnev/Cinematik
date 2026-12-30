@@ -1,20 +1,10 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import type { Session } from "next-auth";
-import { SessionProvider } from "next-auth/react";
-import React, { createContext, useEffect, useMemo, useState } from "react";
+import React, { useEffect } from "react";
 
 import { UserStore, useUserStore } from "@/hooks/stores";
 import { getUserProfile } from "@/services/user/service";
-
-export const OAuthDataContext = createContext({
-  oAuthData: {} as Session,
-  setOAuthData: (_: Session) => undefined,
-} as {
-  oAuthData: Session;
-  setOAuthData: (data: Session) => void;
-});
 
 const getProfile = async () => {
   try {
@@ -38,7 +28,6 @@ const getProfile = async () => {
 };
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [oAuthData, setOAuthData] = useState<Session>({} as Session);
   const setUser = useUserStore((state: UserStore) => state.setUser);
   const pathname = usePathname();
   const router = useRouter();
@@ -55,18 +44,5 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     fetchProfile();
   }, [setUser, pathname, router]);
 
-  const authContextValue = useMemo(() => {
-    return {
-      oAuthData,
-      setOAuthData,
-    };
-  }, [oAuthData]);
-
-  return (
-    <SessionProvider>
-      <OAuthDataContext.Provider value={authContextValue}>
-        {children}
-      </OAuthDataContext.Provider>
-    </SessionProvider>
-  );
+  return children;
 };

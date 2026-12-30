@@ -31,7 +31,7 @@ The REST surface of the API, per module: method, path, auth and purpose. Request
 | --- | --- | --- | --- |
 | POST | `/auth/signup` | — | Create an account from name, e-mail and password; send a confirmation e-mail; return tokens and user |
 | POST | `/auth/signin` | — | E-mail and password sign-in; refuses an unconfirmed e-mail; returns tokens and user |
-| POST | `/auth/social` | — | Exchanges the Google profile from next-auth for API tokens |
+| POST | `/auth/social` | — | Google sign-in: exchange the authorization code of the Google sign-in popup in `{ code }` with Google, verify the ID token of the exchange against `GOOGLE_CLIENT_ID` (verified e-mail required), sign in to or create the account, return tokens and user; 400 without `code` or with one longer than 2048 characters, 401 when the exchange fails or its ID token does not verify, 409 when the account has a password (or was never confirmed) and Google does not manage the address, or the account waits for the confirmation of a new e-mail, 503 when `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is not set ([auth.md](auth.md#google-sign-in-and-existing-accounts)) |
 | POST | `/auth/refresh` | — | Exchange `refresh_token` for a new access token |
 | POST | `/auth/forgot-password` | — | Create a reset token and send the reset e-mail |
 | POST | `/auth/reset-password` | — | Set a new password with a reset token |

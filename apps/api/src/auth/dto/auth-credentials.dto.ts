@@ -1,8 +1,10 @@
+import { ApiProperty } from "@nestjs/swagger";
+import { IsNotEmpty, IsString, MaxLength } from "class-validator";
+
 import {
   IsEmail,
   IsName,
   IsPassword,
-  IsPictureUrl,
 } from "@/common/decorators/dto.decorators";
 
 export class AuthCredentialsDto {
@@ -17,14 +19,17 @@ export class AuthCredentialsDto {
 }
 
 export class AuthSocialDto {
-  @IsName()
-  name: string;
-
-  @IsEmail()
-  email: string;
-
-  @IsPictureUrl()
-  picture: string;
+  @ApiProperty({
+    description:
+      "The one-time authorization code that the Google sign-in popup returns " +
+      "(Google Identity Services code model)",
+    example: "4/0AVMBsJh...",
+    maxLength: 2048,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2048)
+  code: string;
 }
 
 export class AuthSignInDto {

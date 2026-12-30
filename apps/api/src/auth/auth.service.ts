@@ -11,6 +11,10 @@ import { I18n, I18nContext, I18nService } from "nestjs-i18n";
 
 import EmailService from "@/common/services/email.service";
 import FormatDataService from "@/common/services/format-data.service";
+import {
+  GoogleProfile,
+  GoogleTokenService,
+} from "@/common/services/google-token.service";
 import { TokenService } from "@/common/services/token.service";
 import { AuthData, TokensData } from "@/types";
 
@@ -22,6 +26,19 @@ import {
 import { JwtPayload } from "./jwt-payload.interface";
 import UsersRepository from "./user.repository";
 
+const NAME_MIN_LENGTH = 2;
+const NAME_MAX_LENGTH = 40;
+
+/** A name that fits the 2–40 character rule of `IsName`. */
+function socialUserName({ name, email }: GoogleProfile): string {
+  const fromProfile = name.trim().slice(0, NAME_MAX_LENGTH);
+  if (fromProfile.length >= NAME_MIN_LENGTH) {
+    return fromProfile;
+  }
+  const fromEmail = email.split("@")[0].slice(0, NAME_MAX_LENGTH);
+  return fromEmail.length >= NAME_MIN_LENGTH ? fromEmail : "User";
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -31,6 +48,7 @@ export class AuthService {
     private emailService: EmailService,
     private formatDataService: FormatDataService,
     private tokenService: TokenService,
+    private googleTokenService: GoogleTokenService,
     private readonly i18n: I18nService,
   ) {}
 
@@ -86,11 +104,68 @@ export class AuthService {
     );
   }
 
-  async socialLogin(authSocialDto: AuthSocialDto): Promise<AuthData> {
-    let user = await this.usersRepository.findByEmail(authSocialDto.email);
+  /**
+   * Google sign-in. The API exchanges the authorization code with Google;
+   * the e-mail comes from the verified ID token of that exchange only.
+   * A new e-mail gets a new account. An account that has a password is used
+   * only when Google manages the address (Gmail or a Google Workspace
+   * domain); an account created by Google sign-in (no password) keeps
+   * signing in through Google. Then: a confirmed account is signed in; an
+   * account that waits for the confirmation of a new e-mail gets 409; an
+   * account whose e-mail was never confirmed is replaced by a new one for the
+   * Google identity, only when Google manages the address.
+   */
+  async socialLogin({ code }: AuthSocialDto): Promise<AuthData> {
+    const profile = await this.googleTokenService.verifyCode(code);
+    const socialUser = {
+      name: socialUserName(profile),
+      email: profile.email,
+      picture: profile.picture,
+    };
+
+    let user = await this.usersRepository.findByEmail(profile.email);
+
+    if (user && !profile.authoritative && user.password !== null) {
+      throw new ConflictException(
+        this.i18n.t("auth.googleSignInUsePassword", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+
+    if (user && !user.email_confirmed && user.email_confirmed_once) {
+      throw new ConflictException(
+        this.i18n.t("auth.confirmNewEmailFirst", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+
+    // Only an address that Google manages may replace an account.
+    if (user && !user.email_confirmed && !profile.authoritative) {
+      throw new ConflictException(
+        this.i18n.t("auth.googleSignInUsePassword", {
+          lang: I18nContext.current().lang,
+        }),
+      );
+    }
+
+    if (user && !user.email_confirmed) {
+      user = await this.usersRepository.replaceUnconfirmedUser(
+        user.id,
+        socialUser,
+      );
+      if (!user) {
+        throw new UnauthorizedException(
+          this.i18n.t("auth.socialLoginFailed", {
+            lang: I18nContext.current().lang,
+          }),
+        );
+      }
+    }
 
     if (!user) {
-      user = await this.usersRepository.createUserBySocial(authSocialDto);
+      user = await this.usersRepository.createUserBySocial(socialUser);
       if (!user) {
         throw new UnauthorizedException(
           this.i18n.t("auth.socialLoginFailed", {

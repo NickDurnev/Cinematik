@@ -52,13 +52,15 @@ const LoginPage = () => {
             </CustomLink>
           </div>
 
-          <div className="my-5 flex items-center gap-3 text-muted-foreground text-xs uppercase tracking-wider">
-            <span className="h-px flex-1 bg-hairline" />
-            {t("or")}
-            <span className="h-px flex-1 bg-hairline" />
-          </div>
-
-          <GoogleLogin />
+          <GoogleLogin
+            divider={
+              <div className="my-5 flex items-center gap-3 text-muted-foreground text-xs uppercase tracking-wider">
+                <span className="h-px flex-1 bg-hairline" />
+                {t("or")}
+                <span className="h-px flex-1 bg-hairline" />
+              </div>
+            }
+          />
 
           <p className="mt-6 text-center text-muted-foreground text-sm">
             {t("notAccount")}?{" "}

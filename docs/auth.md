@@ -1,6 +1,6 @@
 # Auth
 
-The API issues its own JWTs. The web app keeps them in cookies and sends the access token as a Bearer header; the socket uses the same token. next-auth is used only to get a Google profile, which the web app then exchanges for API tokens.
+The API issues its own JWTs. The web app keeps them in cookies and sends the access token as a Bearer header; the socket uses the same token. For Google sign-in the web app sends the one-time authorization code of the Google sign-in popup; the API exchanges it with Google, verifies the ID token of the exchange and issues its own tokens.
 
 API code: `apps/api/src/auth/`. Web code: `apps/web/src/services/user/`, `apps/web/src/utils/cookies.ts`, `apps/web/src/libs/axios.ts`, `apps/web/src/proxy.ts`, `apps/web/src/providers/AuthProvider.tsx`.
 
@@ -19,14 +19,31 @@ Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps
 | Flow | Route | What happens |
 | --- | --- | --- |
 | Sign-up | `POST /auth/signup` `{ name, email, password }` | Validation (`apps/api/src/common/decorators/dto.decorators.ts`): name 2–40 chars, password 8–32 chars with an upper-case letter, a lower-case letter and a digit or symbol. 409 when the e-mail exists. Creates the user (bcrypt hash, `email_confirmed: false`), stores an `email_confirmation` token in `user_tokens` (32 random bytes, hex, 24 h), sends the e-mail with the link `${CLIENT_APP_BASE_URL}/confirm-email?token=…`, returns tokens and user |
-| Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
+| Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true` and `email_confirmed_once: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
 | Sign-in | `POST /auth/signin` `{ email, password }` | bcrypt compare (401 on mismatch); 401 when `email_confirmed` is false; returns tokens and user |
-| Social login | `POST /auth/social` | Exchanges the Google profile from next-auth for API tokens |
+| Google sign-in | `POST /auth/social` `{ code }` | 400 when `code` is missing, empty or longer than 2048 characters. 503 when `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is not set. `GoogleTokenService.verifyCode` (`apps/api/src/common/services/google-token.service.ts`) exchanges the code with Google through `google-auth-library` (`OAuth2Client` with the client id, the client secret and the redirect URI `postmessage` of the popup code flow), then verifies the ID token of the exchange (signature, issuer, expiry, audience = `GOOGLE_CLIENT_ID`) and requires `email_verified: true`. A failed exchange, an exchange without an ID token or a token that does not verify gives 401 and a fixed log line. The access and refresh tokens of the exchange are not used or kept. The verified e-mail then decides the account (see [Google sign-in and existing accounts](#google-sign-in-and-existing-accounts)). Returns tokens and user (status 201) |
 | Refresh | `POST /auth/refresh` `{ refresh_token }` | Gives a new access token when the old one expires; 401 for an invalid refresh token |
 | Forgot password | `POST /auth/forgot-password` `{ email }` | 404 for an unknown e-mail; 409 when a valid reset token exists; stores a `reset_password` token (1 h), sends the link `${CLIENT_APP_BASE_URL}/reset-password?token=…` |
 | Reset password | `POST /auth/reset-password` `{ token, newPassword }` | Valid token (404 otherwise) → new bcrypt hash, token marked used |
 
-E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail.
+### Google sign-in and existing accounts
+
+The API uses only the e-mail, name, picture and `hd` claim of the verified ID token that the code exchange returns, never values from the request body.
+
+Google manages an address when it is a Gmail address (`@gmail.com`, any case) or belongs to a Google Workspace domain (a non-empty `hd` claim). An account that was created through Google sign-in (it has no password) keeps signing in through Google. An account that has a password is opened by Google sign-in only when Google manages the address. A never confirmed account is replaced only when Google manages the address. A new account needs only a verified address.
+
+| An account with the verified e-mail | Result |
+| --- | --- |
+| Does not exist | A new account: `email_confirmed: true` and `email_confirmed_once: true`, no password, Google's picture. The name is Google's name, trimmed and cut to 40 characters; when that is shorter than 2 characters, the part of the e-mail before `@` (cut to 40), else `User` |
+| Exists with a password, Google does not manage the address | 409 with a message that asks the user to sign in with the password of the account. Nothing changes |
+| Exists, `email_confirmed: true` | Sign-in to that account. Its name, picture and password stay as they are |
+| Exists, `email_confirmed: false`, `email_confirmed_once: true` (a profile e-mail change waits for confirmation) | 409 with a message that asks the user to confirm the new e-mail address first. Nothing changes |
+| Exists, `email_confirmed: false`, `email_confirmed_once: false` (the e-mail was never confirmed), Google does not manage the address | 409 as for an account with a password. Nothing changes |
+| Exists, `email_confirmed: false`, `email_confirmed_once: false` (the e-mail was never confirmed), Google manages the address | The API deletes that account (its library, reviews and pairs go with it by the foreign keys, and its tokens answer 401) and creates a new account as in the first row. The delete and the insert run in one transaction, and the delete matches the account only while its e-mail is still not confirmed and was never confirmed |
+
+The API checks the rows in this order: first an account with a password and an address that Google does not manage, then the confirmation state of the account.
+
+E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail; `email_confirmed_once` stays as it is. Confirming an e-mail (`GET /auth/confirm-email`) sets both `email_confirmed` and `email_confirmed_once` to true.
 
 ## Guards
 
@@ -43,5 +60,5 @@ E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.s
 3. **Refresh.** On a 401, the response interceptor posts the `refreshToken` cookie to `/auth/refresh`, writes the new `accessToken` cookie and retries the request once. If the refresh fails, it clears both cookies.
 4. **Route guard.** `apps/web/src/proxy.ts` (the Next 16 name for middleware) redirects `/app/*` to `/login` unless the `accessToken` cookie is present and not expired, or a `refreshToken` cookie is. It only decodes `exp`; the API verifies the token.
 5. **Profile.** `AuthProvider` (`apps/web/src/providers/AuthProvider.tsx`) calls `GET /profile` on every path change, puts the result in `useUserStore`, and sends the user to `/login` from `/app/*` when there is no profile.
-6. **Google.** `GoogleLogin` (`apps/web/src/components/landing/GoogleLogin.tsx`) calls next-auth `signIn("google")`. The next-auth options are in `apps/web/src/libs/auth.ts` (Google provider, JWT session strategy). When `useSession()` returns a session, the component exchanges the Google profile for API tokens at `POST /auth/social` and stores them as in step 1.
+6. **Google.** `GoogleLogin` (`apps/web/src/components/landing/GoogleLogin.tsx`), on the login and sign-up pages, loads the Google Identity Services script (`https://accounts.google.com/gsi/client`) and renders the app's own button ("Continue with Google", the common `Button`). The button is disabled until the script is ready. A click opens the Google sign-in popup with `google.accounts.oauth2.initCodeClient` (scope `openid email profile`, `ux_mode: "popup"`) and `requestCode()`. When the user picks a Google account, Google gives the page a one-time authorization code; `useSocialLoginUser` posts it as `{ code }` to `POST /auth/social`, and the button shows its loading state until the answer comes. The API exchanges the code with Google, verifies the ID token of the exchange against `GOOGLE_CLIENT_ID` and requires a verified e-mail ([API flows](#api-flows)). On success the web app stores the answer as in step 1, clears the React Query cache and opens `/app/home`; on an error (401, 409, 503) it shows the API message in a toast. When the user closes the popup, nothing is shown; when the popup does not open or Google answers with an error, a translated toast (`landing.auth.googleSignInFailed`) is shown. `GoogleLogin` also renders the "or" divider above the button. When `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is empty, `GoogleLogin` renders nothing and loads no script; when the script does not load, it hides the button area and the divider.
 7. **Logout.** `useLogout` (`apps/web/src/hooks/useLogout.ts`) clears the client session state and goes to `/`.

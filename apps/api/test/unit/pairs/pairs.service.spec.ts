@@ -38,6 +38,7 @@ const mockUser1: User = {
   password: "hashed_password",
   picture: "https://example.com/avatar1.jpg",
   email_confirmed: true,
+  email_confirmed_once: true,
   created_at: new Date("2023-12-01T10:00:00Z"),
   updated_at: new Date("2023-12-01T10:00:00Z"),
 };
@@ -49,6 +50,7 @@ const mockUser2: User = {
   password: "hashed_password",
   picture: "https://example.com/avatar2.jpg",
   email_confirmed: true,
+  email_confirmed_once: true,
   created_at: new Date("2023-12-01T10:00:00Z"),
   updated_at: new Date("2023-12-01T10:00:00Z"),
 };
