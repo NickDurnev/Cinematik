@@ -17,6 +17,7 @@ import { cn } from "@/libs/tailwind-merge";
 import { useUpdateUserProfile } from "@/services/user/query-hooks";
 import {
   currentPasswordSchema,
+  hasNewPassword,
   isCurrentPasswordNeeded,
   isEmailChanged,
   nameSchema,
@@ -63,7 +64,7 @@ const ProfilePage = () => {
       const payload = {
         name: value.name,
         email: value.email,
-        ...(value.newPassword.trim().length && {
+        ...(hasNewPassword(value.newPassword) && {
           newPassword: value.newPassword,
         }),
         ...(isCurrentPasswordNeeded(value, user?.email) && {
@@ -75,6 +76,11 @@ const ProfilePage = () => {
         updateUserProfile(payload, {
           onSuccess: () => {
             addCookie({ name: "NEXT_LOCALE", value: value.language });
+            // The saved password fields start empty and untouched again, so
+            // the current password field hides until the next change.
+            form.resetField("newPassword");
+            form.resetField("confirmPassword");
+            form.resetField("currentPassword");
 
             if (emailChanged) {
               toast.info(tAuth("confirmEmailInfo"));
@@ -110,9 +116,12 @@ const ProfilePage = () => {
       return;
     }
     // The field appears while the user types a new password or an e-mail:
-    // it shows an error after the user typed in it or sent the form.
+    // it shows an error after the user typed in it or tried to send the form
+    // since the last successful save.
     const isTouched = form.getFieldMeta("currentPassword")?.isTouched;
-    if (!isTouched && form.state.submissionAttempts === 0) {
+    const isSendTried =
+      form.state.submissionAttempts > 0 && !form.state.isSubmitted;
+    if (!isTouched && !isSendTried) {
       return;
     }
     const result = currentPasswordSchema({
@@ -269,7 +278,12 @@ const ProfilePage = () => {
                           onBlur={field.handleBlur}
                           required
                           error={field.state.meta.errors.length > 0}
-                          helperText={field.state.meta.errors[0]}
+                          helperText={
+                            field.state.meta.errors[0] ??
+                            tApp("currentPasswordHint", {
+                              forgotPassword: tAuth("forgotPassword"),
+                            })
+                          }
                         />
                       )
                     }

@@ -173,6 +173,7 @@
       "currentPassword": "Current Password",
       "currentPasswordRequired": "Enter your current password to change the password or the e-mail.",
       "currentPasswordTooLong": "The password must be at most 32 characters.",
+      "currentPasswordHint": "No password yet (signed up with Google)? Set one with \"{forgotPassword}\" on the login page.",
       "saveChanges": "Save Changes",
       "cancel": "Cancel",
       "passwordsDoNotMatch": "Passwords do not match",

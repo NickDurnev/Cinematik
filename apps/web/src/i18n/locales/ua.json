@@ -173,6 +173,7 @@
       "currentPassword": "Поточний пароль",
       "currentPasswordRequired": "Введіть поточний пароль, щоб змінити пароль або електронну пошту.",
       "currentPasswordTooLong": "Пароль має містити не більше 32 символів.",
+      "currentPasswordHint": "Ще немає пароля (вхід через Google)? Створіть його за посиланням «{forgotPassword}» на сторінці входу.",
       "saveChanges": "Зберегти зміни",
       "cancel": "Скасувати",
       "passwordsDoNotMatch": "Паролі не збігаються",

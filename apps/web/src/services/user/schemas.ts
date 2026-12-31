@@ -44,13 +44,22 @@ export const isEmailChanged = (email: string, storedEmail = "") =>
   email.trim().toLowerCase() !== storedEmail.trim().toLowerCase();
 
 /**
+ * The profile form sends `newPassword` only when it is not empty after trim.
+ * The same test decides whether the form asks for the current password.
+ */
+export const hasNewPassword = (newPassword: string) =>
+  newPassword.trim().length > 0;
+
+/**
  * The profile form asks for the current password when the user sets a new
  * password or changes the e-mail (`currentPassword` of the API's UpdateProfileDto).
  */
 export const isCurrentPasswordNeeded = (
   values: { newPassword: string; email: string },
   storedEmail = "",
-) => values.newPassword.length > 0 || isEmailChanged(values.email, storedEmail);
+) =>
+  hasNewPassword(values.newPassword) ||
+  isEmailChanged(values.email, storedEmail);
 
 /**
  * `currentPassword` as the API accepts it: a non-empty string of at most 32
