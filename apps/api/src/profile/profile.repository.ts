@@ -24,6 +24,24 @@ class ProfileRepository {
 
   private logger = new Logger("ProfileRepository");
 
+  /**
+   * A value-free detail of a failed query: the database error code when there
+   * is one, else the error name. The message of a failed query holds its
+   * parameters, so the logs of queries that take user data use this detail.
+   */
+  private errorDetail(error: unknown): string {
+    const failed = error as {
+      code?: unknown;
+      name?: unknown;
+      cause?: { code?: unknown };
+    };
+    const code = failed?.cause?.code ?? failed?.code;
+    if (typeof code === "string" && code.length > 0) {
+      return `code ${code}`;
+    }
+    return typeof failed?.name === "string" ? failed.name : "unknown error";
+  }
+
   async getProfile(userId: string): Promise<User> {
     try {
       const profile = await this.database
@@ -76,7 +94,7 @@ class ProfileRepository {
     } catch (error) {
       this.logger.error(
         `Failed to update profile ${userId}. Fields: ${Object.keys(updateProfileDto).join(", ")}`,
-        error.stack,
+        this.errorDetail(error),
       );
       throw new InternalServerErrorException();
     }
@@ -105,10 +123,7 @@ class ProfileRepository {
 
       return foundUsers;
     } catch (error) {
-      this.logger.error(
-        `Failed to search users with query: ${query}`,
-        error.stack,
-      );
+      this.logger.error("Failed to search users", this.errorDetail(error));
       throw new InternalServerErrorException();
     }
   }

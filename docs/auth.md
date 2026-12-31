@@ -52,7 +52,7 @@ E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.s
 - `currentPassword` is needed when the body has `newPassword`, or when `email` differs from the stored e-mail. The API compares the e-mails without case and outer spaces; an equal e-mail is not a change and the stored e-mail stays as it is. A change of `name` only never needs it.
 - When it is needed, the API checks in this order: the account has no password (an account created by Google sign-in) → 400 `auth.setPasswordWithReset`, which tells the user to set a password with "Forgot your password" first; `currentPassword` is missing → 400 `auth.currentPasswordRequired`; bcrypt compare with the stored hash fails → 401 `auth.currentPasswordWrong`. Nothing changes in these cases.
 - `currentPassword`, when sent, must be a non-empty string of at most 32 characters (400 otherwise). It is never stored.
-- The controller and the repository log only the field names of the body.
+- The controller and the repository log only the field names of the body. A failed update logs a fixed text with the field names and the database error code (or the error name), never the values or the query.
 
 ## Guards
 
