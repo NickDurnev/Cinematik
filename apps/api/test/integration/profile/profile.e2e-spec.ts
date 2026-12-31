@@ -210,6 +210,28 @@ describe("Profile API (e2e)", () => {
       );
     });
 
+    it("should return 401 and keep the e-mail and the password when both change with a wrong current password", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: `other_${user.email}`,
+        newPassword: NEW_PASSWORD,
+        currentPassword: "WrongPass123",
+      }).expect(401);
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      expect(profile.body.data).toEqual(
+        expect.objectContaining({ email: user.email, email_confirmed: true }),
+      );
+      expect(await signInStatus(user.email, credentials.password)).toBe(200);
+      expect(await signInStatus(user.email, NEW_PASSWORD)).toBe(401);
+    });
+
     it("should change the name without currentPassword", async () => {
       const { accessToken, user } = await authHelper.createConfirmedUser();
 
