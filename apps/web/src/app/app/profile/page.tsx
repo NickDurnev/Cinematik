@@ -264,7 +264,6 @@ const ProfilePage = () => {
                     validators={{
                       onChangeListenTo: ["newPassword", "email"],
                       onChange: validateCurrentPassword,
-                      onBlur: validateCurrentPassword,
                     }}
                   >
                     {field =>
