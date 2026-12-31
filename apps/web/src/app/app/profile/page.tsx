@@ -116,8 +116,7 @@ const ProfilePage = () => {
       return;
     }
     // The field appears while the user types a new password or an e-mail:
-    // it shows an error after the user typed in it or tried to send the form
-    // since the last successful save.
+    // it shows an error after the user visited it or tried to send the form.
     const isTouched = form.getFieldMeta("currentPassword")?.isTouched;
     const isSendTried =
       form.state.submissionAttempts > 0 && !form.state.isSubmitted;

@@ -19,7 +19,7 @@ const EMAIL = "alice.new@example.com";
 const HASH = "$2b$10$abcdefghijklmnopqrstuuOFAKEHASHFAKEHASHFAKEHASH12";
 const NAME = "Alice Liddell";
 
-/** A failed query as drizzle reports it: the message holds the query parameters. */
+/** A failed query in the shape that drizzle reports. */
 function failedQuery(params: string[], code?: string): Error {
   const cause = Object.assign(new Error("duplicate key value"), { code });
   return Object.assign(

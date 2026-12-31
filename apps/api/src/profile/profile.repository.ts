@@ -25,9 +25,8 @@ class ProfileRepository {
   private logger = new Logger("ProfileRepository");
 
   /**
-   * A value-free detail of a failed query: the database error code when there
-   * is one, else the error name. The message of a failed query holds its
-   * parameters, so the logs of queries that take user data use this detail.
+   * The detail that the logs of this repository print for a failed query: the
+   * database error code when there is one, else the error name.
    */
   private errorDetail(error: unknown): string {
     const failed = error as {
