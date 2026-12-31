@@ -36,6 +36,35 @@ const emailSchema = z
     "Email should be a valid email address",
   );
 
+/**
+ * The e-mail of the profile form counts as changed when it differs from the
+ * stored one after trim and lower case, as the API compares it.
+ */
+export const isEmailChanged = (email: string, storedEmail = "") =>
+  email.trim().toLowerCase() !== storedEmail.trim().toLowerCase();
+
+/**
+ * The profile form asks for the current password when the user sets a new
+ * password or changes the e-mail (`currentPassword` of the API's UpdateProfileDto).
+ */
+export const isCurrentPasswordNeeded = (
+  values: { newPassword: string; email: string },
+  storedEmail = "",
+) => values.newPassword.length > 0 || isEmailChanged(values.email, storedEmail);
+
+/**
+ * `currentPassword` as the API accepts it: a non-empty string of at most 32
+ * characters. The messages come from the form's translations.
+ */
+export const currentPasswordSchema = (messages: {
+  required: string;
+  tooLong: string;
+}) =>
+  z
+    .string()
+    .refine(value => value.trim().length > 0, messages.required)
+    .refine(value => value.length <= 32, messages.tooLong);
+
 export const signupFormSchema = z
   .object({
     name: nameSchema,
