@@ -14,7 +14,7 @@ Applies to `e2e/`. How to run it and what it uses: [docs/local-dev.md › Browse
 - Any change to the reviews page (create, edit, delete of a review, the one-review rule), on the API or the web side, needs a step in `e2e/reviews.spec.ts` or a change in one.
 - Any change to the profile form (the password or e-mail change, the current password rule), on the API or the web side, needs a step in `e2e/profile.spec.ts` or a change in one.
 - Run `make e2e` for such a change before the PR, after `make ci`. CI runs the suite in the `e2e` job, which `checks` requires. A change that touches none of the pair flow, the library, the reviews and the profile form does not need it.
-- A fix for a fault in the pair flow, the library or the reviews gets a test step that fails without the fix.
+- A fix for a fault in the pair flow, the library, the reviews or the profile form gets a test step that fails without the fix.
 
 ## Rules
 
