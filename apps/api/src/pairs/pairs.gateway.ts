@@ -231,15 +231,22 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.inOrder(client, () => {
       const userId: string | undefined = client.data.userId;
       // A socket whose handshake was refused has no user.
-      if (!userId) {
+      if (!userId || typeof pairId !== "string") {
         return;
       }
 
-      client.leave(`pair:${pairId}`);
+      const room = `pair:${pairId}`;
+      const wasInRoom = client.rooms.has(room);
+      client.leave(room);
+
+      // Only a socket that was in the room tells the partner that it left.
+      if (!wasInRoom) {
+        return;
+      }
       this.logger.log(`User ${userId} left pair room ${pairId}`);
 
       // Notify other user in the pair
-      client.to(`pair:${pairId}`).emit("pair-user-offline", {
+      client.to(room).emit("pair-user-offline", {
         userId,
         pairId,
       });
@@ -425,7 +432,13 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return;
       }
 
-      client.to(`pair:${data.pairId}`).emit("partner-typing", {
+      // Only a socket in the pair room sends typing to that room.
+      const pairId = data?.pairId;
+      if (typeof pairId !== "string" || !client.rooms.has(`pair:${pairId}`)) {
+        return;
+      }
+
+      client.to(`pair:${pairId}`).emit("partner-typing", {
         userId,
         isTyping: data.isTyping,
       });

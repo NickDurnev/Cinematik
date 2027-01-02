@@ -27,6 +27,19 @@ describe("PairsGateway", () => {
   };
 
   const emit = jest.fn();
+  // The rooms of a socket: join and leave change them, as socket.io does.
+  const roomMembership = (id: string) => {
+    const rooms = new Set<string>([id]);
+    return {
+      rooms,
+      join: jest.fn((room: string) => {
+        rooms.add(room);
+      }),
+      leave: jest.fn((room: string) => {
+        rooms.delete(room);
+      }),
+    };
+  };
   const makeClient = (
     userId: string | undefined,
     connected = true,
@@ -36,8 +49,7 @@ describe("PairsGateway", () => {
       id,
       connected,
       data: { userId },
-      join: jest.fn(),
-      leave: jest.fn(),
+      ...roomMembership(id),
       to: jest.fn().mockReturnValue({ emit }),
     }) as unknown as Socket;
 
@@ -70,8 +82,7 @@ describe("PairsGateway", () => {
         connected: true,
         handshake: { auth: { token: "token" }, query: {} },
         data: {},
-        join: jest.fn(),
-        leave: jest.fn(),
+        ...roomMembership("socket-1"),
         emit: jest.fn(),
         to: jest.fn().mockReturnValue({ emit }),
         disconnect: jest.fn(() => {
@@ -112,13 +123,14 @@ describe("PairsGateway", () => {
         });
       });
 
-      it("should send the user id with pair-user-offline when leave-pair arrives before the user is loaded", async () => {
+      it("should send the user id with pair-user-offline when join-pair and leave-pair arrive before the user is loaded", async () => {
         const client = makeHandshakeClient();
 
         const connecting = gateway.handleConnection(client);
+        const joining = gateway.handleJoinPair(client, pairId);
         const leaving = gateway.handleLeavePair(client, pairId);
         resolveUser({ id: memberId });
-        await Promise.all([connecting, leaving]);
+        await Promise.all([connecting, joining, leaving]);
 
         expect(client.leave).toHaveBeenCalledWith(`pair:${pairId}`);
         expect(emit).toHaveBeenCalledWith("pair-user-offline", {
@@ -127,16 +139,17 @@ describe("PairsGateway", () => {
         });
       });
 
-      it("should send the user id with partner-typing when typing arrives before the user is loaded", async () => {
+      it("should send the user id with partner-typing when join-pair and typing arrive before the user is loaded", async () => {
         const client = makeHandshakeClient();
 
         const connecting = gateway.handleConnection(client);
+        const joining = gateway.handleJoinPair(client, pairId);
         const typing = gateway.handleTyping(client, {
           pairId,
           isTyping: true,
         });
         resolveUser({ id: memberId });
-        await Promise.all([connecting, typing]);
+        await Promise.all([connecting, joining, typing]);
 
         expect(emit).toHaveBeenCalledWith("partner-typing", {
           userId: memberId,
@@ -358,6 +371,95 @@ describe("PairsGateway", () => {
       ).resolves.toBeUndefined();
 
       expect(client.join).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handleLeavePair", () => {
+    it("should leave the room and emit nothing when the socket is not in the pair room", async () => {
+      const client = makeClient(memberId);
+
+      await gateway.handleLeavePair(client, pairId);
+
+      expect(client.leave).toHaveBeenCalledWith(`pair:${pairId}`);
+      expect(client.to).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it("should emit pair-user-offline once when the socket was in the pair room", async () => {
+      const client = makeClient(memberId);
+      client.join(`pair:${pairId}`);
+
+      await gateway.handleLeavePair(client, pairId);
+
+      expect(client.leave).toHaveBeenCalledWith(`pair:${pairId}`);
+      expect(client.rooms.has(`pair:${pairId}`)).toBe(false);
+      expect(client.to).toHaveBeenCalledWith(`pair:${pairId}`);
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit).toHaveBeenCalledWith("pair-user-offline", {
+        userId: memberId,
+        pairId,
+      });
+    });
+
+    it("should leave nothing and emit nothing when the pair id is not a string", async () => {
+      const client = makeClient(memberId);
+
+      await gateway.handleLeavePair(client, {
+        pairId,
+      } as unknown as string);
+
+      expect(client.leave).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handleTyping", () => {
+    it("should emit nothing on typing when the socket is not in the pair room", async () => {
+      const client = makeClient(memberId);
+
+      await gateway.handleTyping(client, { pairId, isTyping: true });
+
+      expect(client.to).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it("should emit partner-typing to the pair room when the socket is in it", async () => {
+      const client = makeClient(memberId);
+      client.join(`pair:${pairId}`);
+
+      await gateway.handleTyping(client, { pairId, isTyping: true });
+
+      expect(client.to).toHaveBeenCalledWith(`pair:${pairId}`);
+      expect(emit).toHaveBeenCalledWith("partner-typing", {
+        userId: memberId,
+        isTyping: true,
+      });
+    });
+
+    it("should emit nothing on typing when the pair id is not a string", async () => {
+      const client = makeClient(memberId);
+      client.join(`pair:${pairId}`);
+
+      await gateway.handleTyping(client, {
+        pairId: [pairId] as unknown as string,
+        isTyping: true,
+      });
+
+      expect(client.to).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it("should emit nothing on typing when the payload is missing", async () => {
+      const client = makeClient(memberId);
+
+      await expect(
+        gateway.handleTyping(
+          client,
+          undefined as unknown as { pairId: string; isTyping: boolean },
+        ),
+      ).resolves.toBeUndefined();
+
       expect(emit).not.toHaveBeenCalled();
     });
   });
