@@ -1,6 +1,6 @@
 # Auth
 
-The API issues its own JWTs. The web app keeps them in cookies and sends the access token as a Bearer header; the socket uses the same token. For Google sign-in the web app sends the one-time authorization code of the Google sign-in popup; the API exchanges it with Google, verifies the ID token of the exchange and issues its own tokens.
+The API issues its own JWTs. The web app keeps them in cookies and sends the access token as a Bearer header on REST calls; the socket sends the same token in the handshake auth. For Google sign-in the web app sends the one-time authorization code of the Google sign-in popup; the API exchanges it with Google, verifies the ID token of the exchange and issues its own tokens.
 
 API code: `apps/api/src/auth/`. Web code: `apps/web/src/services/user/`, `apps/web/src/utils/cookies.ts`, `apps/web/src/libs/axios.ts`, `apps/web/src/proxy.ts`, `apps/web/src/providers/AuthProvider.tsx`.
 
@@ -8,7 +8,7 @@ API code: `apps/api/src/auth/`. Web code: `apps/web/src/services/user/`, `apps/w
 
 | | Access token | Refresh token |
 | --- | --- | --- |
-| Used for | `Authorization: Bearer` on REST calls and the socket handshake | `POST /auth/refresh`, to get a new access token |
+| Used for | `Authorization: Bearer` on REST calls; `auth.token` of the socket handshake | `POST /auth/refresh`, to get a new access token |
 | Lifetime | 60 min | 7 days |
 | Made by | `AuthService` (`apps/api/src/auth/auth.service.ts`) | `AuthService` |
 | `typ` claim | `"access"` | `"refresh"` |
@@ -81,4 +81,4 @@ E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.s
 4. **Route guard.** `apps/web/src/proxy.ts` (the Next 16 name for middleware) redirects `/app/*` to `/login` unless the `accessToken` cookie is present and not expired, or a `refreshToken` cookie is. It only decodes `exp`; the API verifies the token.
 5. **Profile.** `AuthProvider` (`apps/web/src/providers/AuthProvider.tsx`) calls `GET /profile` on every path change, puts the result in `useUserStore`, and sends the user to `/login` from `/app/*` when there is no profile.
 6. **Google.** `GoogleLogin` (`apps/web/src/components/landing/GoogleLogin.tsx`), on the login and sign-up pages, loads the Google Identity Services script (`https://accounts.google.com/gsi/client`) and renders the app's own button ("Continue with Google", the common `Button`). The button is disabled until the script is ready. A click opens the Google sign-in popup with `google.accounts.oauth2.initCodeClient` (scope `openid email profile`, `ux_mode: "popup"`) and `requestCode()`. When the user picks a Google account, Google gives the page a one-time authorization code; `useSocialLoginUser` posts it as `{ code }` to `POST /auth/social`, and the button shows its loading state until the answer comes. The API exchanges the code with Google, verifies the ID token of the exchange against `GOOGLE_CLIENT_ID` and requires a verified e-mail ([API flows](#api-flows)). On success the web app stores the answer as in step 1, clears the React Query cache and opens `/app/home`; on an error (401, 409, 503) it shows the API message in a toast. When the user closes the popup, nothing is shown; when the popup does not open or Google answers with an error, a translated toast (`landing.auth.googleSignInFailed`) is shown. `GoogleLogin` also renders the "or" divider above the button. When `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is empty, `GoogleLogin` renders nothing and loads no script; when the script does not load, it hides the button area and the divider.
-7. **Logout.** `useLogout` (`apps/web/src/hooks/useLogout.ts`) clears the client session state and goes to `/`.
+7. **Logout.** `useLogout` (`apps/web/src/hooks/useLogout.ts`) closes the socket of the tab (`disconnect()` of the socket service, which also forgets the joined pair ids), clears the React Query cache, goes to `/`, clears both cookies and resets the user in the store. The user's pair partners get `user-offline` when this was the user's last socket. The next sign-in in the same tab opens a new socket with the new access token.
