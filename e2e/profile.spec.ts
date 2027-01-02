@@ -68,7 +68,8 @@ test("a password change asks for the current password", async ({
   test.setTimeout(60_000);
   const { context, page } = await newUserContext();
   // The sign-out opens the landing page, whose testimonials load avatars from
-  // i.pravatar.cc. The route aborts them on this machine, after the guard.
+  // i.pravatar.cc. This route is registered after the guard, so it runs first:
+  // it aborts the requests in the browser and they never reach the guard.
   await context.route(`https://${AVATAR_HOST}/**`, route =>
     route.abort("blockedbyclient"),
   );
