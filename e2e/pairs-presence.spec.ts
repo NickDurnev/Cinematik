@@ -187,6 +187,59 @@ test("presence reaches pair partners only: Carol, who has no pair, gets no prese
   });
 });
 
+// Sign-out closes the socket of the tab. A sign-in in the same tab, without a
+// page load, connects it again.
+test("Alice signs out: Bob sees her offline; she signs in again in the same tab and Bob sees her online", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  // The sign-out opens the landing page, whose testimonials load avatars from
+  // i.pravatar.cc. The route aborts them on this machine, after the guard.
+  await aliceSession.context.route("https://i.pravatar.cc/**", route =>
+    route.abort("blockedbyclient"),
+  );
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice and Bob reach the swipe screen: each sees the other online", async () => {
+    await reachSwipeScreen(alice, bob);
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+
+  await test.step("2. Alice signs out from the account menu: Bob sees her offline, without a reload", async () => {
+    await alice.page.getByRole("button", { name: "Account settings" }).click();
+    await alice.page.getByRole("menuitem", { name: "Logout" }).click();
+    await expect(alice.page).not.toHaveURL(/\/app\//);
+    await expect(partnerStatus(bob, "Offline")).toBeVisible();
+  });
+
+  await test.step("3. Alice signs in again from the landing page in the same tab: Bob sees her online", async () => {
+    await alice.page
+      .getByRole("button", { name: "Login", exact: true })
+      .first()
+      .click();
+    await expect(alice.page).toHaveURL(/\/login$/);
+    await alice.page
+      .getByRole("textbox", { name: "Email" })
+      .fill(USERS.alice.email);
+    await alice.page.getByLabel("Password").fill(USERS.alice.password);
+    await alice.page
+      .getByRole("button", { name: "Login", exact: true })
+      .click();
+    await expect(alice.page).toHaveURL(/\/app\/home$/);
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+});
+
 // A pair event sent while a tab has no connection does not reach the tab: the
 // tab reads the session again when its socket connects.
 test("Alice's tab loses its connection while Bob accepts the filters: she reaches the swipe screen when it comes back", async ({
