@@ -196,6 +196,8 @@ const mockTMDBService = {
 const mockPairsGateway = {
   notifyPairRequest: jest.fn(),
   notifyPairRequestResponse: jest.fn(),
+  notifyPairPresence: jest.fn(),
+  notifyPairEnded: jest.fn(),
   notifySessionCreated: jest.fn(),
   notifyFiltersProposed: jest.fn(),
   notifyFiltersAccepted: jest.fn(),
@@ -343,6 +345,33 @@ describe("PairsService", () => {
       expect(result.pair).toEqual(mockPair);
     });
 
+    it("should send presence to both members after the pair is created", async () => {
+      mockPairsRepository.findPairRequestById.mockResolvedValue(
+        mockPairRequest,
+      );
+      mockPairsRepository.updatePairRequestStatus.mockResolvedValue({
+        ...mockPairRequest,
+        status: "accepted",
+      });
+      mockPairsRepository.createPair.mockResolvedValue(mockPair);
+
+      await service.respondToPairRequest(
+        mockUser2,
+        mockPairRequest.id,
+        PairRequestAction.ACCEPT,
+      );
+
+      expect(gateway.notifyPairPresence).toHaveBeenCalledWith(
+        mockUser1.id,
+        mockUser2.id,
+      );
+      expect(
+        mockPairsGateway.notifyPairPresence.mock.invocationCallOrder[0],
+      ).toBeGreaterThan(
+        mockPairsRepository.createPair.mock.invocationCallOrder[0],
+      );
+    });
+
     it("should reject a pair request without creating pair", async () => {
       mockPairsRepository.findPairRequestById.mockResolvedValue(
         mockPairRequest,
@@ -364,6 +393,7 @@ describe("PairsService", () => {
       );
       expect(repository.createPair).not.toHaveBeenCalled();
       expect(result.pair).toBeUndefined();
+      expect(gateway.notifyPairPresence).not.toHaveBeenCalled();
     });
 
     it("should throw error if not the requested user", async () => {
@@ -393,6 +423,48 @@ describe("PairsService", () => {
           PairRequestAction.ACCEPT,
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe("deletePair", () => {
+    it("should delete the pair, then send presence end to both members", async () => {
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      mockPairsRepository.deletePair.mockResolvedValue(mockPair);
+
+      const result = await service.deletePair(mockUser2, mockPair.id);
+
+      expect(repository.deletePair).toHaveBeenCalledWith(mockPair.id);
+      expect(result).toEqual(mockPair);
+      expect(gateway.notifyPairEnded).toHaveBeenCalledWith(
+        mockUser1.id,
+        mockUser2.id,
+      );
+      expect(
+        mockPairsGateway.notifyPairEnded.mock.invocationCallOrder[0],
+      ).toBeGreaterThan(
+        mockPairsRepository.deletePair.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("should send nothing when the user is not a member", async () => {
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      const otherUser: User = { ...mockUser1, id: "user-3" };
+
+      await expect(service.deletePair(otherUser, mockPair.id)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(repository.deletePair).not.toHaveBeenCalled();
+      expect(gateway.notifyPairEnded).not.toHaveBeenCalled();
+    });
+
+    it("should send nothing when the delete fails", async () => {
+      mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      mockPairsRepository.deletePair.mockRejectedValue(new Error("db down"));
+
+      await expect(service.deletePair(mockUser1, mockPair.id)).rejects.toThrow(
+        "db down",
+      );
+      expect(gateway.notifyPairEnded).not.toHaveBeenCalled();
     });
   });
 

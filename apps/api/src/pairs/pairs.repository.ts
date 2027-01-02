@@ -294,6 +294,28 @@ export class PairsRepository {
     }
   }
 
+  /** The other member of every pair of the user, once each. */
+  async getPartnerIds(userId: string): Promise<string[]> {
+    try {
+      const rows = await this.database
+        .select({ user1_id: pairs.user1_id, user2_id: pairs.user2_id })
+        .from(pairs)
+        .where(or(eq(pairs.user1_id, userId), eq(pairs.user2_id, userId)));
+
+      const partnerIds = new Set<string>();
+      for (const row of rows) {
+        const partnerId = row.user1_id === userId ? row.user2_id : row.user1_id;
+        if (partnerId !== userId) {
+          partnerIds.add(partnerId);
+        }
+      }
+      return [...partnerIds];
+    } catch (error) {
+      this.logger.error("Failed to get partner ids", error.stack);
+      throw new InternalServerErrorException();
+    }
+  }
+
   async deletePair(pairId: string): Promise<Pair> {
     try {
       const [deleted] = await this.database

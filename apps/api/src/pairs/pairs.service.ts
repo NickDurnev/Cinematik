@@ -207,6 +207,14 @@ export class PairsService {
       accepted: action === PairRequestAction.ACCEPT,
     });
 
+    // The new partners learn whether the other is online.
+    if (pair) {
+      this.pairsGateway.notifyPairPresence(
+        request.requester_id,
+        request.requested_id,
+      );
+    }
+
     return { request: updatedRequest, pair };
   }
 
@@ -232,7 +240,12 @@ export class PairsService {
       throw new ForbiddenException("You are not part of this pair");
     }
 
-    return this.pairsRepository.deletePair(pairId);
+    const deleted = await this.pairsRepository.deletePair(pairId);
+
+    // The former partners no longer see each other online.
+    this.pairsGateway.notifyPairEnded(pair.user1_id, pair.user2_id);
+
+    return deleted;
   }
 
   // ==================== Sessions ====================

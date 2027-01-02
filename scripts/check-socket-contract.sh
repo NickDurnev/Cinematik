@@ -15,7 +15,7 @@
 #             client -> server: @SubscribeMessage("name")
 #             server -> client: .emit("name", ...) on any receiver, and
 #             .emit(variable, ...) where `const variable = ...;` holds the
-#             names as string literals (the presence broadcast sends
+#             names as string literals (the presence helper sends
 #             user-online / user-offline this way).
 #   web     apps/web/src/services/websocket.ts:
 #             server -> client: this.on("name", ...) (the typed wrappers)
