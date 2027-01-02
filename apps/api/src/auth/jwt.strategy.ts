@@ -3,7 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 
-import { JwtPayload } from "./jwt-payload.interface";
+import { isTokenOfType, JwtPayload } from "./jwt-payload.interface";
 import { User } from "./schema";
 import UsersRepository from "./user.repository";
 
@@ -21,7 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: JwtPayload): Promise<User | null> {
     const { id } = payload;
-    if (typeof id !== "string" || !id) {
+    if (!isTokenOfType(payload, "access") || typeof id !== "string" || !id) {
       throw new UnauthorizedException();
     }
 

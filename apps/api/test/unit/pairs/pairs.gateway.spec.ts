@@ -2,6 +2,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Server, Socket } from "socket.io";
 
+import UsersRepository from "@/auth/user.repository";
 import { PairsGateway } from "@/pairs/pairs.gateway";
 import { PairsRepository } from "@/pairs/pairs.repository";
 import type { PairSession } from "@/pairs/schema";
@@ -39,12 +40,16 @@ describe("PairsGateway", () => {
       to: jest.fn().mockReturnValue({ emit }),
     }) as unknown as Socket;
 
+  const mockJwtService = { verifyAsync: jest.fn() };
+  const mockUsersRepository = { findById: jest.fn() };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PairsGateway,
-        { provide: JwtService, useValue: { verifyAsync: jest.fn() } },
+        { provide: JwtService, useValue: mockJwtService },
         { provide: PairsRepository, useValue: mockPairsRepository },
+        { provide: UsersRepository, useValue: mockUsersRepository },
       ],
     }).compile();
 
@@ -53,6 +58,91 @@ describe("PairsGateway", () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe("handleConnection", () => {
+    const claims = { id: memberId, name: "Alice", email: "alice@example.com" };
+
+    const makeHandshakeClient = () =>
+      ({
+        id: "socket-1",
+        handshake: { auth: { token: "token" }, query: {} },
+        data: {},
+        join: jest.fn(),
+        emit: jest.fn(),
+        disconnect: jest.fn(),
+      }) as unknown as Socket;
+
+    beforeEach(() => {
+      gateway.server = { emit: jest.fn() } as unknown as Server;
+    });
+
+    it('should connect the user of a token with typ "access"', async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "access",
+      });
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient();
+
+      await gateway.handleConnection(client);
+
+      expect(mockUsersRepository.findById).toHaveBeenCalledWith(memberId);
+      expect(client.disconnect).not.toHaveBeenCalled();
+      expect(client.join).toHaveBeenCalledWith(`user:${memberId}`);
+      expect(client.data.userId).toBe(memberId);
+    });
+
+    it("should connect the user of a token without a type", async () => {
+      mockJwtService.verifyAsync.mockResolvedValue(claims);
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient();
+
+      await gateway.handleConnection(client);
+
+      expect(client.disconnect).not.toHaveBeenCalled();
+      expect(client.join).toHaveBeenCalledWith(`user:${memberId}`);
+    });
+
+    it('should disconnect a token with typ "refresh"', async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "refresh",
+      });
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient();
+
+      await gateway.handleConnection(client);
+
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+      expect(mockUsersRepository.findById).not.toHaveBeenCalled();
+    });
+
+    it("should disconnect a token with an unknown type", async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({ ...claims, typ: "other" });
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient();
+
+      await gateway.handleConnection(client);
+
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+    });
+
+    it("should disconnect a token whose user does not exist", async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "access",
+      });
+      mockUsersRepository.findById.mockResolvedValue(null);
+      const client = makeHandshakeClient();
+
+      await gateway.handleConnection(client);
+
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+    });
   });
 
   describe("handleJoinPair", () => {

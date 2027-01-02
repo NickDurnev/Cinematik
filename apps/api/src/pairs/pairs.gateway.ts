@@ -11,24 +11,12 @@ import {
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 
+import { isTokenOfType, JwtPayload } from "@/auth/jwt-payload.interface";
 import { User } from "@/auth/schema";
+import UsersRepository from "@/auth/user.repository";
 
 import { PairsRepository } from "./pairs.repository";
 import type { PairMatch, PairRequest, PairSession } from "./schema";
-
-// Simple auth guard for WebSocket
-export class WsAuthGuard {
-  constructor(private jwtService: JwtService) {}
-
-  async validateToken(token: string): Promise<User | null> {
-    try {
-      const payload = await this.jwtService.verifyAsync(token);
-      return payload as User;
-    } catch {
-      return null;
-    }
-  }
-}
 
 @WebSocketGateway({
   cors: {
@@ -48,6 +36,7 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private jwtService: JwtService,
     private pairsRepository: PairsRepository,
+    private usersRepository: UsersRepository,
   ) {}
 
   // ==================== Connection Handling ====================
@@ -130,17 +119,18 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   private async validateToken(token: string): Promise<User | null> {
     try {
-      const payload = await this.jwtService.verifyAsync(token);
+      const payload =
+        await this.jwtService.verifyAsync<Partial<JwtPayload>>(token);
+      if (!isTokenOfType(payload, "access")) {
+        this.logger.warn("JWT payload is not an access token");
+        return null;
+      }
       const userId = payload.id;
-      if (!userId) {
+      if (typeof userId !== "string" || !userId) {
         this.logger.warn("JWT payload missing user id");
         return null;
       }
-      return {
-        id: userId,
-        name: payload.name,
-        email: payload.email,
-      } as User;
+      return await this.usersRepository.findById(userId);
     } catch {
       return null;
     }

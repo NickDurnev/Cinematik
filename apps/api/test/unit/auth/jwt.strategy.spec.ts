@@ -41,6 +41,36 @@ describe("JwtStrategy", () => {
     );
   });
 
+  it('should load the user for a token with typ "access"', async () => {
+    const user = { id: payload.id, name: payload.name } as User;
+    findById.mockResolvedValue(user);
+
+    await expect(
+      strategy.validate({ ...payload, typ: "access" }),
+    ).resolves.toBe(user);
+  });
+
+  it('should throw 401 for a token with typ "refresh" and not load the user', async () => {
+    findById.mockResolvedValue({ id: payload.id } as User);
+
+    await expect(
+      strategy.validate({ ...payload, typ: "refresh" }),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it("should throw 401 for a token with an unknown type", async () => {
+    findById.mockResolvedValue({ id: payload.id } as User);
+
+    await expect(
+      strategy.validate({
+        ...payload,
+        typ: "other",
+      } as unknown as typeof payload),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(findById).not.toHaveBeenCalled();
+  });
+
   it("should throw 401 for a token without an id claim", async () => {
     const { id: _id, ...withoutId } = payload;
 
