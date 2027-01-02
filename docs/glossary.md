@@ -23,7 +23,7 @@ Terms used in the code and in these docs. Code names are in backticks.
 | Social login | Google sign-in: the web app sends the authorization code of the Google sign-in popup to `POST /auth/social`; the API exchanges it with Google, verifies the ID token of the exchange and returns its own tokens |
 | User room | socket.io room `user:<userId>`; every socket of the user joins it at connect |
 | Pair room | socket.io room `pair:<pairId>`; a socket joins it with `join-pair` while the pair is open (`SessionView`) |
-| Presence | Who is connected: `online-users`, `user-online`, `user-offline` (all users) and `pair-user-online`, `pair-user-offline` (inside a pair room) |
+| Presence | Who is connected: `online-users`, `user-online`, `user-offline` (pair partners) and `pair-user-online`, `pair-user-offline` (inside a pair room) |
 | Envelope | `{ type, data, timestamp }`, the wrapper of socket events sent after a REST call. For REST, the response wrapper `{ data, code, message, status, meta? }` |
 | Stage | The `STAGE` variable that selects the API env file. Local work uses `local` and `test` only |
 | Guard | 1) A Nest guard such as `AuthGuard()`. 2) `scripts/assert-local-db.sh`, which stops `make` targets when `DB_HOST` is not local |
