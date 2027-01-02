@@ -6,6 +6,7 @@ import axios, {
   isAxiosError,
 } from "axios";
 
+import { getWebSocketService } from "@/services/websocket";
 import { LanguageEnum } from "@/types/user";
 import { API_BASE_URL, IMDB_API_KEY, IMDB_BASE_URL } from "@/utils/constants";
 import { clearAuthTokens, getCookie, setAccessToken } from "@/utils/cookies";
@@ -115,6 +116,8 @@ apiClient.interceptors.response.use(
           (await getCookie("refreshToken")) === refreshToken
         ) {
           clearAuthTokens();
+          // The session has ended: close the socket of the tab, as a sign-out does.
+          getWebSocketService().disconnect();
         }
         return Promise.reject(error);
       }

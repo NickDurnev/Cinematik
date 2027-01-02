@@ -49,17 +49,17 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   private async admit(client: Socket): Promise<void> {
     try {
-      // Extract token from handshake auth or query
-      const token = client.handshake.auth.token || client.handshake.query.token;
+      // The token comes from the handshake auth only.
+      const token: unknown = client.handshake.auth?.token;
 
-      if (!token) {
+      if (typeof token !== "string" || !token) {
         this.logger.warn(`Client ${client.id} connection rejected: No token`);
         client.disconnect();
         return;
       }
 
       // Validate token
-      const userId = await this.validateToken(token as string);
+      const userId = await this.validateToken(token);
 
       // A failed read is not a refused token: it is logged as an error.
       let user: User | null = null;
@@ -79,6 +79,19 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       if (!user) {
         this.logger.warn(
           `Client ${client.id} connection rejected: Invalid token`,
+        );
+        client.disconnect();
+        return;
+      }
+
+      // Presence goes to the pair partners of the user only.
+      let partnerIds: string[];
+      try {
+        partnerIds = await this.pairsRepository.getPartnerIds(user.id);
+      } catch (error) {
+        const name = error instanceof Error ? error.name : "unknown error";
+        this.logger.error(
+          `Socket handshake: the partner lookup failed (${name})`,
         );
         client.disconnect();
         return;
@@ -105,15 +118,13 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         `User ${user.id} connected (${this.onlineUsers.get(user.id)?.size} active connections)`,
       );
 
-      // Notify user's pairs that they're online
-      this.emitUserOnlineStatus(user.id, true);
+      // Notify the user's partners that the user is online
+      this.emitPresence(user.id, true, partnerIds);
 
-      // Send current online users to the connected user (filter falsy in case of stale state)
+      // Send the connected user the partners that are online
       client.emit(
         "online-users",
-        Array.from(this.onlineUsers.keys()).filter((id): id is string =>
-          Boolean(id),
-        ),
+        partnerIds.filter(id => this.onlineUsers.has(id)),
       );
     } catch (error) {
       this.logger.error(`Connection error: ${error.message}`);
@@ -121,26 +132,42 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  handleDisconnect(@ConnectedSocket() client: Socket) {
+  async handleDisconnect(@ConnectedSocket() client: Socket): Promise<void> {
     const userId = this.socketToUser.get(client.id);
+    this.logger.log(`Client ${client.id} disconnected`);
 
-    if (userId) {
-      const userSockets = this.onlineUsers.get(userId);
-      userSockets?.delete(client.id);
-
-      // If no more connections for this user
-      if (userSockets?.size === 0) {
-        this.onlineUsers.delete(userId);
-        this.logger.log(`User ${userId} went offline`);
-
-        // Notify user's pairs that they're offline
-        this.emitUserOnlineStatus(userId, false);
-      }
-
-      this.socketToUser.delete(client.id);
+    if (!userId) {
+      return;
     }
 
-    this.logger.log(`Client ${client.id} disconnected`);
+    const userSockets = this.onlineUsers.get(userId);
+    userSockets?.delete(client.id);
+    this.socketToUser.delete(client.id);
+
+    // Only the last connection of the user takes the user offline
+    if (userSockets?.size !== 0) {
+      return;
+    }
+    this.onlineUsers.delete(userId);
+    this.logger.log(`User ${userId} went offline`);
+
+    // The partners are read again: a pair can start or end while the socket is open.
+    let partnerIds: string[];
+    try {
+      partnerIds = await this.pairsRepository.getPartnerIds(userId);
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "unknown error";
+      this.logger.error(
+        `Socket disconnect: the partner lookup failed (${name})`,
+      );
+      return;
+    }
+
+    // A user who connected again during the read stays online.
+    if (this.onlineUsers.has(userId)) {
+      return;
+    }
+    this.emitPresence(userId, false, partnerIds);
   }
 
   /** The user id of a valid access token, or null for a refused token. */
@@ -231,15 +258,22 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.inOrder(client, () => {
       const userId: string | undefined = client.data.userId;
       // A socket whose handshake was refused has no user.
-      if (!userId) {
+      if (!userId || typeof pairId !== "string") {
         return;
       }
 
-      client.leave(`pair:${pairId}`);
+      const room = `pair:${pairId}`;
+      const wasInRoom = client.rooms.has(room);
+      client.leave(room);
+
+      // Only a socket that was in the room tells the partner that it left.
+      if (!wasInRoom) {
+        return;
+      }
       this.logger.log(`User ${userId} left pair room ${pairId}`);
 
       // Notify other user in the pair
-      client.to(`pair:${pairId}`).emit("pair-user-offline", {
+      client.to(room).emit("pair-user-offline", {
         userId,
         pairId,
       });
@@ -254,10 +288,43 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return Array.from(this.onlineUsers.keys());
   }
 
-  private emitUserOnlineStatus(userId: string, isOnline: boolean) {
-    // Emit to all user's connections about their online status
+  /** Sends `user-online` or `user-offline` for `userId` to the rooms of the recipients. */
+  private emitPresence(
+    userId: string,
+    isOnline: boolean,
+    recipientIds: string[],
+  ) {
+    // socket.io sends an event with no room to every socket: no recipient, no event.
+    if (recipientIds.length === 0) {
+      return;
+    }
     const event = isOnline ? "user-online" : "user-offline";
-    this.server.emit(event, { userId });
+    this.server
+      .to(recipientIds.map(id => `user:${id}`))
+      .emit(event, { userId });
+  }
+
+  /**
+   * After a pair is created: each member who is online gets `user-online` for
+   * the other, when the other is online too.
+   */
+  notifyPairPresence(userAId: string, userBId: string) {
+    if (!this.isUserOnline(userAId) || !this.isUserOnline(userBId)) {
+      return;
+    }
+    this.emitPresence(userBId, true, [userAId]);
+    this.emitPresence(userAId, true, [userBId]);
+  }
+
+  /**
+   * After a pair is deleted: each member gets `user-offline` for the other,
+   * then every socket leaves the room `pair:<pairId>`.
+   */
+  notifyPairEnded(pairId: string, userAId: string, userBId: string) {
+    this.emitPresence(userBId, false, [userAId]);
+    this.emitPresence(userAId, false, [userBId]);
+    const room = `pair:${pairId}`;
+    this.server.in(room).socketsLeave(room);
   }
 
   // ==================== Pair Request Events ====================
@@ -425,7 +492,13 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return;
       }
 
-      client.to(`pair:${data.pairId}`).emit("partner-typing", {
+      // Only a socket in the pair room sends typing to that room.
+      const pairId = data?.pairId;
+      if (typeof pairId !== "string" || !client.rooms.has(`pair:${pairId}`)) {
+        return;
+      }
+
+      client.to(`pair:${pairId}`).emit("partner-typing", {
         userId,
         isTyping: data.isTyping,
       });

@@ -26,7 +26,7 @@ Every page under `/app` mounts `GlobalNotificationListener` and `NotificationLis
 | REST | `PATCH /pairs/requests/:id` with `{ action: "accept" \| "reject" }` → `respondToPairRequest` |
 | Checks | the request exists (404); the caller is `requested_id` (403); `status` is `pending` (400); `expires_at` is in the future (400) |
 | Writes | `status` becomes `accepted` or `rejected`. On accept, a `pairs` row for the two users. `createPair` in `apps/api/src/pairs/pairs.repository.ts` stores the smaller user id (string order) as `user1_id` and the other as `user2_id`, so the columns do not say who sent the request |
-| Socket | `pair-request-response` to `user:<requesterId>` only, with `accepted` |
+| Socket | `pair-request-response` to `user:<requesterId>` only, with `accepted`. On accept, when both users are online, each gets `user-online` with the other's id (`notifyPairPresence`) |
 | Web reaction | `usePairRequests` invalidates the `["pairs"]` queries; `GlobalNotificationListener` shows a toast when `accepted` is true. The pair list comes from `GET /pairs`, which adds `otherUser` to each pair |
 
 ## 3. Open the pair and create a session
@@ -70,7 +70,7 @@ The web handlers for `session-created`, `filters-proposed`, `filters-accepted` a
 
 ## 6. Swipe
 
-`SessionView` calls `usePairEvents(pairId)` when the pair opens, which emits `join-pair`. When the pair closes it emits `leave-pair`. `SwipeScreen` shows the partner as online while the partner is connected to the app, on any page: `usePresence` reads the connected users that the socket service keeps from `online-users`, `user-online` and `user-offline`. The partner goes offline when the partner's last socket closes. While the user's own tab has no connection, the service empties the set and the partner shows offline; the next connect sends `online-users` again.
+`SessionView` calls `usePairEvents(pairId)` when the pair opens, which emits `join-pair`. When the pair closes it emits `leave-pair`. `SwipeScreen` shows the partner as online while the partner is connected to the app, on any page: `usePresence` reads the connected users that the socket service keeps from `online-users`, `user-online` and `user-offline`. The server sends these events to pair partners only, so the set holds partners only. A pair accepted while both users are online shows each partner online at once. The partner goes offline when the partner's last socket closes. While the user's own tab has no connection, the service empties the set and the partner shows offline; the next connect sends `online-users` again.
 
 Next title:
 
@@ -122,7 +122,7 @@ Inside the same `recordSwipe` call, when `direction` is `right`: the service loo
 
 ## Other pair operations
 
-- `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, decks, swipes and matches. No socket event.
+- `DELETE /pairs/:id` removes a pair (member check). Foreign keys cascade to its sessions, filters, decks, swipes and matches. After the delete, each former member gets `user-offline` with the other's id, and every socket leaves the room `pair:<pairId>` (`notifyPairEnded`).
 - `PairsService.cleanupOldSwipes` runs every day at 03:00 (`@Cron`) and deletes swipes older than 30 days that belong to a completed session. A session that is not completed (`filter_pending` or `active`) keeps all its swipes, so a partner never gets a title that was already swiped. The same job deletes the deck of a session whose last update is older than 30 days and that has no swipe in the last 30 days.
 - `GET /pairs/requests` returns rows with `status` `pending` where the caller is `requested_id`.
 

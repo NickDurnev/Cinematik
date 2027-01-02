@@ -66,7 +66,6 @@ export class PairsWebSocketService {
     this.socket = io(url, {
       ...WEBSOCKET_CONFIG.options,
       auth: { token },
-      query: { token },
     });
 
     this.setupEventListeners();

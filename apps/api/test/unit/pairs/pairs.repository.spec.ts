@@ -1,3 +1,4 @@
+import { InternalServerErrorException, Logger } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 
@@ -99,6 +100,41 @@ describe("PairsRepository", () => {
       const result = await repository.findPairById("non-existent");
 
       expect(result).toBeNull();
+    });
+  });
+
+  describe("getPartnerIds", () => {
+    it("should return the other member of every pair of the user, once each", async () => {
+      mockDatabase.where.mockResolvedValueOnce([
+        { user1_id: "user-1", user2_id: "user-2" },
+        { user1_id: "user-0", user2_id: "user-1" },
+        { user1_id: "user-1", user2_id: "user-2" },
+      ]);
+
+      const result = await repository.getPartnerIds("user-1");
+
+      expect(database.select).toHaveBeenCalled();
+      expect(result).toEqual(["user-2", "user-0"]);
+    });
+
+    it("should return an empty list for a user with no pair", async () => {
+      mockDatabase.where.mockResolvedValueOnce([]);
+
+      const result = await repository.getPartnerIds("user-1");
+
+      expect(result).toEqual([]);
+    });
+
+    it("should throw an internal error when the read fails", async () => {
+      mockDatabase.where.mockRejectedValueOnce(new Error("db down"));
+      const errorLog = jest
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => undefined);
+
+      await expect(repository.getPartnerIds("user-1")).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      errorLog.mockRestore();
     });
   });
 

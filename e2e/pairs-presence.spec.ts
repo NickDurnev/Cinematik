@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { resetDb } from "./helpers/db";
 import { expect, test } from "./helpers/fixtures";
 import {
@@ -15,15 +17,16 @@ import {
   pairUp,
   partnerJoinsRoom,
   reachSwipeScreen,
+  sendPairRequest,
   startSession,
   titleOnCard,
 } from "./helpers/pairs";
 import { signIn } from "./helpers/sign-in";
 import { USERS } from "./helpers/users";
 
-// Every run starts from an empty database with Alice and Bob only.
+// Every run starts from an empty database with Alice, Bob and Carol only.
 test.beforeEach(() => {
-  resetDb();
+  resetDb({ withCarol: true });
 });
 
 /** The partner status in the header of the swipe screen. */
@@ -85,6 +88,202 @@ test("both partners see each other online; a partner who leaves goes offline and
     await expect(
       partnerStatus({ page: bobAgain.page, name: bob.name }, "Online"),
     ).toBeVisible();
+  });
+});
+
+/**
+ * Records the socket.io frames that the page receives, on every socket of the
+ * page. Call it before the page opens its first socket.
+ */
+function recordSocketFrames(page: Page): string[] {
+  const frames: string[] = [];
+  page.on("websocket", ws => {
+    if (!new URL(ws.url()).pathname.startsWith("/socket.io")) {
+      return;
+    }
+    ws.on("framereceived", frame => {
+      frames.push(String(frame.payload));
+    });
+  });
+  return frames;
+}
+
+/** The server events in recorded frames (`42/pairs,["name",payload]`). */
+function serverEvents(frames: string[]): { name: string; payload: unknown }[] {
+  return frames.flatMap(frame => {
+    const start = frame.indexOf("[");
+    if (!frame.startsWith("42") || start < 0) {
+      return [];
+    }
+    const [name, payload] = JSON.parse(frame.slice(start)) as [string, unknown];
+    return [{ name, payload }];
+  });
+}
+
+// Presence goes to pair partners only. A pair accepted while both users are
+// online shows each partner online to the other at once.
+test("presence reaches pair partners only: Carol, who has no pair, gets no presence of Alice and Bob", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice and Bob pair up while both are online and reach the swipe screen: each sees the other online, without a reload", async () => {
+    await reachSwipeScreen(alice, bob);
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+
+  await test.step("2. Alice closes the app; Bob sees her offline", async () => {
+    await aliceSession.context.close();
+    await expect(partnerStatus(bob, "Offline")).toBeVisible();
+  });
+
+  const carolSession = await newUserContext();
+  const carol: PairUser = { page: carolSession.page, name: USERS.carol.name };
+  const carolFrames = recordSocketFrames(carol.page);
+
+  await test.step("3. Carol signs in and opens the pairs page: her socket gets an empty list of online users", async () => {
+    await signIn(carol.page, USERS.carol);
+    await openPairsPage(carol.page);
+    const onlineLists = serverEvents(carolFrames)
+      .filter(({ name }) => name === "online-users")
+      .map(({ payload }) => payload);
+    expect(onlineLists.length).toBeGreaterThan(0);
+    for (const list of onlineLists) {
+      expect(list).toEqual([]);
+    }
+  });
+
+  await test.step("4. Alice signs in again; Bob sees her online", async () => {
+    const aliceAgain = await newUserContext();
+    alice.page = aliceAgain.page;
+    await signIn(alice.page, USERS.alice);
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+    await openPairsPage(alice.page);
+  });
+
+  await test.step("5. Alice sends Carol a pair request: before it, Carol's socket got no user-online or user-offline", async () => {
+    await sendPairRequest(alice, carol);
+    // The request reaches Carol on the same socket, after any earlier frame.
+    await expect(
+      carol.page
+        .getByRole("alert")
+        .filter({ hasText: `${alice.name} wants to pair!` }),
+    ).toBeVisible();
+    const presence = serverEvents(carolFrames).filter(
+      ({ name }) => name === "user-online" || name === "user-offline",
+    );
+    expect(presence).toEqual([]);
+  });
+});
+
+// Sign-out closes the socket of the tab. A sign-in in the same tab, without a
+// page load, connects it again.
+test("Alice signs out: Bob sees her offline; she signs in again in the same tab and Bob sees her online", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  // The sign-out opens the landing page, whose testimonials load avatars from
+  // i.pravatar.cc. This route is registered after the guard, so it runs first:
+  // it aborts the requests in the browser and they never reach the guard.
+  await aliceSession.context.route("https://i.pravatar.cc/**", route =>
+    route.abort("blockedbyclient"),
+  );
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice and Bob reach the swipe screen: each sees the other online", async () => {
+    await reachSwipeScreen(alice, bob);
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+
+  await test.step("2. Alice signs out from the account menu: Bob sees her offline, without a reload", async () => {
+    await alice.page.getByRole("button", { name: "Account settings" }).click();
+    await alice.page.getByRole("menuitem", { name: "Logout" }).click();
+    await expect(alice.page).not.toHaveURL(/\/app\//);
+    await expect(partnerStatus(bob, "Offline")).toBeVisible();
+  });
+
+  await test.step("3. Alice signs in again from the landing page in the same tab: Bob sees her online", async () => {
+    await alice.page
+      .getByRole("button", { name: "Login", exact: true })
+      .first()
+      .click();
+    await expect(alice.page).toHaveURL(/\/login$/);
+    await alice.page
+      .getByRole("textbox", { name: "Email" })
+      .fill(USERS.alice.email);
+    await alice.page.getByLabel("Password").fill(USERS.alice.password);
+    await alice.page
+      .getByRole("button", { name: "Login", exact: true })
+      .click();
+    await expect(alice.page).toHaveURL(/\/app\/home$/);
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+});
+
+// A session that ends because the refresh token is refused closes the socket
+// of the tab, as a sign-out does.
+test("Alice's refresh token is refused: her tab closes its socket and Bob sees her offline", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice and Bob reach the swipe screen: each sees the other online", async () => {
+    await reachSwipeScreen(alice, bob);
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+
+  await test.step("2. the API refuses both tokens of Alice's tab", async () => {
+    // The same names, host and path `/` as the cookies of the app, so these
+    // values replace them. The refresh token cookie stays, so the route guard
+    // lets the next page of the app open and the app asks for a refresh.
+    const url = new URL("/", alice.page.url()).href;
+    await aliceSession.context.addCookies(
+      ["accessToken", "refreshToken"].map(name => ({
+        name,
+        value: "not-a-valid-token",
+        url,
+        sameSite: "Strict" as const,
+      })),
+    );
+  });
+
+  await test.step("3. Alice opens her profile from the account menu: the app opens the login page and Bob sees her offline, without a reload", async () => {
+    await alice.page.getByRole("button", { name: "Account settings" }).click();
+    await alice.page.getByRole("menuitem", { name: "Profile" }).click();
+    await expect(alice.page).toHaveURL(/\/login$/);
+    await expect(partnerStatus(bob, "Offline")).toBeVisible();
   });
 });
 

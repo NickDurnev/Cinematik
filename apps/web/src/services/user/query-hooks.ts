@@ -18,15 +18,18 @@ import {
   socialLoginUser,
   updateUserProfile,
 } from "@/services/user/service";
+import { getWebSocketService } from "@/services/websocket";
 import { IAuthData, IUser } from "@/types/user";
 import { setAuthTokens } from "@/utils/cookies";
 
 /**
- * Starts the session of the user who just signed in: stores the tokens and
- * drops every cached query, so that no data of an earlier session in this tab
- * stays on screen.
+ * Starts the session of the user who just signed in: closes a socket that an
+ * earlier session left in this tab, stores the tokens and drops every cached
+ * query, so that the tab connects again with the new token and no data of an
+ * earlier session stays on screen.
  */
 const startSession = (queryClient: QueryClient, authData: IAuthData) => {
+  getWebSocketService().disconnect();
   setAuthTokens(authData.tokens.access_token, authData.tokens.refresh_token);
   queryClient.removeQueries();
 };
