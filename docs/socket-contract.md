@@ -20,9 +20,9 @@ No socket event changes data. A user action is a REST call (`apps/api/src/pairs/
 
 ### Authentication
 
-1. The web app sends the access token in the handshake; `handleConnection` reads it.
+1. The web app sends the access token in the handshake auth (`auth: { token }`); `handleConnection` reads it from `client.handshake.auth.token` only. A token in the query string is not read.
 2. `validateToken` verifies the JWT with the `JwtService` of `AuthModule` (the same `JWT_SECRET` as REST), accepts it only as an access token (`typ` `"access"` or no `typ` claim, see [auth.md › Tokens](auth.md#tokens)), and requires the `id` claim. `handleConnection` then loads the user row of that id.
-3. No token, an invalid token, a refresh token or another `typ`, a missing `id` or no user row: the server logs a warning and calls `client.disconnect()`. The warning can hold the socket id, never a token value or a claim. When the user row cannot be read (a database error), the server logs an error that holds only the error name, and calls `client.disconnect()`.
+3. No token (or a `token` that is not a non-empty string), an invalid token, a refresh token or another `typ`, a missing `id` or no user row: the server logs a warning and calls `client.disconnect()`. The warning can hold the socket id, never a token value or a claim. When the user row cannot be read (a database error), the server logs an error that holds only the error name, and calls `client.disconnect()`.
 4. On success the server stores `client.data.userId`, adds the socket to its presence maps, joins the room `user:<id>`, broadcasts `user-online` and sends `online-users` to this socket. When the socket closed during the check, none of this happens.
 5. The client may emit right after `connect` (the web app emits `join-pair` in its `connect` handler). The check is the first entry of the socket's event queue (`inOrder` in the gateway), so `join-pair`, `leave-pair` and `typing` that arrive during the check run after it, in the order they arrived. After a refused check they do nothing.
 
@@ -50,8 +50,8 @@ A user with two tabs has two sockets, both in `user:<userId>`. Presence state (`
 | event | payload | emitter (web) | handler (API) |
 | --- | --- | --- | --- |
 | `join-pair` | `pairId: string` | `joinPair()` in `apps/web/src/services/websocket.ts`; called by `usePairEvents` (`apps/web/src/hooks/usePairEvents.ts`) when `SessionView` mounts (the pair is open). The service keeps the joined pair ids and emits `join-pair` again for each on every `connect`, including reconnects | `handleJoinPair`: when the user of the socket is one of the two members of the pair, the socket joins `pair:<pairId>` and `pair-user-online` goes to the other sockets in the room; for any other user or pair id nothing happens |
-| `leave-pair` | `pairId: string` | `leavePair()`; called by the cleanup of `usePairEvents` | `handleLeavePair`: leaves `pair:<pairId>`, then emits `pair-user-offline` to the room |
-| `typing` | `{ pairId: string, isTyping: boolean }` | `sendTypingIndicator()` | `handleTyping`: emits `partner-typing` to the other sockets in `pair:<pairId>` |
+| `leave-pair` | `pairId: string` | `leavePair()`; called by the cleanup of `usePairEvents` | `handleLeavePair`: leaves `pair:<pairId>`; when the socket was in that room, emits `pair-user-offline` to the room. A `pairId` that is not a string does nothing |
+| `typing` | `{ pairId: string, isTyping: boolean }` | `sendTypingIndicator()` | `handleTyping`: when the socket is in `pair:<pairId>`, emits `partner-typing` to the other sockets in that room; otherwise (or for a `pairId` that is not a string) nothing happens |
 <!-- client-events:end -->
 
 ## Server → client events
