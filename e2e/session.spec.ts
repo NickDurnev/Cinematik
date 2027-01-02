@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { resetDb } from "./helpers/db";
 import { expect, test } from "./helpers/fixtures";
@@ -8,8 +8,7 @@ import { USERS } from "./helpers/users";
 
 const API_PORT = "8090";
 const MOVIE_PAGE = `/app/movies/${LIBRARY_MOVIE.id}`;
-// Not a JWT: the route guard of the web app (`proxy.ts`) lets an opaque access
-// token through, so the title page loads and the API refuses the token.
+// A value the API refuses.
 const UNUSABLE_ACCESS_TOKEN = "not-a-valid-token";
 const LIBRARY_CONTROLS = [
   "Add to favorites",
@@ -17,16 +16,38 @@ const LIBRARY_CONTROLS = [
   "Remove from library",
 ];
 
-/** Resolves with the next API response to `GET /movies/ids`. */
-function libraryIds(page: Page) {
-  return page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return (
-      url.port === API_PORT &&
-      response.request().method() === "GET" &&
-      url.pathname === "/movies/ids"
-    );
+/** Records the path of every GET request of the page to the API. */
+function recordApiGets(page: Page): string[] {
+  const paths: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.port === API_PORT && request.method() === "GET") {
+      paths.push(url.pathname);
+    }
   });
+  return paths;
+}
+
+/**
+ * Holds the answer to `GET /profile` until `release` is called. `AuthProvider`
+ * sends this request at mount and redirects on its 401: while it is held, the
+ * title page stays open, whichever request the page sends first.
+ */
+async function holdProfile(context: BrowserContext) {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await context.route(
+    url => url.port === API_PORT && url.pathname === "/profile",
+    async route => {
+      if (route.request().method() === "GET") {
+        await released;
+      }
+      await route.fallback();
+    },
+  );
+  return release;
 }
 
 /**
@@ -98,11 +119,28 @@ test("a session that cannot be refreshed ends on the login page", async ({
     expect(names).not.toContain("refreshToken");
   });
 
-  await test.step("2. Alice opens a title page: the app lands on the login page, no library control is enabled", async () => {
-    const seen = await watchLibraryControls(page);
-    const ids = libraryIds(page);
+  const seen = await watchLibraryControls(page);
+  const apiGets = recordApiGets(page);
+  const releaseProfile = await holdProfile(context);
+
+  await test.step("2. Alice opens a title page: the library controls stay disabled, the library is not available", async () => {
     await page.goto(MOVIE_PAGE);
-    expect((await ids).status()).toBe(401);
+    await expect(
+      page.getByRole("heading", { name: LIBRARY_MOVIE.title }),
+    ).toBeVisible();
+    // Long enough for the retries of a query that retries a 401 (1 s, 2 s, 4 s).
+    await expect(
+      page.getByText("Your library is not available right now."),
+    ).toBeVisible({ timeout: 15_000 });
+    // One request per query: a refused request is not sent again.
+    expect(apiGets.filter(path => path === "/movies/ids")).toHaveLength(1);
+    expect(new Set(apiGets).size).toBe(apiGets.length);
+    expect(seen.rendered, "no library control was rendered").toBe(true);
+    expect(seen.enabled, "a library control was enabled").toBe(false);
+  });
+
+  await test.step("3. the profile answer arrives: the app lands on the login page", async () => {
+    releaseProfile();
     await expect(page).toHaveURL(/\/login$/);
     await expect(
       page.getByRole("button", { name: "Login", exact: true }),
@@ -110,7 +148,7 @@ test("a session that cannot be refreshed ends on the login page", async ({
     expect(seen.enabled, "a library control was enabled").toBe(false);
   });
 
-  await test.step("3. Alice signs in again from that page: the app opens the home page", async () => {
+  await test.step("4. Alice signs in again from that page: the app opens the home page", async () => {
     await page.getByRole("textbox", { name: "Email" }).fill(USERS.alice.email);
     await page.getByLabel("Password").fill(USERS.alice.password);
     await page.getByRole("button", { name: "Login", exact: true }).click();
