@@ -21,8 +21,8 @@ No socket event changes data. A user action is a REST call (`apps/api/src/pairs/
 ### Authentication
 
 1. The web app sends the access token in the handshake; `handleConnection` reads it.
-2. `validateToken` verifies the JWT with the `JwtService` of `AuthModule` (the same `JWT_SECRET` as REST) and requires the `id` claim.
-3. No token, an invalid token or a missing `id`: the server calls `client.disconnect()`.
+2. `validateToken` verifies the JWT with the `JwtService` of `AuthModule` (the same `JWT_SECRET` as REST), accepts it only as an access token (`typ` `"access"` or no `typ` claim, see [auth.md › Tokens](auth.md#tokens)), requires the `id` claim and loads the user row of that id.
+3. No token, an invalid token, a refresh token or another `typ`, a missing `id` or no user row: the server logs a fixed text and calls `client.disconnect()`.
 4. On success the server stores `client.data.userId`, adds the socket to its presence maps, joins the room `user:<id>`, broadcasts `user-online` and sends `online-users` to this socket.
 
 The server verifies the token in `handleConnection`. `connect(token)` puts the token into the socket options, so a reconnect sends the same token.

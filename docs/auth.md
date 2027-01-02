@@ -11,6 +11,17 @@ API code: `apps/api/src/auth/`. Web code: `apps/web/src/services/user/`, `apps/w
 | Used for | `Authorization: Bearer` on REST calls and the socket handshake | `POST /auth/refresh`, to get a new access token |
 | Lifetime | 60 min | 7 days |
 | Made by | `AuthService` (`apps/api/src/auth/auth.service.ts`) | `AuthService` |
+| `typ` claim | `"access"` | `"refresh"` |
+| Accepted by | `AuthGuard()` and `OptionalAuthGuard` (REST), the socket handshake | `POST /auth/refresh` only |
+
+Both tokens are signed with `JWT_SECRET` and carry the claims `id`, `name`, `email` and `typ` (`JwtPayload`, `apps/api/src/auth/jwt-payload.interface.ts`). Sign-up, sign-in and Google sign-in make both tokens in `generateTokens`; `POST /auth/refresh` makes a new access token. No other route signs a token. Which `typ` each place accepts (`isTokenOfType`):
+
+| `typ` of the token | REST guard and socket handshake | `POST /auth/refresh` |
+| --- | --- | --- |
+| `"access"` | Accepted | 401 |
+| `"refresh"` | 401 / disconnect | Accepted |
+| No `typ` claim | Accepted | Accepted |
+| Any other value | 401 / disconnect | 401 |
 
 Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps/api/src/types.ts`). `tokens` is `{ access_token, refresh_token, access_token_expires: 3600, refresh_token_expires: 604800 }` (seconds). `user` is `UserData`: `id`, `name`, `email`, `picture`, `email_confirmed` and `is_left_review` (`FormatDataService`, `apps/api/src/common/services/format-data.service.ts`).
 
@@ -22,7 +33,7 @@ Sign-up, sign-in and social login return `{ tokens, user }` (`AuthData` in `apps
 | Confirm e-mail | `GET /auth/confirm-email?token=` | Finds a token of that type that is not used and not expired (404 otherwise), sets `email_confirmed: true` and `email_confirmed_once: true`, marks the token used. The web page is `apps/web/src/app/(auth)/confirm-email/page.tsx` |
 | Sign-in | `POST /auth/signin` `{ email, password }` | bcrypt compare (401 on mismatch); 401 when `email_confirmed` is false; returns tokens and user |
 | Google sign-in | `POST /auth/social` `{ code }` | 400 when `code` is missing, empty or longer than 2048 characters. 503 when `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is not set. `GoogleTokenService.verifyCode` (`apps/api/src/common/services/google-token.service.ts`) exchanges the code with Google through `google-auth-library` (`OAuth2Client` with the client id, the client secret and the redirect URI `postmessage` of the popup code flow), then verifies the ID token of the exchange (signature, issuer, expiry, audience = `GOOGLE_CLIENT_ID`) and requires `email_verified: true`. A failed exchange, an exchange without an ID token or a token that does not verify gives 401 and a fixed log line. The access and refresh tokens of the exchange are not used or kept. The verified e-mail then decides the account (see [Google sign-in and existing accounts](#google-sign-in-and-existing-accounts)). Returns tokens and user (status 201) |
-| Refresh | `POST /auth/refresh` `{ refresh_token }` | Gives a new access token when the old one expires; 401 for an invalid refresh token |
+| Refresh | `POST /auth/refresh` `{ refresh_token }` | Verifies the token with `JWT_SECRET` and its `typ` ([Tokens](#tokens)), loads the user row by the `id` claim and signs a new access token from that row (current `name` and `email`). 401 for a token that does not verify, a token of the wrong type, or an `id` without a user row |
 | Forgot password | `POST /auth/forgot-password` `{ email }` | 404 for an unknown e-mail; 409 when a valid reset token exists; stores a `reset_password` token (1 h), sends the link `${CLIENT_APP_BASE_URL}/reset-password?token=…` |
 | Reset password | `POST /auth/reset-password` `{ token, newPassword }` | Valid token (404 otherwise) → new bcrypt hash, token marked used |
 
@@ -57,10 +68,10 @@ E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.s
 ## Guards
 
 - `AuthModule` (`apps/api/src/auth/auth.module.ts`) registers Passport with the default strategy `jwt` and a `JwtModule` with `JWT_SECRET`. Other modules import `AuthModule` to use the guard and `JwtService`.
-- `AuthGuard()` runs `JwtStrategy` (`apps/api/src/auth/jwt.strategy.ts`): the token comes from `Authorization: Bearer`, is verified with `JWT_SECRET`, and `validate` loads the user row by the `id` claim; no `id` or no row: 401. The row becomes `req.user`.
+- `AuthGuard()` runs `JwtStrategy` (`apps/api/src/auth/jwt.strategy.ts`): the token comes from `Authorization: Bearer`, is verified with `JWT_SECRET`, and `validate` checks the `typ` claim ([Tokens](#tokens)) and loads the user row by the `id` claim; a refresh token, an unknown `typ`, no `id` or no row: 401. The row becomes `req.user`.
 - `@GetUser()` (`apps/api/src/auth/get-user.decorator.ts`) reads `req.user` in a controller.
 - `OptionalAuthGuard` (`apps/api/src/auth/optional-auth-guard.ts`) runs the same strategy and sets `req.user` to `null` instead of failing. Only `GET /reviews` uses it.
-- The socket gateway checks the token itself at connect time (`jwtService.verifyAsync`, the `id` claim), not through Passport. See [socket-contract.md](socket-contract.md#authentication).
+- The socket gateway checks the token itself at connect time (`jwtService.verifyAsync`, the `typ` claim as for REST, and the user row of the `id` claim), not through Passport. See [socket-contract.md](socket-contract.md#authentication).
 
 ## How the web app holds the session
 
