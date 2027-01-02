@@ -22,6 +22,7 @@ import {
   isEmailChanged,
   nameSchema,
 } from "@/services/user/schemas";
+import { getWebSocketService } from "@/services/websocket";
 import { Option } from "@/types/general";
 import { LanguageEnum } from "@/types/user";
 import { addCookie, clearAuthTokens } from "@/utils/cookies";
@@ -87,6 +88,9 @@ const ProfilePage = () => {
 
               setTimeout(() => {
                 clearAuthTokens();
+                // The session has ended: close the socket of the tab, as a
+                // sign-out does.
+                getWebSocketService().disconnect();
                 router.replace("/login");
               }, 3000);
             } else {

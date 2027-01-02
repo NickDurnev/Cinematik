@@ -197,7 +197,8 @@ test("Alice signs out: Bob sees her offline; she signs in again in the same tab 
   const aliceSession = await newUserContext();
   const bobSession = await newUserContext();
   // The sign-out opens the landing page, whose testimonials load avatars from
-  // i.pravatar.cc. The route aborts them on this machine, after the guard.
+  // i.pravatar.cc. This route is registered after the guard, so it runs first:
+  // it aborts the requests in the browser and they never reach the guard.
   await aliceSession.context.route("https://i.pravatar.cc/**", route =>
     route.abort("blockedbyclient"),
   );
@@ -237,6 +238,52 @@ test("Alice signs out: Bob sees her offline; she signs in again in the same tab 
       .click();
     await expect(alice.page).toHaveURL(/\/app\/home$/);
     await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+});
+
+// A session that ends because the refresh token is refused closes the socket
+// of the tab, as a sign-out does.
+test("Alice's refresh token is refused: her tab closes its socket and Bob sees her offline", async ({
+  newUserContext,
+}) => {
+  test.setTimeout(60_000);
+
+  const aliceSession = await newUserContext();
+  const bobSession = await newUserContext();
+  await signIn(aliceSession.page, USERS.alice);
+  await signIn(bobSession.page, USERS.bob);
+  await openPairsPage(aliceSession.page);
+  await openPairsPage(bobSession.page);
+
+  const alice: PairUser = { page: aliceSession.page, name: USERS.alice.name };
+  const bob: PairUser = { page: bobSession.page, name: USERS.bob.name };
+
+  await test.step("1. Alice and Bob reach the swipe screen: each sees the other online", async () => {
+    await reachSwipeScreen(alice, bob);
+    await expect(partnerStatus(alice, "Online")).toBeVisible();
+    await expect(partnerStatus(bob, "Online")).toBeVisible();
+  });
+
+  await test.step("2. the API refuses both tokens of Alice's tab", async () => {
+    // The same names, host and path `/` as the cookies of the app, so these
+    // values replace them. The refresh token cookie stays, so the route guard
+    // lets the next page of the app open and the app asks for a refresh.
+    const url = new URL("/", alice.page.url()).href;
+    await aliceSession.context.addCookies(
+      ["accessToken", "refreshToken"].map(name => ({
+        name,
+        value: "not-a-valid-token",
+        url,
+        sameSite: "Strict" as const,
+      })),
+    );
+  });
+
+  await test.step("3. Alice opens her profile from the account menu: the app opens the login page and Bob sees her offline, without a reload", async () => {
+    await alice.page.getByRole("button", { name: "Account settings" }).click();
+    await alice.page.getByRole("menuitem", { name: "Profile" }).click();
+    await expect(alice.page).toHaveURL(/\/login$/);
+    await expect(partnerStatus(bob, "Offline")).toBeVisible();
   });
 });
 
