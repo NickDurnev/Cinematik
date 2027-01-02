@@ -3,6 +3,7 @@ import axios, {
   AxiosInstance,
   AxiosResponse,
   InternalAxiosRequestConfig,
+  isAxiosError,
 } from "axios";
 
 import { LanguageEnum } from "@/types/user";
@@ -58,12 +59,6 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
 
-    // Get refresh token from cookie (if needed for specific endpoints)
-    const refreshToken = await getCookie("refreshToken");
-    if (refreshToken) {
-      config.headers["X-Refresh-Token"] = refreshToken;
-    }
-
     // Get current locale and add to headers
     const locale = await getCookie("NEXT_LOCALE");
     if (locale) {
@@ -87,42 +82,39 @@ apiClient.interceptors.response.use(
       _retry?: boolean;
     };
 
-    // Check if error is due to expired token (401) and request hasn't been retried yet
+    // On a 401, refresh the access token once and retry the request once.
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
+      const refreshToken = await getCookie("refreshToken");
+      if (!refreshToken) {
+        return Promise.reject(error);
+      }
+
+      let accessToken: string;
       try {
-        // Get refresh token from cookies
-        const refreshToken = await getCookie("refreshToken");
-
-        if (!refreshToken) {
-          // Instead of redirecting here, throw an error
-          return error.response;
-        }
-
-        // Call refresh token endpoint
         const response = await axios.post(
           `${apiClient.defaults.baseURL}/auth/refresh`,
           {
             refresh_token: refreshToken,
           },
         );
-
-        // Extract new tokens from response
-        const { access_token } = response.data.data;
-
-        setAccessToken(access_token);
-
-        // Update Authorization header
-        originalRequest.headers.Authorization = `Bearer ${access_token}`;
-
-        // Retry the original request with new token
-        return apiClient(originalRequest);
+        accessToken = response.data.data.access_token;
       } catch (refreshError) {
-        // If refresh token is invalid or expired, clear cookies and reject
-        clearAuthTokens();
-        return refreshError;
+        // Only a refusal of the refresh token (a 4xx answer) ends the session.
+        // After a network failure or a 5xx the cookies stay.
+        const status = isAxiosError(refreshError)
+          ? refreshError.response?.status
+          : undefined;
+        if (status !== undefined && status >= 400 && status < 500) {
+          clearAuthTokens();
+        }
+        return Promise.reject(error);
       }
+
+      setAccessToken(accessToken);
+      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+      return apiClient(originalRequest);
     }
 
     // Return original error for other cases
