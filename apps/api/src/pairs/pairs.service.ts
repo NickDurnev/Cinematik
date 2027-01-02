@@ -242,8 +242,9 @@ export class PairsService {
 
     const deleted = await this.pairsRepository.deletePair(pairId);
 
-    // The former partners no longer see each other online.
-    this.pairsGateway.notifyPairEnded(pair.user1_id, pair.user2_id);
+    // The former partners no longer see each other online, and no socket
+    // stays in the room of the deleted pair.
+    this.pairsGateway.notifyPairEnded(pairId, pair.user1_id, pair.user2_id);
 
     return deleted;
   }

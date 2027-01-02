@@ -316,10 +316,15 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.emitPresence(userAId, true, [userBId]);
   }
 
-  /** After a pair is deleted: each member gets `user-offline` for the other. */
-  notifyPairEnded(userAId: string, userBId: string) {
+  /**
+   * After a pair is deleted: each member gets `user-offline` for the other,
+   * then every socket leaves the room `pair:<pairId>`.
+   */
+  notifyPairEnded(pairId: string, userAId: string, userBId: string) {
     this.emitPresence(userBId, false, [userAId]);
     this.emitPresence(userAId, false, [userBId]);
+    const room = `pair:${pairId}`;
+    this.server.in(room).socketsLeave(room);
   }
 
   // ==================== Pair Request Events ====================

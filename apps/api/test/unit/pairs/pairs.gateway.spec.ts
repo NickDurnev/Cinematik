@@ -677,7 +677,8 @@ describe("PairsGateway", () => {
     const thirdUserId = "user-3";
     const fourthUserId = "user-4";
     const serverEmit = jest.fn();
-    let server: { to: jest.Mock; emit: jest.Mock };
+    const socketsLeave = jest.fn();
+    let server: { to: jest.Mock; emit: jest.Mock; in: jest.Mock };
 
     // A socket whose handshake passes for `userId`.
     const makeUserClient = (userId: string, id = `socket-${userId}`) => {
@@ -723,8 +724,9 @@ describe("PairsGateway", () => {
       mockUsersRepository.findById.mockImplementation(async (id: string) => ({
         id,
       }));
-      server = { to: jest.fn(), emit: jest.fn() };
+      server = { to: jest.fn(), emit: jest.fn(), in: jest.fn() };
       server.to.mockReturnValue({ emit: serverEmit });
+      server.in.mockReturnValue({ socketsLeave });
       gateway.server = server as unknown as Server;
     });
 
@@ -891,7 +893,7 @@ describe("PairsGateway", () => {
 
     describe("notifyPairEnded", () => {
       it("should send each member user-offline for the other", () => {
-        gateway.notifyPairEnded(memberId, otherMemberId);
+        gateway.notifyPairEnded(mockPair.id, memberId, otherMemberId);
 
         expect(sent()).toEqual([
           {
@@ -906,6 +908,16 @@ describe("PairsGateway", () => {
           },
         ]);
         expect(server.emit).not.toHaveBeenCalled();
+      });
+
+      it("should remove every socket from the pair room after the presence events", () => {
+        gateway.notifyPairEnded(mockPair.id, memberId, otherMemberId);
+
+        expect(server.in).toHaveBeenCalledWith(`pair:${mockPair.id}`);
+        expect(socketsLeave).toHaveBeenCalledWith(`pair:${mockPair.id}`);
+        expect(socketsLeave.mock.invocationCallOrder[0]).toBeGreaterThan(
+          serverEmit.mock.invocationCallOrder[1],
+        );
       });
     });
   });

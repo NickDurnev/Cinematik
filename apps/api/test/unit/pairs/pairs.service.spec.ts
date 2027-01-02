@@ -427,7 +427,7 @@ describe("PairsService", () => {
   });
 
   describe("deletePair", () => {
-    it("should delete the pair, then send presence end to both members", async () => {
+    it("should delete the pair, then end the pair presence and room with the pair id", async () => {
       mockPairsRepository.findPairById.mockResolvedValue(mockPair);
       mockPairsRepository.deletePair.mockResolvedValue(mockPair);
 
@@ -436,6 +436,7 @@ describe("PairsService", () => {
       expect(repository.deletePair).toHaveBeenCalledWith(mockPair.id);
       expect(result).toEqual(mockPair);
       expect(gateway.notifyPairEnded).toHaveBeenCalledWith(
+        mockPair.id,
         mockUser1.id,
         mockUser2.id,
       );
