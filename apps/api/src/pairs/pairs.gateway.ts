@@ -49,17 +49,17 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   private async admit(client: Socket): Promise<void> {
     try {
-      // Extract token from handshake auth or query
-      const token = client.handshake.auth.token || client.handshake.query.token;
+      // The token comes from the handshake auth only.
+      const token: unknown = client.handshake.auth?.token;
 
-      if (!token) {
+      if (typeof token !== "string" || !token) {
         this.logger.warn(`Client ${client.id} connection rejected: No token`);
         client.disconnect();
         return;
       }
 
       // Validate token
-      const userId = await this.validateToken(token as string);
+      const userId = await this.validateToken(token);
 
       // A failed read is not a refused token: it is logged as an error.
       let user: User | null = null;

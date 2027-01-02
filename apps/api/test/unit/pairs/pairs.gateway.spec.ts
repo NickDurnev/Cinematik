@@ -76,11 +76,16 @@ describe("PairsGateway", () => {
   describe("handleConnection", () => {
     const claims = { id: memberId, name: "Alice", email: "alice@example.com" };
 
-    const makeHandshakeClient = () => {
+    const makeHandshakeClient = (
+      handshake: {
+        auth: Record<string, unknown>;
+        query: Record<string, unknown>;
+      } = { auth: { token: "token" }, query: {} },
+    ) => {
       const client = {
         id: "socket-1",
         connected: true,
-        handshake: { auth: { token: "token" }, query: {} },
+        handshake,
         data: {},
         ...roomMembership("socket-1"),
         emit: jest.fn(),
@@ -214,6 +219,61 @@ describe("PairsGateway", () => {
       expect(client.disconnect).not.toHaveBeenCalled();
       expect(client.join).toHaveBeenCalledWith(`user:${memberId}`);
       expect(client.data.userId).toBe(memberId);
+    });
+
+    it("should connect the user of the token in the handshake auth", async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "access",
+      });
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient({
+        auth: { token: "auth-token" },
+        query: {},
+      });
+
+      await gateway.handleConnection(client);
+
+      expect(mockJwtService.verifyAsync).toHaveBeenCalledWith("auth-token");
+      expect(client.disconnect).not.toHaveBeenCalled();
+      expect(client.join).toHaveBeenCalledWith(`user:${memberId}`);
+    });
+
+    it("should disconnect a connection that sends the token only in the query", async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "access",
+      });
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient({
+        auth: {},
+        query: { token: "query-token" },
+      });
+
+      await gateway.handleConnection(client);
+
+      expect(mockJwtService.verifyAsync).not.toHaveBeenCalled();
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["an empty string", ""],
+      ["a number", 42],
+      ["an object", { token: "token" }],
+    ])("should disconnect a connection whose auth token is %s", async (_label, token) => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "access",
+      });
+      mockUsersRepository.findById.mockResolvedValue({ id: memberId });
+      const client = makeHandshakeClient({ auth: { token }, query: {} });
+
+      await gateway.handleConnection(client);
+
+      expect(mockJwtService.verifyAsync).not.toHaveBeenCalled();
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
     });
 
     it("should connect the user of a token without a type", async () => {
