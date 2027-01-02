@@ -63,15 +63,124 @@ describe("PairsGateway", () => {
   describe("handleConnection", () => {
     const claims = { id: memberId, name: "Alice", email: "alice@example.com" };
 
-    const makeHandshakeClient = () =>
-      ({
+    const makeHandshakeClient = () => {
+      const client = {
         id: "socket-1",
+        connected: true,
         handshake: { auth: { token: "token" }, query: {} },
         data: {},
         join: jest.fn(),
+        leave: jest.fn(),
         emit: jest.fn(),
-        disconnect: jest.fn(),
-      }) as unknown as Socket;
+        to: jest.fn().mockReturnValue({ emit }),
+        disconnect: jest.fn(() => {
+          client.connected = false;
+        }),
+      };
+      return client as unknown as Socket;
+    };
+
+    describe("client events that arrive during the handshake check", () => {
+      let resolveUser: (user: { id: string } | null) => void;
+
+      beforeEach(() => {
+        mockJwtService.verifyAsync.mockResolvedValue({
+          ...claims,
+          typ: "access",
+        });
+        mockUsersRepository.findById.mockReturnValue(
+          new Promise(resolve => {
+            resolveUser = resolve;
+          }),
+        );
+        mockPairsRepository.findPairById.mockResolvedValue(mockPair);
+      });
+
+      it("should join the pair room when join-pair arrives before the user is loaded", async () => {
+        const client = makeHandshakeClient();
+
+        const connecting = gateway.handleConnection(client);
+        const joining = gateway.handleJoinPair(client, pairId);
+        resolveUser({ id: memberId });
+        await Promise.all([connecting, joining]);
+
+        expect(client.join).toHaveBeenCalledWith(`pair:${pairId}`);
+        expect(emit).toHaveBeenCalledWith("pair-user-online", {
+          userId: memberId,
+          pairId,
+        });
+      });
+
+      it("should send the user id with pair-user-offline when leave-pair arrives before the user is loaded", async () => {
+        const client = makeHandshakeClient();
+
+        const connecting = gateway.handleConnection(client);
+        const leaving = gateway.handleLeavePair(client, pairId);
+        resolveUser({ id: memberId });
+        await Promise.all([connecting, leaving]);
+
+        expect(client.leave).toHaveBeenCalledWith(`pair:${pairId}`);
+        expect(emit).toHaveBeenCalledWith("pair-user-offline", {
+          userId: memberId,
+          pairId,
+        });
+      });
+
+      it("should send the user id with partner-typing when typing arrives before the user is loaded", async () => {
+        const client = makeHandshakeClient();
+
+        const connecting = gateway.handleConnection(client);
+        const typing = gateway.handleTyping(client, {
+          pairId,
+          isTyping: true,
+        });
+        resolveUser({ id: memberId });
+        await Promise.all([connecting, typing]);
+
+        expect(emit).toHaveBeenCalledWith("partner-typing", {
+          userId: memberId,
+          isTyping: true,
+        });
+        expect(emit).not.toHaveBeenCalledWith(
+          "partner-typing",
+          expect.objectContaining({ userId: undefined }),
+        );
+      });
+
+      it("should join no room and emit nothing when the handshake is refused after join-pair arrived", async () => {
+        const client = makeHandshakeClient();
+
+        const connecting = gateway.handleConnection(client);
+        const joining = gateway.handleJoinPair(client, pairId);
+        const leaving = gateway.handleLeavePair(client, pairId);
+        const typing = gateway.handleTyping(client, {
+          pairId,
+          isTyping: true,
+        });
+        resolveUser(null);
+        await Promise.all([connecting, joining, leaving, typing]);
+
+        expect(client.disconnect).toHaveBeenCalled();
+        expect(client.join).not.toHaveBeenCalled();
+        expect(mockPairsRepository.findPairById).not.toHaveBeenCalled();
+        expect(emit).not.toHaveBeenCalled();
+      });
+
+      it("should keep no presence entry and send no user-online when the socket closes during the check", async () => {
+        const client = makeHandshakeClient();
+
+        const connecting = gateway.handleConnection(client);
+        (client as unknown as { connected: boolean }).connected = false;
+        gateway.handleDisconnect(client);
+        resolveUser({ id: memberId });
+        await connecting;
+
+        expect(gateway.isUserOnline(memberId)).toBe(false);
+        expect(gateway.getOnlineUsers()).toEqual([]);
+        expect(client.join).not.toHaveBeenCalled();
+        expect(gateway.server.emit).not.toHaveBeenCalled();
+      });
+    });
 
     beforeEach(() => {
       gateway.server = { emit: jest.fn() } as unknown as Server;

@@ -41,7 +41,13 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   // ==================== Connection Handling ====================
 
-  async handleConnection(@ConnectedSocket() client: Socket) {
+  // The token check is the first entry of the socket's queue, set before any
+  // await, so a client event that arrives during the check runs after it.
+  handleConnection(@ConnectedSocket() client: Socket): Promise<void> {
+    return this.inOrder(client, () => this.admit(client));
+  }
+
+  private async admit(client: Socket): Promise<void> {
     try {
       // Extract token from handshake auth or query
       const token = client.handshake.auth.token || client.handshake.query.token;
@@ -60,6 +66,11 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
           `Client ${client.id} connection rejected: Invalid token`,
         );
         client.disconnect();
+        return;
+      }
+
+      // The socket can close while the user is read; a closed socket gets no presence.
+      if (!client.connected) {
         return;
       }
 
@@ -138,9 +149,9 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   // ==================== Presence ====================
 
-  // The join waits for a database read and the leave does not. The two handlers of
-  // one socket share a queue, so room changes take effect in the order the
-  // messages arrived. Other sockets do not wait.
+  // The handshake check and the join wait for database reads; the leave and
+  // typing do not. All of them share one queue per socket, so they take effect
+  // in the order they arrived, after the handshake check. Other sockets do not wait.
   private inOrder(
     client: Socket,
     work: () => Promise<void> | void,
@@ -202,12 +213,18 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() pairId: string,
   ): Promise<void> {
     return this.inOrder(client, () => {
+      const userId: string | undefined = client.data.userId;
+      // A socket whose handshake was refused has no user.
+      if (!userId) {
+        return;
+      }
+
       client.leave(`pair:${pairId}`);
-      this.logger.log(`User ${client.data.userId} left pair room ${pairId}`);
+      this.logger.log(`User ${userId} left pair room ${pairId}`);
 
       // Notify other user in the pair
       client.to(`pair:${pairId}`).emit("pair-user-offline", {
-        userId: client.data.userId,
+        userId,
         pairId,
       });
     });
@@ -384,10 +401,18 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleTyping(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { pairId: string; isTyping: boolean },
-  ) {
-    client.to(`pair:${data.pairId}`).emit("partner-typing", {
-      userId: client.data.userId,
-      isTyping: data.isTyping,
+  ): Promise<void> {
+    return this.inOrder(client, () => {
+      const userId: string | undefined = client.data.userId;
+      // A socket whose handshake was refused has no user.
+      if (!userId) {
+        return;
+      }
+
+      client.to(`pair:${data.pairId}`).emit("partner-typing", {
+        userId,
+        isTyping: data.isTyping,
+      });
     });
   }
 }
