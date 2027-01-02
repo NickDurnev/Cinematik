@@ -21,7 +21,7 @@ No socket event changes data. A user action is a REST call (`apps/api/src/pairs/
 ### Authentication
 
 1. The web app sends the access token in the handshake; `handleConnection` reads it.
-2. `validateToken` verifies the JWT with the `JwtService` of `AuthModule` (the same `JWT_SECRET` as REST), accepts it only as an access token (`typ` `"access"` or no `typ` claim, see [auth.md › Tokens](auth.md#tokens)), requires the `id` claim and loads the user row of that id.
+2. `validateToken` verifies the JWT with the `JwtService` of `AuthModule` (the same `JWT_SECRET` as REST), accepts it only as an access token (`typ` `"access"` or no `typ` claim, see [auth.md › Tokens](auth.md#tokens)), and requires the `id` claim. `handleConnection` then loads the user row of that id.
 3. No token, an invalid token, a refresh token or another `typ`, a missing `id` or no user row: the server logs a warning and calls `client.disconnect()`. The warning can hold the socket id, never a token value or a claim. When the user row cannot be read (a database error), the server logs an error that holds only the error name, and calls `client.disconnect()`.
 4. On success the server stores `client.data.userId`, adds the socket to its presence maps, joins the room `user:<id>`, broadcasts `user-online` and sends `online-users` to this socket. When the socket closed during the check, none of this happens.
 5. The client may emit right after `connect` (the web app emits `join-pair` in its `connect` handler). The check is the first entry of the socket's event queue (`inOrder` in the gateway), so `join-pair`, `leave-pair` and `typing` that arrive during the check run after it, in the order they arrived. After a refused check they do nothing.
