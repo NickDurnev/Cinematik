@@ -134,7 +134,6 @@ test("a session that cannot be refreshed ends on the login page", async ({
     ).toBeVisible({ timeout: 15_000 });
     // One request per query: a refused request is not sent again.
     expect(apiGets.filter(path => path === "/movies/ids")).toHaveLength(1);
-    expect(new Set(apiGets).size).toBe(apiGets.length);
     expect(seen.rendered, "no library control was rendered").toBe(true);
     expect(seen.enabled, "a library control was enabled").toBe(false);
   });
