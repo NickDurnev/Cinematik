@@ -91,7 +91,7 @@ apiClient.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      let accessToken: string;
+      let accessToken: unknown;
       try {
         const response = await axios.post(
           `${apiClient.defaults.baseURL}/auth/refresh`,
@@ -99,16 +99,28 @@ apiClient.interceptors.response.use(
             refresh_token: refreshToken,
           },
         );
-        accessToken = response.data.data.access_token;
+        accessToken = response.data?.data?.access_token;
       } catch (refreshError) {
-        // Only a refusal of the refresh token (a 4xx answer) ends the session.
-        // After a network failure or a 5xx the cookies stay.
+        // Only a refusal of the refresh token (a 4xx answer) ends the session,
+        // and only while the cookie still holds the token that this call sent:
+        // a sign-in in the meantime keeps its new cookies. After a network
+        // failure or a 5xx the cookies stay.
         const status = isAxiosError(refreshError)
           ? refreshError.response?.status
           : undefined;
-        if (status !== undefined && status >= 400 && status < 500) {
+        if (
+          status !== undefined &&
+          status >= 400 &&
+          status < 500 &&
+          (await getCookie("refreshToken")) === refreshToken
+        ) {
           clearAuthTokens();
         }
+        return Promise.reject(error);
+      }
+
+      // An answer without an access token changes nothing.
+      if (typeof accessToken !== "string" || !accessToken) {
         return Promise.reject(error);
       }
 
