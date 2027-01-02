@@ -59,7 +59,22 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
 
       // Validate token
-      const user = await this.validateToken(token as string);
+      const userId = await this.validateToken(token as string);
+
+      // A failed read is not a refused token: it is logged as an error.
+      let user: User | null = null;
+      if (userId) {
+        try {
+          user = await this.usersRepository.findById(userId);
+        } catch (error) {
+          const name = error instanceof Error ? error.name : "unknown error";
+          this.logger.error(
+            `Socket handshake: the user lookup failed (${name})`,
+          );
+          client.disconnect();
+          return;
+        }
+      }
 
       if (!user) {
         this.logger.warn(
@@ -128,7 +143,8 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Client ${client.id} disconnected`);
   }
 
-  private async validateToken(token: string): Promise<User | null> {
+  /** The user id of a valid access token, or null for a refused token. */
+  private async validateToken(token: string): Promise<string | null> {
     try {
       const payload =
         await this.jwtService.verifyAsync<Partial<JwtPayload>>(token);
@@ -141,7 +157,7 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.logger.warn("JWT payload missing user id");
         return null;
       }
-      return await this.usersRepository.findById(userId);
+      return userId;
     } catch {
       return null;
     }

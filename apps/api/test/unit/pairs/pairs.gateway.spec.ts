@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Server, Socket } from "socket.io";
@@ -251,6 +252,38 @@ describe("PairsGateway", () => {
 
       expect(client.disconnect).toHaveBeenCalled();
       expect(client.join).not.toHaveBeenCalled();
+    });
+
+    it("should log an error, not a refused token, and disconnect when the user lookup fails", async () => {
+      mockJwtService.verifyAsync.mockResolvedValue({
+        ...claims,
+        typ: "access",
+      });
+      mockUsersRepository.findById.mockRejectedValue(
+        new TypeError("lookup failed for user-1"),
+      );
+      const errorLog = jest
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => undefined);
+      const warnLog = jest
+        .spyOn(Logger.prototype, "warn")
+        .mockImplementation(() => undefined);
+      const client = makeHandshakeClient();
+
+      await gateway.handleConnection(client);
+
+      expect(errorLog).toHaveBeenCalledWith(
+        "Socket handshake: the user lookup failed (TypeError)",
+      );
+      expect(warnLog).not.toHaveBeenCalledWith(
+        expect.stringContaining("Invalid token"),
+      );
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+      expect(gateway.isUserOnline(memberId)).toBe(false);
+      expect(gateway.getOnlineUsers()).toEqual([]);
+      errorLog.mockRestore();
+      warnLog.mockRestore();
     });
   });
 
