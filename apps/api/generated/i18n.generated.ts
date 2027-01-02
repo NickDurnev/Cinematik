@@ -32,6 +32,9 @@ export type I18nTranslations = {
     emailConfirmedSuccessfully: string;
     confirmEmailFailed: string;
     emailNotConfirmed: string;
+    currentPasswordRequired: string;
+    currentPasswordWrong: string;
+    setPasswordWithReset: string;
   };
   content: {
     movieAlreadyInLibrary: string;

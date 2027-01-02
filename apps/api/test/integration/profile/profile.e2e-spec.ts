@@ -86,7 +86,11 @@ describe("Profile API (e2e)", () => {
       const response = await request(t.app.getHttpServer())
         .patch("/profile")
         .set("Authorization", `Bearer ${accessToken}`)
-        .send({ name: user.name, email: newEmail })
+        .send({
+          name: user.name,
+          email: newEmail,
+          currentPassword: credentials.password,
+        })
         .expect(200);
 
       expect(response.body.data).toEqual(
@@ -101,6 +105,194 @@ describe("Profile API (e2e)", () => {
 
       await authHelper.confirmEmail(token);
       await authHelper.signIn(newEmail, credentials.password);
+    });
+  });
+
+  describe("PATCH /profile with the current password", () => {
+    const NEW_PASSWORD = "NewPass456!";
+
+    const patchProfile = (accessToken: string, body: object) =>
+      request(t.app.getHttpServer())
+        .patch("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send(body);
+
+    const signInStatus = (email: string, password: string) =>
+      request(t.app.getHttpServer())
+        .post("/auth/signin")
+        .send({ email, password })
+        .then(response => response.status);
+
+    it("should change the password when the current password is right", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: user.email,
+        newPassword: NEW_PASSWORD,
+        currentPassword: credentials.password,
+      }).expect(200);
+
+      expect(await signInStatus(user.email, NEW_PASSWORD)).toBe(200);
+      expect(await signInStatus(user.email, credentials.password)).toBe(401);
+    });
+
+    it("should return 401 and keep the password when the current password is wrong", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: user.email,
+        newPassword: NEW_PASSWORD,
+        currentPassword: "WrongPass123",
+      }).expect(401);
+
+      expect(await signInStatus(user.email, credentials.password)).toBe(200);
+      expect(await signInStatus(user.email, NEW_PASSWORD)).toBe(401);
+    });
+
+    it("should return 400 when newPassword comes without currentPassword", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: user.email,
+        newPassword: NEW_PASSWORD,
+      }).expect(400);
+
+      expect(await signInStatus(user.email, credentials.password)).toBe(200);
+    });
+
+    it("should return 400 when currentPassword is an empty string", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: user.email,
+        newPassword: NEW_PASSWORD,
+        currentPassword: "",
+      }).expect(400);
+    });
+
+    it("should return 400 when the e-mail changes without currentPassword", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: `other_${user.email}`,
+      }).expect(400);
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      expect(profile.body.data).toEqual(
+        expect.objectContaining({ email: user.email, email_confirmed: true }),
+      );
+    });
+
+    it("should change the e-mail when the current password is right", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+      const newEmail = `other_${user.email}`;
+
+      const response = await patchProfile(accessToken, {
+        name: user.name,
+        email: newEmail,
+        currentPassword: credentials.password,
+      }).expect(200);
+
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ email: newEmail, email_confirmed: false }),
+      );
+    });
+
+    it("should return 401 and keep the e-mail and the password when both change with a wrong current password", async () => {
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
+
+      await patchProfile(accessToken, {
+        name: user.name,
+        email: `other_${user.email}`,
+        newPassword: NEW_PASSWORD,
+        currentPassword: "WrongPass123",
+      }).expect(401);
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      expect(profile.body.data).toEqual(
+        expect.objectContaining({ email: user.email, email_confirmed: true }),
+      );
+      expect(await signInStatus(user.email, credentials.password)).toBe(200);
+      expect(await signInStatus(user.email, NEW_PASSWORD)).toBe(401);
+    });
+
+    it("should change the name without currentPassword", async () => {
+      const { accessToken, user } = await authHelper.createConfirmedUser();
+
+      const response = await patchProfile(accessToken, {
+        name: "Renamed User",
+        email: user.email,
+      }).expect(200);
+
+      expect(response.body.data).toEqual(
+        expect.objectContaining({ name: "Renamed User", email: user.email }),
+      );
+    });
+
+    describe("an account created by Google sign-in", () => {
+      let accessToken: string;
+      let email: string;
+
+      beforeAll(async () => {
+        email = "google-profile@example.com";
+        t.google.accept("google-code-profile", {
+          email,
+          name: "Google Profile",
+          picture: null,
+        });
+        const response = await request(t.app.getHttpServer())
+          .post("/auth/social")
+          .send({ code: "google-code-profile" })
+          .expect(201);
+        accessToken = response.body.data.tokens.access_token;
+      });
+
+      it("should return 400 with the reset hint when the e-mail changes", async () => {
+        const response = await patchProfile(accessToken, {
+          name: "Google Profile",
+          email: `other_${email}`,
+        }).expect(400);
+
+        expect(response.body.message).toEqual(
+          expect.stringContaining("Forgot your password"),
+        );
+      });
+
+      it("should return 400 with the reset hint when the password changes", async () => {
+        const response = await patchProfile(accessToken, {
+          name: "Google Profile",
+          email,
+          newPassword: NEW_PASSWORD,
+          currentPassword: "AnyPass123",
+        }).expect(400);
+
+        expect(response.body.message).toEqual(
+          expect.stringContaining("Forgot your password"),
+        );
+      });
+
+      it("should change the name", async () => {
+        await patchProfile(accessToken, {
+          name: "Google Renamed",
+          email,
+        }).expect(200);
+      });
     });
   });
 

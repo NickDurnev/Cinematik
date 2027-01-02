@@ -323,7 +323,8 @@ describe("Auth API (e2e)", () => {
     });
 
     it("should return 409 and keep the account when it waits for the confirmation of a new e-mail", async () => {
-      const { accessToken, user } = await authHelper.createConfirmedUser();
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
       const auth = { Authorization: `Bearer ${accessToken}` };
       await request(t.app.getHttpServer())
         .post("/movies")
@@ -334,7 +335,11 @@ describe("Auth API (e2e)", () => {
       await request(t.app.getHttpServer())
         .patch("/profile")
         .set(auth)
-        .send({ name: user.name, email: newEmail })
+        .send({
+          name: user.name,
+          email: newEmail,
+          currentPassword: credentials.password,
+        })
         .expect(200);
 
       await request(t.app.getHttpServer())
@@ -496,12 +501,17 @@ describe("Auth API (e2e)", () => {
     });
 
     it("should stay true when the profile e-mail changes", async () => {
-      const { accessToken, user } = await authHelper.createConfirmedUser();
+      const { accessToken, user, credentials } =
+        await authHelper.createConfirmedUser();
 
       await request(t.app.getHttpServer())
         .patch("/profile")
         .set("Authorization", `Bearer ${accessToken}`)
-        .send({ name: user.name, email: `changed_${user.email}` })
+        .send({
+          name: user.name,
+          email: `changed_${user.email}`,
+          currentPassword: credentials.password,
+        })
         .expect(200);
 
       expect(await confirmedOnce(user.id)).toBe(true);

@@ -1,6 +1,13 @@
-import { Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import * as bcrypt from "bcrypt";
+import { I18nContext, I18nService } from "nestjs-i18n";
 
+import { User } from "@/auth/schema";
 import UsersRepository from "@/auth/user.repository";
 import EmailService from "@/common/services/email.service";
 import FormatDataService from "@/common/services/format-data.service";
@@ -9,6 +16,8 @@ import { UserData } from "@/types";
 
 import { UpdateProfileDto } from "./dto";
 import ProfileRepository from "./profile.repository";
+
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 @Injectable()
 class ProfileService {
@@ -19,6 +28,7 @@ class ProfileService {
     private emailService: EmailService,
     private tokenService: TokenService,
     private configService: ConfigService,
+    private i18n: I18nService,
   ) {}
 
   async getProfile(userId: string): Promise<UserData> {
@@ -33,16 +43,22 @@ class ProfileService {
     updateProfileDto: UpdateProfileDto,
   ): Promise<UserData> {
     const currentProfile = await this.profileRepository.getProfile(id);
+    const { name, email, newPassword, currentPassword } = updateProfileDto;
 
+    // An e-mail that matches the stored one, ignoring case and outer spaces,
+    // is not a change: the stored e-mail stays as it is.
     const isEmailChanged =
-      updateProfileDto.email && updateProfileDto.email !== currentProfile.email;
+      !!email && normalizeEmail(email) !== normalizeEmail(currentProfile.email);
 
-    const profile = await this.profileRepository.updateProfile(
-      id,
-      isEmailChanged
-        ? { ...updateProfileDto, email_confirmed: false }
-        : updateProfileDto,
-    );
+    if (newPassword || isEmailChanged) {
+      await this.checkCurrentPassword(currentProfile, currentPassword);
+    }
+
+    const profile = await this.profileRepository.updateProfile(id, {
+      name,
+      ...(isEmailChanged && { email, email_confirmed: false }),
+      ...(newPassword && { newPassword }),
+    });
 
     if (isEmailChanged) {
       // Generate confirmation token
@@ -70,6 +86,35 @@ class ProfileService {
 
     const userData = await this.formatDataService.formatUserData(profile);
     return userData;
+  }
+
+  /**
+   * A change of the password or the e-mail needs the current password. An
+   * account without a password sets one through the password reset first.
+   */
+  private async checkCurrentPassword(
+    user: User,
+    currentPassword: string | undefined,
+  ): Promise<void> {
+    const { lang } = I18nContext.current();
+
+    if (!user.password) {
+      throw new BadRequestException(
+        this.i18n.t("auth.setPasswordWithReset", { lang }),
+      );
+    }
+
+    if (!currentPassword) {
+      throw new BadRequestException(
+        this.i18n.t("auth.currentPasswordRequired", { lang }),
+      );
+    }
+
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      throw new UnauthorizedException(
+        this.i18n.t("auth.currentPasswordWrong", { lang }),
+      );
+    }
   }
 
   async deleteProfile(id: string): Promise<void> {

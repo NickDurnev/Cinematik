@@ -1,4 +1,4 @@
-import { ExecutionContext } from "@nestjs/common";
+import { ExecutionContext, Logger } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Test, TestingModule } from "@nestjs/testing";
 import { I18nService } from "nestjs-i18n";
@@ -116,6 +116,28 @@ describe("ProfileController", () => {
         updateDto,
       );
       expect(result).toEqual(updatedProfile);
+    });
+
+    it("should log the field names and not the password values when the profile updates", async () => {
+      const verbose = jest
+        .spyOn(Logger.prototype, "verbose")
+        .mockImplementation(() => undefined);
+      const updateDto: UpdateProfileDto = {
+        name: "Updated Name",
+        email: "updated@example.com",
+        newPassword: "NewPassValue456!",
+        currentPassword: "CurrentPassValue123",
+      };
+      mockProfilesService.updateProfile.mockResolvedValue(mockUserData);
+
+      await controller.updateReviewById(updateDto, mockUser);
+
+      const logged = verbose.mock.calls.map(args => String(args[0])).join("\n");
+      expect(logged).toContain("newPassword");
+      expect(logged).toContain("currentPassword");
+      expect(logged).not.toContain("NewPassValue456!");
+      expect(logged).not.toContain("CurrentPassValue123");
+      verbose.mockRestore();
     });
 
     it("should handle profile not found during update", async () => {

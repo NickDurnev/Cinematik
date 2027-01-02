@@ -24,6 +24,23 @@ class ProfileRepository {
 
   private logger = new Logger("ProfileRepository");
 
+  /**
+   * The detail that the logs of this repository print for a failed query: the
+   * database error code when there is one, else the error name.
+   */
+  private errorDetail(error: unknown): string {
+    const failed = error as {
+      code?: unknown;
+      name?: unknown;
+      cause?: { code?: unknown };
+    };
+    const code = failed?.cause?.code ?? failed?.code;
+    if (typeof code === "string" && code.length > 0) {
+      return `code ${code}`;
+    }
+    return typeof failed?.name === "string" ? failed.name : "unknown error";
+  }
+
   async getProfile(userId: string): Promise<User> {
     try {
       const profile = await this.database
@@ -40,7 +57,9 @@ class ProfileRepository {
 
   async updateProfile(
     userId: string,
-    updateProfileDto: UpdateProfileDto & { email_confirmed?: boolean },
+    updateProfileDto: Partial<
+      Pick<UpdateProfileDto, "name" | "email" | "newPassword">
+    > & { email_confirmed?: boolean },
   ): Promise<User> {
     const { name, email, newPassword, email_confirmed } = updateProfileDto;
 
@@ -73,8 +92,8 @@ class ProfileRepository {
       return updatedProfile;
     } catch (error) {
       this.logger.error(
-        `Failed to update profile ${userId}. UpdateDto: ${JSON.stringify(UpdateProfileDto)}`,
-        error.stack,
+        `Failed to update profile ${userId}. Fields: ${Object.keys(updateProfileDto).join(", ")}`,
+        this.errorDetail(error),
       );
       throw new InternalServerErrorException();
     }
@@ -103,10 +122,7 @@ class ProfileRepository {
 
       return foundUsers;
     } catch (error) {
-      this.logger.error(
-        `Failed to search users with query: ${query}`,
-        error.stack,
-      );
+      this.logger.error("Failed to search users", this.errorDetail(error));
       throw new InternalServerErrorException();
     }
   }

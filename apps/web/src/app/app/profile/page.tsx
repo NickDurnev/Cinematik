@@ -15,7 +15,13 @@ import { useUserStore } from "@/hooks/stores";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/libs/tailwind-merge";
 import { useUpdateUserProfile } from "@/services/user/query-hooks";
-import { nameSchema } from "@/services/user/schemas";
+import {
+  currentPasswordSchema,
+  hasNewPassword,
+  isCurrentPasswordNeeded,
+  isEmailChanged,
+  nameSchema,
+} from "@/services/user/schemas";
 import { Option } from "@/types/general";
 import { LanguageEnum } from "@/types/user";
 import { addCookie, clearAuthTokens } from "@/utils/cookies";
@@ -50,15 +56,19 @@ const ProfilePage = () => {
       language: (currentLocale as LanguageEnum) || LanguageEnum.EN,
       newPassword: "",
       confirmPassword: "",
+      currentPassword: "",
     },
     onSubmit: ({ value }) => {
-      const isEmailChanged = value.email !== user?.email;
+      const emailChanged = isEmailChanged(value.email, user?.email);
 
       const payload = {
         name: value.name,
         email: value.email,
-        ...(value.newPassword.trim().length && {
+        ...(hasNewPassword(value.newPassword) && {
           newPassword: value.newPassword,
+        }),
+        ...(isCurrentPasswordNeeded(value, user?.email) && {
+          currentPassword: value.currentPassword,
         }),
       };
 
@@ -66,8 +76,13 @@ const ProfilePage = () => {
         updateUserProfile(payload, {
           onSuccess: () => {
             addCookie({ name: "NEXT_LOCALE", value: value.language });
+            // The saved password fields start empty and untouched again, so
+            // the current password field hides until the next change.
+            form.resetField("newPassword");
+            form.resetField("confirmPassword");
+            form.resetField("currentPassword");
 
-            if (isEmailChanged) {
+            if (emailChanged) {
               toast.info(tAuth("confirmEmailInfo"));
 
               setTimeout(() => {
@@ -94,6 +109,25 @@ const ProfilePage = () => {
       return tApp("passwordsDoNotMatch");
     }
     return;
+  };
+
+  const validateCurrentPassword = ({ value }: { value: string }) => {
+    if (!isCurrentPasswordNeeded(form.state.values, user?.email)) {
+      return;
+    }
+    // The field appears while the user types a new password or an e-mail:
+    // it shows an error after the user visited it or tried to send the form.
+    const isTouched = form.getFieldMeta("currentPassword")?.isTouched;
+    const isSendTried =
+      form.state.submissionAttempts > 0 && !form.state.isSubmitted;
+    if (!isTouched && !isSendTried) {
+      return;
+    }
+    const result = currentPasswordSchema({
+      required: tApp("currentPasswordRequired"),
+      tooLong: tApp("currentPasswordTooLong"),
+    }).safeParse(value);
+    return result.success ? undefined : result.error.issues[0]?.message;
   };
 
   return (
@@ -217,6 +251,43 @@ const ProfilePage = () => {
                   />
                 )}
               </form.Field>
+
+              <form.Subscribe
+                selector={state =>
+                  isCurrentPasswordNeeded(state.values, user?.email)
+                }
+              >
+                {isNeeded => (
+                  <form.Field
+                    name="currentPassword"
+                    validators={{
+                      onChangeListenTo: ["newPassword", "email"],
+                      onChange: validateCurrentPassword,
+                    }}
+                  >
+                    {field =>
+                      isNeeded && (
+                        <Input
+                          label={tApp("currentPassword")}
+                          type="password"
+                          autoComplete="current-password"
+                          value={field.state.value}
+                          onChange={e => field.handleChange(e.target.value)}
+                          onBlur={field.handleBlur}
+                          required
+                          error={field.state.meta.errors.length > 0}
+                          helperText={
+                            field.state.meta.errors[0] ??
+                            tApp("currentPasswordHint", {
+                              forgotPassword: tAuth("forgotPassword"),
+                            })
+                          }
+                        />
+                      )
+                    }
+                  </form.Field>
+                )}
+              </form.Subscribe>
             </div>
           </div>
 

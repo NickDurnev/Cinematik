@@ -45,6 +45,15 @@ The API checks the rows in this order: first an account with a password and an a
 
 E-mails go through Resend (`EmailService`, `apps/api/src/common/services/email.service.ts`) with the templates in `apps/api/src/common/templates/`. A profile e-mail change (`PATCH /profile`) also sets `email_confirmed: false` and sends a confirmation e-mail; `email_confirmed_once` stays as it is. Confirming an e-mail (`GET /auth/confirm-email`) sets both `email_confirmed` and `email_confirmed_once` to true.
 
+## Profile changes
+
+`PATCH /profile` `{ name, email, newPassword?, currentPassword? }` (`ProfileService.updateProfile`, `apps/api/src/profile/profile.service.ts`) asks for the current password before it changes the password or the e-mail:
+
+- `currentPassword` is needed when the body has `newPassword`, or when `email` differs from the stored e-mail. The API compares the e-mails without case and outer spaces; an equal e-mail is not a change and the stored e-mail stays as it is. A change of `name` only never needs it.
+- When it is needed, the API checks in this order: the account has no password (an account created by Google sign-in) → 400 `auth.setPasswordWithReset`, which tells the user to set a password with "Forgot your password" first; `currentPassword` is missing → 400 `auth.currentPasswordRequired`; bcrypt compare with the stored hash fails → 401 `auth.currentPasswordWrong`. Nothing changes in these cases.
+- `currentPassword`, when sent, must be a non-empty string of at most 32 characters (400 otherwise). It is never stored.
+- The controller and the repository log only the field names of the body. A failed update logs a fixed text with the field names and the database error code (or the error name), never the values or the query.
+
 ## Guards
 
 - `AuthModule` (`apps/api/src/auth/auth.module.ts`) registers Passport with the default strategy `jwt` and a `JwtModule` with `JWT_SECRET`. Other modules import `AuthModule` to use the guard and `JwtService`.
