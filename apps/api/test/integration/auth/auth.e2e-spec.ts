@@ -1,3 +1,4 @@
+import { JwtService } from "@nestjs/jwt";
 import * as request from "supertest";
 
 import { createTestApp, TestApp } from "../../helpers/app.helper";
@@ -204,6 +205,60 @@ describe("Auth API (e2e)", () => {
         .post("/auth/refresh")
         .send({ refresh_token: "dummy_token" })
         .expect(401);
+    });
+
+    it("should return 401 when the body holds an access token", async () => {
+      const { accessToken } = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .post("/auth/refresh")
+        .send({ refresh_token: accessToken })
+        .expect(401);
+    });
+
+    it("should return 401 when the user of the refresh token was deleted", async () => {
+      const { accessToken, refreshToken } =
+        await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .delete("/profile")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+
+      await request(t.app.getHttpServer())
+        .post("/auth/refresh")
+        .send({ refresh_token: refreshToken })
+        .expect(401);
+    });
+  });
+
+  describe("token types", () => {
+    it("should return 401 on GET /profile when the Bearer token is a refresh token", async () => {
+      const { refreshToken } = await authHelper.createConfirmedUser();
+
+      await request(t.app.getHttpServer())
+        .get("/profile")
+        .set("Authorization", `Bearer ${refreshToken}`)
+        .expect(401);
+    });
+
+    it("should accept a token without a type on GET /profile and on POST /auth/refresh", async () => {
+      const { user } = await authHelper.createConfirmedUser();
+      const untyped = t.app
+        .get(JwtService)
+        .sign({ id: user.id, name: user.name, email: user.email });
+
+      const profile = await request(t.app.getHttpServer())
+        .get("/profile")
+        .set("Authorization", `Bearer ${untyped}`)
+        .expect(200);
+      expect(profile.body.data.id).toBe(user.id);
+
+      const refreshed = await request(t.app.getHttpServer())
+        .post("/auth/refresh")
+        .send({ refresh_token: untyped })
+        .expect(200);
+      expect(refreshed.body.data.access_token).toEqual(expect.any(String));
     });
   });
 

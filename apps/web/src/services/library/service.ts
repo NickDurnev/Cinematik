@@ -29,7 +29,7 @@ export const getLibraryMovies = async ({
     return response.data;
   } catch (error) {
     const errorMessage = ErrorHelper.getMessage(error);
-    throw new Error(errorMessage ?? "Failed to get movies");
+    throw new Error(errorMessage ?? "Failed to get movies", { cause: error });
   }
 };
 
@@ -43,7 +43,7 @@ export const getAllLibraryMovies = async (): Promise<
     return response.data;
   } catch (error) {
     const errorMessage = ErrorHelper.getMessage(error);
-    throw new Error(errorMessage ?? "Failed to get movies");
+    throw new Error(errorMessage ?? "Failed to get movies", { cause: error });
   }
 };
 

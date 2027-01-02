@@ -23,7 +23,7 @@ import {
   AuthSignInDto,
   AuthSocialDto,
 } from "./dto/auth-credentials.dto";
-import { JwtPayload } from "./jwt-payload.interface";
+import { isTokenOfType, JwtPayload } from "./jwt-payload.interface";
 import UsersRepository from "./user.repository";
 
 const NAME_MIN_LENGTH = 2;
@@ -217,45 +217,72 @@ export class AuthService {
   async refreshAccessToken(
     refreshToken: string,
   ): Promise<Pick<TokensData, "access_token" | "access_token_expires">> {
-    try {
-      const payload = this.jwtService.verify(refreshToken, {
-        secret: this.configService.get("JWT_SECRET"),
-      });
-
-      // Return time remaining in seconds
-      const accessTokenExpires = 60 * 60; // 60 minutes in seconds
-
-      const accessToken: string = await this.jwtService.sign(
-        {
-          id: payload.id,
-          name: payload.name,
-          email: payload.email,
-        },
-        { expiresIn: "60m" },
-      );
-      return {
-        access_token: accessToken,
-        access_token_expires: accessTokenExpires,
-      };
-    } catch (_) {
-      throw new UnauthorizedException(
+    const invalidRefreshToken = () =>
+      new UnauthorizedException(
         this.i18n.t("auth.invalidRefreshToken", {
           lang: I18nContext.current().lang,
         }),
       );
+
+    let payload: Partial<JwtPayload>;
+    try {
+      payload = this.jwtService.verify(refreshToken, {
+        secret: this.configService.get("JWT_SECRET"),
+      });
+    } catch (_) {
+      throw invalidRefreshToken();
     }
+
+    if (
+      !isTokenOfType(payload, "refresh") ||
+      typeof payload.id !== "string" ||
+      !payload.id
+    ) {
+      throw invalidRefreshToken();
+    }
+
+    // The new access token carries the current row, not the old claims.
+    const user = await this.usersRepository.findById(payload.id);
+    if (!user) {
+      throw invalidRefreshToken();
+    }
+
+    // Return time remaining in seconds
+    const accessTokenExpires = 60 * 60; // 60 minutes in seconds
+
+    const accessToken: string = await this.jwtService.sign(
+      {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        typ: "access",
+      } satisfies JwtPayload,
+      {
+        expiresIn: "60m",
+        secret: this.configService.get("JWT_SECRET"),
+      },
+    );
+    return {
+      access_token: accessToken,
+      access_token_expires: accessTokenExpires,
+    };
   }
 
-  generateTokens = async (payload: JwtPayload): Promise<TokensData> => {
+  generateTokens = async (
+    claims: Omit<JwtPayload, "typ">,
+  ): Promise<TokensData> => {
     // Return time remaining in seconds
     const accessTokenExpires = 60 * 60; // 60 minutes in seconds
     const refreshTokenExpires = 7 * 24 * 60 * 60; // 7 days in seconds
 
-    const accessToken: string = await this.jwtService.sign(payload, {
+    const accessPayload: JwtPayload = { ...claims, typ: "access" };
+    const refreshPayload: JwtPayload = { ...claims, typ: "refresh" };
+
+    const accessToken: string = await this.jwtService.sign(accessPayload, {
       expiresIn: "60m",
       secret: this.configService.get("JWT_SECRET"),
     });
-    const refreshToken: string = await this.jwtService.sign(payload, {
+    const refreshToken: string = await this.jwtService.sign(refreshPayload, {
       expiresIn: "7d",
       secret: this.configService.get("JWT_SECRET"),
     });

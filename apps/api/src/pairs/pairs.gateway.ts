@@ -11,24 +11,12 @@ import {
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 
+import { isTokenOfType, JwtPayload } from "@/auth/jwt-payload.interface";
 import { User } from "@/auth/schema";
+import UsersRepository from "@/auth/user.repository";
 
 import { PairsRepository } from "./pairs.repository";
 import type { PairMatch, PairRequest, PairSession } from "./schema";
-
-// Simple auth guard for WebSocket
-export class WsAuthGuard {
-  constructor(private jwtService: JwtService) {}
-
-  async validateToken(token: string): Promise<User | null> {
-    try {
-      const payload = await this.jwtService.verifyAsync(token);
-      return payload as User;
-    } catch {
-      return null;
-    }
-  }
-}
 
 @WebSocketGateway({
   cors: {
@@ -48,11 +36,18 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private jwtService: JwtService,
     private pairsRepository: PairsRepository,
+    private usersRepository: UsersRepository,
   ) {}
 
   // ==================== Connection Handling ====================
 
-  async handleConnection(@ConnectedSocket() client: Socket) {
+  // The token check is the first entry of the socket's queue, set before any
+  // await, so a client event that arrives during the check runs after it.
+  handleConnection(@ConnectedSocket() client: Socket): Promise<void> {
+    return this.inOrder(client, () => this.admit(client));
+  }
+
+  private async admit(client: Socket): Promise<void> {
     try {
       // Extract token from handshake auth or query
       const token = client.handshake.auth.token || client.handshake.query.token;
@@ -64,13 +59,33 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
 
       // Validate token
-      const user = await this.validateToken(token as string);
+      const userId = await this.validateToken(token as string);
+
+      // A failed read is not a refused token: it is logged as an error.
+      let user: User | null = null;
+      if (userId) {
+        try {
+          user = await this.usersRepository.findById(userId);
+        } catch (error) {
+          const name = error instanceof Error ? error.name : "unknown error";
+          this.logger.error(
+            `Socket handshake: the user lookup failed (${name})`,
+          );
+          client.disconnect();
+          return;
+        }
+      }
 
       if (!user) {
         this.logger.warn(
           `Client ${client.id} connection rejected: Invalid token`,
         );
         client.disconnect();
+        return;
+      }
+
+      // The socket can close while the user is read; a closed socket gets no presence.
+      if (!client.connected) {
         return;
       }
 
@@ -128,19 +143,21 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Client ${client.id} disconnected`);
   }
 
-  private async validateToken(token: string): Promise<User | null> {
+  /** The user id of a valid access token, or null for a refused token. */
+  private async validateToken(token: string): Promise<string | null> {
     try {
-      const payload = await this.jwtService.verifyAsync(token);
+      const payload =
+        await this.jwtService.verifyAsync<Partial<JwtPayload>>(token);
+      if (!isTokenOfType(payload, "access")) {
+        this.logger.warn("JWT payload is not an access token");
+        return null;
+      }
       const userId = payload.id;
-      if (!userId) {
+      if (typeof userId !== "string" || !userId) {
         this.logger.warn("JWT payload missing user id");
         return null;
       }
-      return {
-        id: userId,
-        name: payload.name,
-        email: payload.email,
-      } as User;
+      return userId;
     } catch {
       return null;
     }
@@ -148,9 +165,9 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   // ==================== Presence ====================
 
-  // The join waits for a database read and the leave does not. The two handlers of
-  // one socket share a queue, so room changes take effect in the order the
-  // messages arrived. Other sockets do not wait.
+  // The handshake check and the join wait for database reads; the leave and
+  // typing do not. All of them share one queue per socket, so they take effect
+  // in the order they arrived, after the handshake check. Other sockets do not wait.
   private inOrder(
     client: Socket,
     work: () => Promise<void> | void,
@@ -212,12 +229,18 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() pairId: string,
   ): Promise<void> {
     return this.inOrder(client, () => {
+      const userId: string | undefined = client.data.userId;
+      // A socket whose handshake was refused has no user.
+      if (!userId) {
+        return;
+      }
+
       client.leave(`pair:${pairId}`);
-      this.logger.log(`User ${client.data.userId} left pair room ${pairId}`);
+      this.logger.log(`User ${userId} left pair room ${pairId}`);
 
       // Notify other user in the pair
       client.to(`pair:${pairId}`).emit("pair-user-offline", {
-        userId: client.data.userId,
+        userId,
         pairId,
       });
     });
@@ -394,10 +417,18 @@ export class PairsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleTyping(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { pairId: string; isTyping: boolean },
-  ) {
-    client.to(`pair:${data.pairId}`).emit("partner-typing", {
-      userId: client.data.userId,
-      isTyping: data.isTyping,
+  ): Promise<void> {
+    return this.inOrder(client, () => {
+      const userId: string | undefined = client.data.userId;
+      // A socket whose handshake was refused has no user.
+      if (!userId) {
+        return;
+      }
+
+      client.to(`pair:${data.pairId}`).emit("partner-typing", {
+        userId,
+        isTyping: data.isTyping,
+      });
     });
   }
 }

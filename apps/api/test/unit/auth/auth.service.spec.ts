@@ -291,6 +291,7 @@ describe("AuthService", () => {
           id: "new-user",
           name: googleProfile.name,
           email: googleProfile.email,
+          typ: "access",
         },
         expect.any(Object),
       );
@@ -366,6 +367,7 @@ describe("AuthService", () => {
           id: "existing-user",
           name: existing.name,
           email: existing.email,
+          typ: "access",
         },
         expect.any(Object),
       );
@@ -475,7 +477,12 @@ describe("AuthService", () => {
         existing,
       );
       expect(mockJwtService.sign).toHaveBeenCalledWith(
-        { id: "google-user", name: existing.name, email: existing.email },
+        {
+          id: "google-user",
+          name: existing.name,
+          email: existing.email,
+          typ: "access",
+        },
         expect.any(Object),
       );
     });
@@ -587,6 +594,105 @@ describe("AuthService", () => {
 
       await expect(service.resetPassword("invalid", "pass")).rejects.toThrow(
         NotFoundException,
+      );
+    });
+  });
+});
+
+describe("AuthService tokens", () => {
+  const jwtService = new JwtService({ secret: "secret" });
+  const findById = jest.fn();
+  let service: AuthService;
+
+  const row = {
+    ...mockUser,
+    id: "0b0e4c0e-6a0f-4b53-9d5e-0e0a4a8d1c11",
+    name: "Current Name",
+  };
+  const claims = { id: row.id, name: "Old Name", email: row.email };
+
+  beforeEach(() => {
+    findById.mockReset();
+    service = new AuthService(
+      { findById } as unknown as UsersRepository,
+      jwtService,
+      mockConfigService as unknown as ConfigService,
+      mockEmailService as unknown as EmailService,
+      mockFormatDataService as unknown as FormatDataService,
+      mockTokenService as unknown as TokenService,
+      mockGoogleTokenService as unknown as GoogleTokenService,
+      { t: jest.fn((key: string) => key) } as unknown as I18nService,
+    );
+  });
+
+  describe("generateTokens", () => {
+    it('should sign the access token with typ "access" and the refresh token with typ "refresh"', async () => {
+      const tokens = await service.generateTokens(claims);
+
+      expect(jwtService.decode(tokens.access_token)).toEqual(
+        expect.objectContaining({ ...claims, typ: "access" }),
+      );
+      expect(jwtService.decode(tokens.refresh_token)).toEqual(
+        expect.objectContaining({ ...claims, typ: "refresh" }),
+      );
+    });
+  });
+
+  describe("refreshAccessToken", () => {
+    it('should return an access token with typ "access" and the current name of the user', async () => {
+      findById.mockResolvedValue(row);
+      const refreshToken = jwtService.sign({ ...claims, typ: "refresh" });
+
+      const { access_token } = await service.refreshAccessToken(refreshToken);
+
+      expect(findById).toHaveBeenCalledWith(row.id);
+      expect(jwtService.decode(access_token)).toEqual(
+        expect.objectContaining({
+          id: row.id,
+          name: "Current Name",
+          email: row.email,
+          typ: "access",
+        }),
+      );
+    });
+
+    it("should accept a token without a type", async () => {
+      findById.mockResolvedValue(row);
+      const untyped = jwtService.sign(claims);
+
+      const { access_token } = await service.refreshAccessToken(untyped);
+
+      expect(jwtService.decode(access_token)).toEqual(
+        expect.objectContaining({ id: row.id, typ: "access" }),
+      );
+    });
+
+    it('should throw 401 for a token with typ "access"', async () => {
+      findById.mockResolvedValue(row);
+      const accessToken = jwtService.sign({ ...claims, typ: "access" });
+
+      await expect(service.refreshAccessToken(accessToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(findById).not.toHaveBeenCalled();
+    });
+
+    it("should throw 401 for a token with an unknown type", async () => {
+      findById.mockResolvedValue(row);
+      const other = jwtService.sign({ ...claims, typ: "other" });
+
+      await expect(service.refreshAccessToken(other)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(findById).not.toHaveBeenCalled();
+    });
+
+    it("should throw 401 when no user has the id of the token", async () => {
+      findById.mockResolvedValue(null);
+      const refreshToken = jwtService.sign({ ...claims, typ: "refresh" });
+
+      await expect(service.refreshAccessToken(refreshToken)).rejects.toThrow(
+        UnauthorizedException,
       );
     });
   });

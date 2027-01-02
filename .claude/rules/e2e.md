@@ -13,8 +13,9 @@ Applies to `e2e/`. How to run it and what it uses: [docs/local-dev.md › Browse
 - Any change to the library (add, change of category, removal, the library state of a title page, the gallery), on the API or the web side, needs a step in `e2e/library.spec.ts` or a change in one.
 - Any change to the reviews page (create, edit, delete of a review, the one-review rule), on the API or the web side, needs a step in `e2e/reviews.spec.ts` or a change in one.
 - Any change to the profile form (the password or e-mail change, the current password rule), on the API or the web side, needs a step in `e2e/profile.spec.ts` or a change in one.
-- Run `make e2e` for such a change before the PR, after `make ci`. CI runs the suite in the `e2e` job, which `checks` requires. A change that touches none of the pair flow, the library, the reviews and the profile form does not need it.
-- A fix for a fault in the pair flow, the library, the reviews or the profile form gets a test step that fails without the fix.
+- Any change to the session handling of the web API client (the 401 refresh and retry in `apps/web/src/libs/axios.ts`, the sign-in redirect of `AuthProvider`) needs a step in `e2e/session.spec.ts` or a change in one.
+- Run `make e2e` for such a change before the PR, after `make ci`. CI runs the suite in the `e2e` job, which `checks` requires. A change that touches none of the pair flow, the library, the reviews, the profile form and the session handling does not need it.
+- A fix for a fault in the pair flow, the library, the reviews, the profile form or the session handling gets a test step that fails without the fix.
 
 ## Rules
 
@@ -30,7 +31,7 @@ Applies to `e2e/`. How to run it and what it uses: [docs/local-dev.md › Browse
 ## Add a scenario
 
 1. Create `e2e/<name>.spec.ts`. Import `test` and `expect` from `./helpers/fixtures`, never from `@playwright/test`.
-2. Add `test.beforeEach(() => resetDb())`. For a pair scenario, create the two contexts, sign both in (`signIn`), and open the pair page (`openPairsPage`). For a one-user scenario (the library, the reviews, the profile), create one context and sign in Alice. Two tabs of one user are two pages of that context (`context.newPage()`).
+2. Add `test.beforeEach(() => resetDb())`. For a pair scenario, create the two contexts, sign both in (`signIn`), and open the pair page (`openPairsPage`). For a one-user scenario (the library, the reviews, the profile, the session), create one context and sign in Alice. Two tabs of one user are two pages of that context (`context.newPage()`).
 3. Build the steps from the helpers in `e2e/helpers/pairs.ts` (`reachSwipeScreen`, `swipe`, `toastWithTitle`, …). Add a helper there when two specs need the same steps.
 4. Name each `test.step` with a number and what the users see.
 5. Run the suite with `make e2e` and check that the new scenario passes several times in a row.

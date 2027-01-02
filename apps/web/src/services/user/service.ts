@@ -171,6 +171,8 @@ export const searchUsers = async (
     return response.data.data;
   } catch (error) {
     const errorMessage = ErrorHelper.getMessage(error);
-    throw new Error(errorMessage ?? "Failed to search users.");
+    throw new Error(errorMessage ?? "Failed to search users.", {
+      cause: error,
+    });
   }
 };

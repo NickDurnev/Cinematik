@@ -21,7 +21,7 @@ export const getReviews = async ({
     return response.data;
   } catch (error) {
     const errorMessage = ErrorHelper.getMessage(error);
-    throw new Error(errorMessage ?? "Failed to get reviews");
+    throw new Error(errorMessage ?? "Failed to get reviews", { cause: error });
   }
 };
 
